@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kan 的西安 Loft · 3D 方案 v9</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:#e9edf1}
+#app{position:fixed;inset:0}
+.panel{position:fixed;left:12px;top:12px;background:rgba(255,255,255,.92);border-radius:12px;padding:12px 14px;box-shadow:0 2px 12px rgba(0,0,0,.12);max-width:330px;font-size:13px;color:#26282b}
+.panel h1{font-size:15px;margin:0 0 4px}
+.panel p{margin:2px 0 8px;color:#6b6f75;font-size:12px;line-height:1.45}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+button{border:1px solid #c9ccd1;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer;color:#26282b}
+button.on{background:#26282b;color:#fff;border-color:#26282b}
+.sub{font-size:11px;color:#6b6f75;margin-top:6px}
+#hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(38,40,43,.8);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap}
+#walkpad{position:fixed;right:16px;bottom:16px;display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px}
+#walkpad button{font-size:20px;padding:0;touch-action:none}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.panel h1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#fold{padding:0 8px;font-size:12px}
+.panel.folded p,.panel.folded .row,.panel.folded .sub{display:none}
+.panel.folded #fold::after{content:"展开"} .panel:not(.folded) #fold::after{content:"收起"}
+#hint{white-space:normal;max-width:min(560px,calc(100vw - 24px));text-align:center;bottom:14px}
+@media (max-width:600px){#hint{bottom:136px}.panel{max-width:calc(100vw - 48px)}}
+</style></head><body>
+<div id="app"></div>
+<div class="panel">
+<h1><span>Kan 的西安 Loft · 3D 方案 v9</span><button id="fold"></button></h1>
+<p>按平面图和 v9 方案搭的示意模型。家具按 IKEA 真实尺寸做成简化体块；楼梯位置、走廊宽度、读书角大小等是估算，待实测。</p>
+<div class="row"><button data-mode="all">两层</button><button data-mode="f1">只看 1F</button><button data-mode="f2">只看 2F</button><button id="labels" class="on">标签</button></div>
+<div class="row"><button id="walk">第一人称漫游</button></div>
+<div class="sub">漫游起点：</div>
+<div class="row"><button data-spot="entry">入户</button><button data-spot="living">餐厅看客厅</button><button data-spot="corridor">2F 走廊</button><button data-spot="nook">读书角</button><button data-spot="seat">坐在 POÄNG 上</button><button data-spot="bedroom">卧室</button></div>
+</div>
+<div id="walkpad"><span></span><button data-pad="f">▲</button><span></span><button data-pad="l">◀</button><button data-pad="b">▼</button><button data-pad="r">▶</button></div>
+<div id="hint"></div>
+<script>/*BUNDLE*/</script>
+</body></html>

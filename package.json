@@ -1,0 +1,22 @@
+{
+  "name": "loft3d",
+  "version": "1.0.0",
+  "description": "Interactive three.js 3D model of a two-floor loft with IKEA furniture (single self-contained HTML)",
+  "scripts": {
+    "build": "node build.mjs",
+    "screenshots": "node build.mjs && node shot.mjs \"$PWD/dist/loft-3d.html\" dist all f1 f2 walk-nook",
+    "walktest": "node build.mjs && node walktest.mjs \"$PWD/dist/loft-3d.html\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1"
+  }
+}
