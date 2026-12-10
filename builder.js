@@ -127,6 +127,28 @@ export function buildLayout(layout, scene, { makeLabel }) {
       rod(ctx, p.x, off(p.from, 0.5), off(p.to, 0.5), [0.015, 0.9], M.glass, { cast: false });
       rod(ctx, p.x, off(p.from, 0.97), off(p.to, 0.97), [0.05, 0.05], M.brass);
     },
+    // glass balustrade + brass handrail between two floor points [x, y, z] (any direction)
+    rail(ctx, p) {
+      const seg = (dy, size, material, o) => {
+        const a = new THREE.Vector3(p.from[0], p.from[1] + dy, p.from[2]), b = new THREE.Vector3(p.to[0], p.to[1] + dy, p.to[2]);
+        const m = mesh(ctx, new THREE.BoxGeometry(size[0], size[1], a.distanceTo(b)), material, o, { receive: false });
+        m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(b, a, new THREE.Vector3(0, 1, 0)));
+      };
+      // vertical glass sheet between the two points (double-sided plane), brass rail on top
+      const [ax, ay, az] = p.from, [bx, by, bz] = p.to, lo = 0.05, hi = 0.95;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([ax, ay + lo, az, bx, by + lo, bz, bx, by + hi, bz, ax, ay + lo, az, bx, by + hi, bz, ax, ay + hi, az], 3));
+      geo.computeVertexNormals();
+      if (!M.__glass2) { M.__glass2 = M.glass.clone(); M.__glass2.side = THREE.DoubleSide; }
+      mesh(ctx, geo, M.__glass2, { cast: false, receive: false });
+      seg(0.97, [0.05, 0.05], M.brass, {});
+    },
+    // solid vertical panel: polygon [[x, y], ...] in the x/y plane, extruded over z = [z1, z2]
+    panelXY(ctx, p) {
+      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(p.poly.map(([x, y]) => new THREE.Vector2(x, y))), { depth: p.z[1] - p.z[0], bevelEnabled: false });
+      geo.translate(0, 0, p.z[0]);
+      mesh(ctx, geo, ctx.mat(p.mat || 'white'), p);
+    },
     // wall in the x/y plane at depth z with rectangular and arched openings
     shapeWall(ctx, p) {
       const [x1, x2] = p.x, sh = new THREE.Shape();
@@ -201,10 +223,26 @@ export function buildLayout(layout, scene, { makeLabel }) {
   const st = layout.stairs;
   let stairHeight = () => null;
   if (st) {
-    if (st.kind !== 'dogleg') throw new Error(`stairs: unsupported kind "${st.kind}"`);
+    if (st.kind !== 'dogleg' && st.kind !== 'steps') throw new Error(`stairs: unsupported kind "${st.kind}"`);
     const ctx = itemCtx({ id: st.id || 'stairs', level: 1, group: 'stair' });
     const R = F2 / st.risers;
     const body = M[st.materials?.body || 'white'], tread = M[st.materials?.tread || 'oak'];
+    if (st.kind === 'steps') {
+      // every step is a polygon [[x, z], ...] at riser n (top = n * R); "under" = solid depth below the tread (default: down to the floor)
+      const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+      const prism = (P, y1, y2, material) => {
+        const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)));
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: y2 - y1, bevelEnabled: false });
+        geo.rotateX(Math.PI / 2); geo.translate(0, y2, 0);
+        mesh(ctx, geo, material, {});
+      };
+      for (const s of st.steps) {
+        const top = s.riser * R, bot = s.under ? Math.max(0, top - s.under) : 0;
+        prism(s.poly, bot, top - 0.03, body); prism(s.poly, top - 0.03, top, tread);
+      }
+      // a walker well below a step with open space underneath (soffit) passes under it
+      stairHeight = (x, z, cur = 0) => { let h = null; for (const s of st.steps) { const top = s.riser * R; if (inPoly(x, z, s.poly) && !(s.under && cur < top - s.under - 1.0)) h = Math.max(h ?? 0, top); } return h; };
+    } else {
     const lo = st.lower, up = st.upper, wd = st.winder;
     const ZL = lo.zStart - lo.treads * lo.tread; // where the lower flight meets the winder
     for (let i = 0; i < lo.treads; i++) { // lower flight rises toward -z
@@ -230,12 +268,13 @@ export function buildLayout(layout, scene, { makeLabel }) {
       if (inX(x, up.x) && z >= ZL && z <= up.zEnd) return topWinder * R + (z - ZL) / (up.zEnd - ZL) * (st.risers - topWinder) * R;
       return null;
     };
+    }
   }
 
   // ---------- floor height for walking ----------
   const fl2 = layout.floors?.['2'] || {};
   function heightAt(x, z, cur) {
-    const s = stairHeight(x, z);
+    const s = stairHeight(x, z, cur);
     if (s !== null) return s; // stair is solid underneath, so 1F walkers are stopped by the height difference
     if (cur > 2.0) {
       if ((fl2.holes || []).some(a => x > a.x[0] && x < a.x[1] + 1e-9 && z > a.z[0] && z < a.z[1])) return 0;

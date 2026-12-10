@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kan 的西安 Loft · 3D 方案 v9",
+    "title": "Kan 的西安 Loft · 3D 方案 v10",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end, 11.07 = entry door); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -41,7 +41,8 @@
     "ac":       { "color": "#cfd1d3", "roughness": 0.8 },
     "bulb":     { "color": "#fff2d0", "emissive": "#ffd58a", "emissiveIntensity": 1.2 },
     "vinyl":    { "color": "#111111", "roughness": 0.3 },
-    "cushion":  { "color": "#cfc4b0", "roughness": 1 }
+    "cushion":  { "color": "#cfc4b0", "roughness": 1 },
+    "stone":    { "color": "#ecebe7", "roughness": 0.35 }
   },
 
   "floors": {
@@ -53,13 +54,25 @@
 
   "stairs": {
     "id": "stairs",
-    "kind": "dogleg",
-    "note": "Read from site photo 3236720: lower flight on the inner side rises toward the window, winder landing, upper flight along the right wall rises back toward the entry and reaches 2F. Solid underneath. Position and step count to be measured.",
-    "risers": 16,
-    "materials": { "body": "white", "tread": "oak" },
-    "lower":  { "x": [1.8, 2.6], "zStart": 7.6, "treads": 6, "tread": 0.26 },
-    "winder": { "zEnd": 5.4, "steps": [ { "x": [1.8, 2.6], "riser": 7 }, { "x": [2.6, 3.4], "riser": 8 } ] },
-    "upper":  { "x": [2.6, 3.4], "zEnd": 7.6, "treads": 7 }
+    "kind": "steps",
+    "note": "Read from site photos 3236771 (2026-12-10) + 3236720: U-stair whose flights run ACROSS the flat. Lower flight on the window side starts flush with the bathroom wall line (x 1.9) and rises toward the right wall; 3 straight steps, then 4 winders turn at the right wall; upper flight (5 steps) behind it (bathroom side) rises back toward the corridor and lands on the 2F corridor at x 1.5. 13 risers (~21.5 cm) estimated from the photo; real size/step count to be measured. Open soffit over the 1F corridor for x < 1.9. Treads white stone as in the photos.",
+    "risers": 13,
+    "materials": { "body": "white", "tread": "stone" },
+    "steps": [
+      { "poly": [[1.9,5.9],[2.1167,5.9],[2.1167,6.75],[1.9,6.75]], "riser": 1 },
+      { "poly": [[2.1167,5.9],[2.3333,5.9],[2.3333,6.75],[2.1167,6.75]], "riser": 2 },
+      { "poly": [[2.3333,5.9],[2.55,5.9],[2.55,6.75],[2.3333,6.75]], "riser": 3 },
+      { "poly": [[2.55,6.75],[2.55,5.9],[3.4,5.9]], "riser": 4 },
+      { "poly": [[2.55,6.75],[3.4,5.9],[3.4,6.75]], "riser": 5 },
+      { "poly": [[2.55,6.75],[3.4,6.75],[3.4,7.6]], "riser": 6 },
+      { "poly": [[2.55,6.75],[3.4,7.6],[2.55,7.6]], "riser": 7 },
+      { "poly": [[2.34,6.75],[2.55,6.75],[2.55,7.6],[2.34,7.6]], "riser": 8 },
+      { "poly": [[2.13,6.75],[2.34,6.75],[2.34,7.6],[2.13,7.6]], "riser": 9 },
+      { "poly": [[1.92,6.75],[2.13,6.75],[2.13,7.6],[1.92,7.6]], "riser": 10 },
+      { "poly": [[1.9,6.75],[1.92,6.75],[1.92,7.6],[1.9,7.6]], "riser": 11 },
+      { "poly": [[1.71,6.75],[1.9,6.75],[1.9,7.6],[1.71,7.6]], "riser": 11, "under": 0.4 },
+      { "poly": [[1.5,6.75],[1.71,6.75],[1.71,7.6],[1.5,7.6]], "riser": 12, "under": 0.4 }
+    ]
   },
 
   "prefabs": {
@@ -194,19 +207,54 @@
         { "t": "box", "x": [2.57, 2.585], "y": [0.55, 1.95], "z": [10.43, 10.77], "mat": "glass" }
     ] },
 
-    { "id": "dining-table", "name": "餐桌", "ikea": ["LISABO 140×78"], "level": 1,
-      "label": { "text": "LISABO 餐桌 + 椅子 ×4", "sub": "140×78cm 白蜡木", "at": [1.1, 1.2, 4.6] },
+    {
+      "id": "dining-table",
+      "name": "餐桌",
+      "ikea": ["LISABO 140×78"],
+      "level": 1,
+      "label": { "text": "LISABO 餐桌 + 椅子 ×4", "sub": "140×78cm 白蜡木", "at": [2.25,1.2,4.55] },
       "parts": [
-        { "t": "box", "x": [0.71, 1.49], "y": [0.71, 0.74], "z": [3.9, 5.3], "mat": "oakLight", "collide": true },
-        { "t": "box", "x": [0.725, 0.775], "y": [0, 0.71], "z": [3.925, 3.975], "mat": "oakLight" },
-        { "t": "box", "x": [1.425, 1.475], "y": [0, 0.71], "z": [3.925, 3.975], "mat": "oakLight" },
-        { "t": "box", "x": [0.725, 0.775], "y": [0, 0.71], "z": [5.225, 5.275], "mat": "oakLight" },
-        { "t": "box", "x": [1.425, 1.475], "y": [0, 0.71], "z": [5.225, 5.275], "mat": "oakLight" }
-    ] },
-    { "id": "dining-chair-1", "name": "餐椅", "ikea": ["LISABO 椅"], "level": 1, "prefab": "lisabo-chair", "pos": [0.46, 4.3] },
-    { "id": "dining-chair-2", "name": "餐椅", "ikea": ["LISABO 椅"], "level": 1, "prefab": "lisabo-chair", "pos": [0.46, 4.9] },
-    { "id": "dining-chair-3", "name": "餐椅", "ikea": ["LISABO 椅"], "level": 1, "prefab": "lisabo-chair", "pos": [1.74, 4.3], "rotY": 180 },
-    { "id": "dining-chair-4", "name": "餐椅", "ikea": ["LISABO 椅"], "level": 1, "prefab": "lisabo-chair", "pos": [1.74, 4.9], "rotY": 180 },
+        { "t": "box", "x": [1.85,2.63], "y": [0.71,0.74], "z": [3.85,5.25], "mat": "oakLight", "collide": true },
+        { "t": "box", "x": [1.865,1.915], "y": [0,0.71], "z": [3.875,3.925], "mat": "oakLight" },
+        { "t": "box", "x": [2.565,2.615], "y": [0,0.71], "z": [3.875,3.925], "mat": "oakLight" },
+        { "t": "box", "x": [1.865,1.915], "y": [0,0.71], "z": [5.175,5.225], "mat": "oakLight" },
+        { "t": "box", "x": [2.565,2.615], "y": [0,0.71], "z": [5.175,5.225], "mat": "oakLight" }
+      ]
+    },
+    {
+      "id": "dining-chair-1",
+      "name": "餐椅",
+      "ikea": ["LISABO 椅"],
+      "level": 1,
+      "prefab": "lisabo-chair",
+      "pos": [1.6,4.2]
+    },
+    {
+      "id": "dining-chair-2",
+      "name": "餐椅",
+      "ikea": ["LISABO 椅"],
+      "level": 1,
+      "prefab": "lisabo-chair",
+      "pos": [1.6,4.9]
+    },
+    {
+      "id": "dining-chair-3",
+      "name": "餐椅",
+      "ikea": ["LISABO 椅"],
+      "level": 1,
+      "prefab": "lisabo-chair",
+      "pos": [2.88,4.2],
+      "rotY": 180
+    },
+    {
+      "id": "dining-chair-4",
+      "name": "餐椅",
+      "ikea": ["LISABO 椅"],
+      "level": 1,
+      "prefab": "lisabo-chair",
+      "pos": [2.88,4.9],
+      "rotY": 180
+    },
     { "id": "mosslanda", "name": "图片架 ×2", "ikea": ["MOSSLANDA 115cm ×2"], "level": 1,
       "label": { "text": "MOSSLANDA 图片架 ×2", "sub": "摆黑胶封套和照片", "at": [0.35, 2.4, 4.6] },
       "parts": [
@@ -218,10 +266,15 @@
         { "t": "box", "x": [0.03, 0.05], "y": [1.88, 2.19], "z": [4.145, 4.455], "mat": "art3" },
         { "t": "box", "x": [0.03, 0.05], "y": [1.88, 2.19], "z": [4.595, 4.905], "mat": "vinyl" }
     ] },
-    { "id": "big-plant", "name": "大型绿植", "level": 1, "parts": [
-      { "t": "cyl", "at": [0.3, 6.25], "y": [0, 0.35], "r": 0.18, "mat": "pot" },
-      { "t": "sphere", "at": [0.3, 0.95, 6.25], "r": 0.38, "seg": [14, 10], "scale": [1, 1.6, 1], "mat": "plant" }
-    ] },
+    {
+      "id": "big-plant",
+      "name": "大型绿植",
+      "level": 1,
+      "parts": [
+        { "t": "cyl", "at": [0.4,0.8], "y": [0,0.35], "r": 0.18, "mat": "pot" },
+        { "t": "sphere", "at": [0.4,0.95,0.8], "r": 0.38, "seg": [14,10], "scale": [1,1.6,1], "mat": "plant" }
+      ]
+    },
 
     { "id": "kallax-1", "name": "音乐墙柜", "ikea": ["KALLAX 77×77 + 门 ×4"], "level": 1, "prefab": "kallax-2x2-doors", "pos": [0, 1.45] },
     { "id": "kallax-2", "name": "音乐墙柜", "ikea": ["KALLAX 77×77 + 门 ×4"], "level": 1, "prefab": "kallax-2x2-doors", "pos": [0, 2.22] },
@@ -233,42 +286,70 @@
         { "t": "box", "x": [0.04, 0.3], "y": [0.77, 1.15], "z": [2.5, 2.72], "mat": "dark", "note": "speaker" },
         { "t": "box", "x": [0.04, 0.3], "y": [0.77, 1.15], "z": [2.75, 2.97], "mat": "dark", "note": "speaker" }
     ] },
-    { "id": "living-rug", "name": "客厅地毯", "ikea": ["STOENSE 170×240"], "level": 1, "parts": [
-      { "t": "box", "x": [0.75, 2.45], "y": [0, 0.012], "z": [1.3, 3.7], "mat": "rugGrey", "cast": false }
-    ] },
-    { "id": "coffee-table", "name": "茶几", "ikea": ["LACK 茶几"], "level": 1, "pos": [1.775, 2.5],
-      "label": { "text": "LACK 茶几 + 坐垫", "sub": "STOENSE 地毯 170×240", "at": [-0.025, 0.9, 0] },
+    {
+      "id": "living-rug",
+      "name": "客厅地毯",
+      "ikea": ["STOENSE 170×240"],
+      "level": 1,
       "parts": [
-        { "t": "box", "x": [-0.275, 0.275], "y": [0.4, 0.45], "z": [-0.45, 0.45], "mat": "white", "collide": true },
-        { "t": "box", "x": [-0.275, 0.275], "y": [0.08, 0.1], "z": [-0.45, 0.45], "mat": "white" },
-        { "t": "box", "x": [-0.28, -0.23], "y": [0, 0.4], "z": [-0.475, -0.425], "mat": "white" },
-        { "t": "box", "x": [0.23, 0.28], "y": [0, 0.4], "z": [-0.475, -0.425], "mat": "white" },
-        { "t": "box", "x": [-0.28, -0.23], "y": [0, 0.4], "z": [0.425, 0.475], "mat": "white" },
-        { "t": "box", "x": [0.23, 0.28], "y": [0, 0.4], "z": [0.425, 0.475], "mat": "white" },
-        { "t": "cyl", "at": [0.005, 0], "y": [0.45, 0.47], "r": 0.07, "mat": "pot" }
-    ] },
-    { "id": "floor-cushions", "name": "地坐垫 ×2", "level": 1, "parts": [
-      { "t": "cyl", "at": [1.12, 2.15], "y": [0.012, 0.12], "r": 0.26, "seg": 24, "mat": "cushion" },
-      { "t": "cyl", "at": [1.12, 2.8], "y": [0.012, 0.12], "r": 0.26, "seg": 24, "mat": "cushion" }
-    ] },
-    { "id": "sofa", "name": "三人沙发", "ikea": ["KIVIK 3 人沙发 228×95"], "level": 1,
-      "label": { "text": "KIVIK 三人沙发", "sub": "228×95cm 米灰，套子可拆洗", "at": [2.9, 1.2, 2.45] },
+        { "t": "box", "x": [0.75,2.45], "y": [0,0.012], "z": [1.1,3.5], "mat": "rugGrey", "cast": false }
+      ]
+    },
+    {
+      "id": "coffee-table",
+      "name": "茶几",
+      "ikea": ["LACK 茶几"],
+      "level": 1,
+      "pos": [1.775,2.3],
+      "label": { "text": "LACK 茶几 + 坐垫", "sub": "STOENSE 地毯 170×240", "at": [-0.025,0.9,0] },
       "parts": [
-        { "t": "box", "x": [2.45, 3.4], "y": [0.12, 0.45], "z": [1.3, 3.58], "mat": "sofa", "collide": true },
-        { "t": "box", "x": [3.12, 3.4], "y": [0.45, 0.83], "z": [1.3, 3.58], "mat": "sofa", "note": "back" },
-        { "t": "box", "x": [2.45, 3.12], "y": [0.45, 0.63], "z": [1.3, 1.5], "mat": "sofa", "note": "arm" },
-        { "t": "box", "x": [2.45, 3.12], "y": [0.45, 0.63], "z": [3.38, 3.58], "mat": "sofa", "note": "arm" },
-        { "t": "box", "x": [2.48, 3.1], "y": [0.45, 0.55], "z": [1.52, 2.1], "mat": "sofa" },
-        { "t": "box", "x": [2.48, 3.1], "y": [0.45, 0.55], "z": [2.15, 2.73], "mat": "sofa" },
-        { "t": "box", "x": [2.48, 3.1], "y": [0.45, 0.55], "z": [2.78, 3.36], "mat": "sofa" },
-        { "t": "box", "x": [2.98, 3.1], "y": [0.5, 0.88], "z": [1.6, 2.0], "mat": "beige", "note": "cushion" },
-        { "t": "box", "x": [2.98, 3.1], "y": [0.5, 0.88], "z": [2.9, 3.3], "mat": "beige", "note": "cushion" }
-    ] },
-    { "id": "floor-lamp-sofa", "name": "沙发旁落地灯", "level": 1, "pos": [2.65, 1.12], "parts": [
-      { "t": "cyl", "at": [0, 0], "y": [0, 1.6], "r": 0.012, "mat": "dark" },
-      { "t": "cyl", "at": [0, 0], "y": [0, 0.02], "r": 0.12, "mat": "dark" },
-      { "t": "cyl", "at": [0, 0], "y": [1.51, 1.73], "r": [0.09, 0.16], "open": true, "cast": false, "mat": "dark" }
-    ] },
+        { "t": "box", "x": [-0.275,0.275], "y": [0.4,0.45], "z": [-0.45,0.45], "mat": "white", "collide": true },
+        { "t": "box", "x": [-0.275,0.275], "y": [0.08,0.1], "z": [-0.45,0.45], "mat": "white" },
+        { "t": "box", "x": [-0.28,-0.23], "y": [0,0.4], "z": [-0.475,-0.425], "mat": "white" },
+        { "t": "box", "x": [0.23,0.28], "y": [0,0.4], "z": [-0.475,-0.425], "mat": "white" },
+        { "t": "box", "x": [-0.28,-0.23], "y": [0,0.4], "z": [0.425,0.475], "mat": "white" },
+        { "t": "box", "x": [0.23,0.28], "y": [0,0.4], "z": [0.425,0.475], "mat": "white" },
+        { "t": "cyl", "at": [0.005,0], "y": [0.45,0.47], "r": 0.07, "mat": "pot" }
+      ]
+    },
+    {
+      "id": "floor-cushions",
+      "name": "地坐垫 ×2",
+      "level": 1,
+      "parts": [
+        { "t": "cyl", "at": [1.12,1.95], "y": [0.012,0.12], "r": 0.26, "seg": 24, "mat": "cushion" },
+        { "t": "cyl", "at": [1.12,2.6], "y": [0.012,0.12], "r": 0.26, "seg": 24, "mat": "cushion" }
+      ]
+    },
+    {
+      "id": "sofa",
+      "name": "三人沙发",
+      "ikea": ["KIVIK 3 人沙发 228×95"],
+      "level": 1,
+      "label": { "text": "KIVIK 三人沙发", "sub": "228×95cm 米灰，套子可拆洗", "at": [2.9,1.2,2.25] },
+      "parts": [
+        { "t": "box", "x": [2.45,3.4], "y": [0.12,0.45], "z": [1.1,3.38], "mat": "sofa", "collide": true },
+        { "t": "box", "x": [3.12,3.4], "y": [0.45,0.83], "z": [1.1,3.38], "mat": "sofa", "note": "back" },
+        { "t": "box", "x": [2.45,3.12], "y": [0.45,0.63], "z": [1.1,1.3], "mat": "sofa", "note": "arm" },
+        { "t": "box", "x": [2.45,3.12], "y": [0.45,0.63], "z": [3.18,3.38], "mat": "sofa", "note": "arm" },
+        { "t": "box", "x": [2.48,3.1], "y": [0.45,0.55], "z": [1.32,1.9], "mat": "sofa" },
+        { "t": "box", "x": [2.48,3.1], "y": [0.45,0.55], "z": [1.95,2.53], "mat": "sofa" },
+        { "t": "box", "x": [2.48,3.1], "y": [0.45,0.55], "z": [2.58,3.16], "mat": "sofa" },
+        { "t": "box", "x": [2.98,3.1], "y": [0.5,0.88], "z": [1.4,1.8], "mat": "beige", "note": "cushion" },
+        { "t": "box", "x": [2.98,3.1], "y": [0.5,0.88], "z": [2.7,3.1], "mat": "beige", "note": "cushion" }
+      ]
+    },
+    {
+      "id": "floor-lamp-sofa",
+      "name": "沙发旁落地灯",
+      "level": 1,
+      "pos": [2.25,1.15],
+      "parts": [
+        { "t": "cyl", "at": [0,0], "y": [0,1.6], "r": 0.012, "mat": "dark" },
+        { "t": "cyl", "at": [0,0], "y": [0,0.02], "r": 0.12, "mat": "dark" },
+        { "t": "cyl", "at": [0,0], "y": [1.51,1.73], "r": [0.09,0.16], "open": true, "cast": false, "mat": "dark" }
+      ]
+    },
     { "id": "floor-lamp-music", "name": "音乐墙旁落地灯", "level": 1, "pos": [0.3, 3.35], "parts": [
       { "t": "cyl", "at": [0, 0], "y": [0, 1.7], "r": 0.012, "mat": "dark" },
       { "t": "cyl", "at": [0, 0], "y": [1.69, 1.81], "r": [0.2, 0.05], "open": true, "cast": false, "mat": "white" }
@@ -282,22 +363,31 @@
         { "t": "box", "x": [0.4, 2.0], "y": [0.02, 2.62], "z": [0.17, 0.18], "mat": "sheer", "cast": false }
     ] },
 
-    { "id": "stair-extras", "name": "楼梯栏杆 + 梯下柜门", "level": 1, "group": "stair",
-      "note": "rail heights/z follow the stairs block (riser 0.175: winder 7R = 1.225, 8R = 1.4; flights meet the winder at z 6.04); update them if the stairs change",
-      "label": { "text": "折跑楼梯", "sub": "按照片推测，真实位置和步数待实测", "at": [2.2, 2.0, 6.6] },
+    {
+      "id": "stair-extras",
+      "name": "楼梯栏杆 + 梯下柜门",
+      "level": 1,
+      "group": "stair",
+      "note": "rail heights follow the stairs block (13 risers, R = 2.8/13); update them if the stairs change",
+      "label": { "text": "U 形楼梯（横跨）", "sub": "按 12/10 新照片：下跑 3 步朝右墙上，转角踏步，上跑 5 步回到 2F 走廊；步数待实测", "at": [2.5,2.2,6.75] },
       "parts": [
-        { "t": "box", "x": [1.9, 2.5], "y": [0.08, 0.95], "z": [5.39, 5.4], "mat": "greige", "note": "cupboard door" },
-        { "t": "box", "x": [2.7, 3.3], "y": [0.08, 0.95], "z": [5.39, 5.4], "mat": "greige", "note": "cupboard door" },
-        { "t": "slopedRail", "x": 1.8, "from": [1.05, 6.04], "to": [0.05, 7.6], "note": "lower flight, room side" },
-        { "t": "glassPanel", "x": [1.8, 1.8], "z": [5.4, 6.04], "y": 1.225, "note": "winder, room side" },
-        { "t": "glassPanel", "x": [1.8, 2.6], "z": [5.4, 5.4], "y": 1.225, "note": "winder, window side" },
-        { "t": "glassPanel", "x": [2.6, 3.4], "z": [5.4, 5.4], "y": 1.4 },
-        { "t": "slopedRail", "x": 2.6, "from": [1.4, 6.04], "to": [2.8, 7.6], "note": "upper flight, inner side" }
-    ] },
-    { "id": "void-railing-2f", "name": "2F 楼梯井玻璃栏杆", "level": 2, "parts": [
-      { "t": "glassPanel", "x": [1.5, 1.5], "z": [3.62, 7.6], "y": 0 },
-      { "t": "glassPanel", "x": [1.5, 2.6], "z": [7.6, 7.6], "y": 0 }
-    ] },
+        { "t": "panelXY", "poly": [[1.9,0],[3.4,0],[3.4,0.9215],[2.55,0.9215],[1.9,0.2754]], "z": [5.87,5.9], "mat": "white", "note": "smooth white side face of the lower flight (window side)" },
+        { "t": "box", "x": [2.65,3.25], "y": [0.08,0.78], "z": [5.865,5.872], "mat": "greige", "note": "under-stair cupboard door (faces the window)" },
+        { "t": "rail", "from": [1.9,0.2454,5.9], "to": [2.55,0.8615,5.9], "note": "lower flight, window side" },
+        { "t": "rail", "from": [2.55,0.8615,5.9], "to": [3.4,0.9615,5.9], "note": "winder, window side" },
+        { "t": "rail", "from": [2.55,1.7531,6.75], "to": [1.56,2.77,6.75], "note": "upper flight, open side above the lower flight" },
+        { "t": "panelXY", "poly": [[1.9,0],[2.55,0],[2.55,1.7831],[1.5,2.86],[1.5,2.1846],[1.9,1.9692]], "z": [6.73,6.77], "mat": "white", "note": "smooth white side face of the upper flight (photo 3236771), soffit over the corridor for x < 1.9" }
+      ]
+    },
+    {
+      "id": "void-railing-2f",
+      "name": "2F 楼梯井玻璃栏杆",
+      "level": 2,
+      "parts": [
+        { "t": "glassPanel", "x": [1.5,1.5], "z": [3.62,6.75], "y": 0 },
+        { "t": "glassPanel", "x": [1.5,3.4], "z": [7.6,7.6], "y": 0, "note": "nook edge" }
+      ]
+    },
     { "id": "chandelier", "name": "原有黄铜吊灯", "level": 1, "group": "stair",
       "label": { "text": "原有黄铜吊灯", "level": 2, "at": [1.95, 3.6, 4.5] },
       "parts": [
@@ -353,7 +443,7 @@
       { "t": "box", "x": [2.25, 3.05], "y": [0, 0.012], "z": [7.95, 9.45], "mat": "rugBeige", "cast": false }
     ] },
     { "id": "billy", "name": "书柜", "ikea": ["BILLY 80×30×202", "OXBERG 玻璃门 ×2"], "level": 2, "pos": [3.1, 8.64],
-      "note": "next to the chair: the upper stair flight arrives along the right wall at z 7.6",
+      "note": "beside the POÄNG (kept here; the stair now lands on the 2F corridor at x 1.5, not in the nook)",
       "label": { "text": "BILLY + OXBERG 玻璃门", "sub": "80×30×202cm · 楼梯到顶后放椅子旁", "at": [-0.25, 2.3, 0.4] },
       "parts": [
         { "t": "box", "x": [0, 0.3], "y": [0, 2.02], "z": [0, 0.8], "mat": "white", "collide": true },
@@ -431,6 +521,7 @@
     "nook":     { "x": 0.55, "z": 7.85, "level": 2, "yaw": -2.05, "pitch": -0.2 },
     "seat":     { "x": 2.64, "z": 9.05, "level": 2, "yaw": 0.15,  "pitch": -0.05, "eye": 1.1 },
     "bedroom":  { "x": 0.8,  "z": 3.2,  "level": 2, "yaw": -0.45, "pitch": -0.15 },
-    "corridor": { "x": 0.8,  "z": 9.2,  "level": 2, "yaw": 0.05,  "pitch": -0.08 }
+    "corridor": { "x": 0.8,  "z": 9.2,  "level": 2, "yaw": 0.05,  "pitch": -0.08 },
+    "stairfoot": { "x": 0.9, "z": 4.6, "level": 1, "yaw": -2.3, "pitch": 0.12 }
   }
 }

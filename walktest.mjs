@@ -9,9 +9,9 @@ const res = await p.evaluate(() => {
   const go = (yaw, cond, max = 1500) => { player.yaw = yaw; keys.KeyW = true; let n = 0; while (!cond() && n++ < max) stepWalk(0.02); keys.KeyW = false; log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), n > max ? 'STUCK' : n]); };
   const E = -Math.PI / 2, Wd = Math.PI / 2, N = 0, S = Math.PI; // +x, -x, -z(window), +z(entry)
   log.push('upstairs'); reset();
-  go(N, () => player.z <= 7.3); go(E, () => player.x >= 2.2); go(N, () => player.z <= 5.7); go(E, () => player.x >= 3.0); go(S, () => player.z >= 8.0); go(Wd, () => player.x <= 0.6); go(N, () => player.z <= 2.5);
+  go(N, () => player.z <= 6.3); go(E, () => player.x >= 2.9); go(S, () => player.z >= 7.2); go(Wd, () => player.x <= 1.0); go(N, () => player.z <= 4.5);
   log.push('living'); reset();
-  go(N, () => player.z <= 6.0); go(E, () => player.x >= 1.72); go(N, () => player.z <= 5.3); go(E, () => player.x >= 2.4); go(N, () => player.z <= 3.6);
+  go(N, () => player.z <= 3.5); log.push('under soffit'); reset(); player.x = 1.7; go(N, () => player.z <= 6.0);
   return log;
 });
 console.log(JSON.stringify(res));
