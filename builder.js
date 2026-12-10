@@ -1,0 +1,249 @@
+// Turns layout.json into a three.js scene.
+// Every item becomes a THREE.Group placed at (pos.x, level floor, pos.z) and rotated by rotY (degrees);
+// its parts are in the item's local coordinates (items without pos use absolute x/z).
+import * as THREE from 'three';
+
+const DEG = Math.PI / 180;
+
+export function buildLayout(layout, scene, { makeLabel }) {
+  const { W, D, F2 } = layout.dims;
+  const levelY = lv => (lv === 2 ? F2 : 0);
+
+  // ---------- materials ----------
+  const M = {};
+  for (const [key, m] of Object.entries(layout.materials)) {
+    const o = { roughness: 0.8, ...m, color: new THREE.Color(m.color) };
+    if (m.emissive) o.emissive = new THREE.Color(m.emissive);
+    if (m.side === 'double') o.side = THREE.DoubleSide; else delete o.side;
+    M[key] = new THREE.MeshStandardMaterial(o);
+  }
+
+  // ---------- groups ----------
+  const G = { f1: new THREE.Group(), f2: new THREE.Group(), stair: new THREE.Group(), roof: new THREE.Group(), labels1: new THREE.Group(), labels2: new THREE.Group() };
+  for (const [k, g] of Object.entries(G)) { g.name = k; scene.add(g); }
+  G.roof.visible = false;
+
+  const colliders = { 1: [], 2: [] }; // world rects {x1,x2,z1,z2}
+  const fadeWalls = [];               // {mesh, n: Vector3, c: Vector3}
+  const labelSprites = [];
+  const itemGroups = {};
+
+  // ---------- per-item context ----------
+  function itemCtx(item) {
+    const level = item.level || 1;
+    const groupKey = item.group || (level === 2 ? 'f2' : 'f1');
+    if (!G[groupKey]) throw new Error(`item ${item.id}: unknown group "${groupKey}"`);
+    const [px, pz] = item.pos || [0, 0];
+    const rot = (item.rotY || 0) * DEG, cs = Math.cos(rot), sn = Math.sin(rot);
+    const base = levelY(level);
+    const g = new THREE.Group();
+    g.name = item.id; g.userData.item = item;
+    g.position.set(px, base, pz); g.rotation.y = rot;
+    G[groupKey].add(g);
+    itemGroups[item.id] = g;
+    // local (x, y, z) -> world, matching Object3D rotation about +y
+    const toWorld = (x, y, z) => [px + x * cs + z * sn, base + y, pz - x * sn + z * cs];
+    const rotDir = ([x, y, z]) => [x * cs + z * sn, y, -x * sn + z * cs];
+    const mat = name => {
+      const key = name && name.startsWith('$') ? item.vars?.[name.slice(1)] : name;
+      if (!M[key]) throw new Error(`item ${item.id}: unknown material "${name}"`);
+      return M[key];
+    };
+    // walk-mode obstacle: world AABB of the (rotated) rectangle, so non-90° rotations are conservative
+    const addCollider = (x, z) => {
+      const pts = [[x[0], z[0]], [x[1], z[0]], [x[0], z[1]], [x[1], z[1]]].map(([a, b]) => toWorld(a, 0, b));
+      const xs = pts.map(p => p[0]), zs = pts.map(p => p[2]);
+      colliders[level].push({ x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs) });
+    };
+    return { item, level, g, toWorld, rotDir, mat, addCollider };
+  }
+
+  // ---------- part builders ----------
+  const mesh = (ctx, geo, material, p, { cast = true, receive = true } = {}) => {
+    const m = new THREE.Mesh(geo, material);
+    m.castShadow = p.cast ?? cast; m.receiveShadow = p.receive ?? receive;
+    ctx.g.add(m); return m;
+  };
+  const boxRange = (ctx, x, y, z, material, p = {}) => {
+    const m = mesh(ctx, new THREE.BoxGeometry(Math.abs(x[1] - x[0]), Math.abs(y[1] - y[0]), Math.abs(z[1] - z[0])), material, p);
+    m.position.set((x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2);
+    return m;
+  };
+  const rod = (ctx, x, [y1, z1], [y2, z2], [w, t], material, p = {}) => {
+    const m = mesh(ctx, new THREE.BoxGeometry(w, t, Math.hypot(y2 - y1, z2 - z1)), material, p, { receive: false });
+    m.position.set(x, (y1 + y2) / 2, (z1 + z2) / 2); m.rotation.x = -Math.atan2(y2 - y1, z2 - z1);
+    return m;
+  };
+  const cylinder = (ctx, [x, z], [y1, y2], r, material, p = {}) => {
+    const [rt, rb] = Array.isArray(r) ? r : [r, r];
+    const m = mesh(ctx, new THREE.CylinderGeometry(rt, rb, y2 - y1, p.seg || 20, 1, !!p.open), material, p, { receive: !p.open && !p.noReceive });
+    m.position.set(x, (y1 + y2) / 2, z);
+    return m;
+  };
+  const archPath = (P, [x1, x2], [y1, ys]) => {
+    const rr = (x2 - x1) / 2;
+    P.moveTo(x1, y1); P.lineTo(x2, y1); P.lineTo(x2, ys); P.absarc(x1 + rr, ys, rr, 0, Math.PI, false); P.lineTo(x1, y1);
+    return P;
+  };
+
+  const PARTS = {
+    box(ctx, p) {
+      boxRange(ctx, p.x, p.y, p.z, ctx.mat(p.mat), p);
+      if (p.collide) ctx.addCollider(p.x, p.z);
+    },
+    // exterior wall piece that fades out when the camera is on its outer side (n = outward normal)
+    wall(ctx, p) {
+      const material = ctx.mat(p.mat || 'wall').clone(); material.transparent = true;
+      const m = boxRange(ctx, p.x, p.y, p.z, material, p);
+      const c = ctx.toWorld(m.position.x, m.position.y, m.position.z);
+      fadeWalls.push({ mesh: m, n: new THREE.Vector3(...ctx.rotDir(p.n)), c: new THREE.Vector3(...c) });
+      if (p.collide) ctx.addCollider(p.x, p.z);
+    },
+    rbox(ctx, p) {
+      const m = mesh(ctx, new THREE.BoxGeometry(...p.size), ctx.mat(p.mat), p, { receive: false });
+      m.position.set(...p.c); m.rotation.x = p.rotX || 0;
+    },
+    cyl(ctx, p) { cylinder(ctx, p.at, p.y, p.r, ctx.mat(p.mat), p); },
+    sphere(ctx, p) {
+      const [ws, hs] = p.seg || [16, 12];
+      const m = mesh(ctx, new THREE.SphereGeometry(p.r, ws, hs), ctx.mat(p.mat), p, { receive: false });
+      m.position.set(...p.at); if (p.scale) m.scale.set(...p.scale);
+    },
+    rod(ctx, p) { rod(ctx, p.x, p.from, p.to, p.size, ctx.mat(p.mat), p); },
+    light(ctx, p) {
+      const l = new THREE.PointLight(new THREE.Color(p.color), p.intensity, p.distance, p.decay);
+      l.position.set(...p.at); ctx.g.add(l);
+    },
+    collider(ctx, p) { ctx.addCollider(p.x, p.z); },
+    // flat glass balustrade with a brass cap, standing on height y
+    glassPanel(ctx, p) {
+      const h = p.h || 1.0, [x1, x2] = p.x, [z1, z2] = p.z;
+      boxRange(ctx, p.x, [p.y, p.y + h], p.z, M.glass, { cast: false });
+      boxRange(ctx, [x1 - 0.025, x2 + 0.025], [p.y + h, p.y + h + 0.05], [z1 - 0.025, z2 + 0.025], M.brass);
+    },
+    // glass balustrade + brass handrail following a stair flight; from/to = [floor y, z]
+    slopedRail(ctx, p) {
+      const off = (pt, dy) => [pt[0] + dy, pt[1]];
+      rod(ctx, p.x, off(p.from, 0.5), off(p.to, 0.5), [0.015, 0.9], M.glass, { cast: false });
+      rod(ctx, p.x, off(p.from, 0.97), off(p.to, 0.97), [0.05, 0.05], M.brass);
+    },
+    // wall in the x/y plane at depth z with rectangular and arched openings
+    shapeWall(ctx, p) {
+      const [x1, x2] = p.x, sh = new THREE.Shape();
+      sh.moveTo(x1, 0); sh.lineTo(x2, 0); sh.lineTo(x2, p.h); sh.lineTo(x1, p.h); sh.lineTo(x1, 0);
+      for (const hole of p.holes || []) {
+        const P = new THREE.Path();
+        if (hole.rect) { const { x, y } = hole.rect; P.moveTo(x[0], y[0]); P.lineTo(x[1], y[0]); P.lineTo(x[1], y[1]); P.lineTo(x[0], y[1]); P.lineTo(x[0], y[0]); }
+        else if (hole.arch) archPath(P, hole.arch.x, hole.arch.y);
+        sh.holes.push(P);
+      }
+      const material = ctx.mat(p.mat || 'wall').clone(); material.transparent = true;
+      const m = mesh(ctx, new THREE.ExtrudeGeometry(sh, { depth: p.depth || 0.1, bevelEnabled: false }), material, p);
+      m.position.set(0, 0, p.z);
+      if (p.n) fadeWalls.push({ mesh: m, n: new THREE.Vector3(...ctx.rotDir(p.n)), c: new THREE.Vector3(...ctx.toWorld(...(p.fadeCenter || [(x1 + x2) / 2, p.h / 2, p.z]))) });
+    },
+    // arched glass window with a white grid (bars = vertical bars, rails = horizontal bar heights)
+    archWindow(ctx, p) {
+      const [x1, x2] = p.x, [y1, ys] = p.y, rr = (x2 - x1) / 2, w = x2 - x1, n = (p.bars ?? 3) + 1;
+      const gl = new THREE.Mesh(new THREE.ShapeGeometry(archPath(new THREE.Shape(), p.x, p.y)), M.window);
+      gl.position.set(0, 0, p.z); ctx.g.add(gl);
+      const zr = [p.z - 0.02, p.z + 0.02];
+      for (let i = 1; i < n; i++) {
+        const dx = i * w / n, top = ys + Math.sqrt(Math.max(0, rr * rr - (dx - rr) ** 2));
+        boxRange(ctx, [x1 + dx - 0.015, x1 + dx + 0.015], [y1, top], zr, M.white);
+      }
+      for (const y of p.rails || []) boxRange(ctx, [x1, x2], [y - 0.015, y + 0.015], zr, M.white);
+    },
+    // spiral of small cylinder shades hanging from a round ceiling plate
+    spiralChandelier(ctx, p) {
+      const [cx, cz] = p.at;
+      cylinder(ctx, [cx, cz], [p.top - 0.04, p.top], p.plateR, M.brass, { seg: 32 });
+      for (let k = 0; k < p.count; k++) {
+        const a = k * p.angleStep, y = p.yStart - k * p.yStep;
+        const x = cx + Math.cos(a) * p.radius, z = cz + Math.sin(a) * p.radius;
+        cylinder(ctx, [x, z], [y + 0.07, p.top - 0.04], 0.003, M.brass, { seg: 4 });
+        cylinder(ctx, [x, z], [y - 0.075, y + 0.075], 0.055, M.bulb, { seg: 14, cast: false, noReceive: true });
+      }
+    },
+  };
+
+  function addParts(ctx, parts) {
+    for (const p of parts) {
+      const fn = PARTS[p.t];
+      if (!fn) throw new Error(`item ${ctx.item.id}: unknown part type "${p.t}"`);
+      fn(ctx, p);
+    }
+  }
+
+  // ---------- items ----------
+  for (const item of layout.items) {
+    const ctx = itemCtx(item);
+    if (item.prefab) {
+      const pf = layout.prefabs?.[item.prefab];
+      if (!pf) throw new Error(`item ${item.id}: unknown prefab "${item.prefab}"`);
+      addParts(ctx, pf.parts);
+    }
+    addParts(ctx, item.parts || []);
+    for (const l of [].concat(item.label || [])) {
+      // label.at is local to the item: y is measured from the ITEM's level floor; label.level only picks
+      // which floor's label layer it belongs to (shown/hidden with that floor)
+      const lv = l.level || ctx.level;
+      const [x, y, z] = ctx.toWorld(...l.at);
+      const sp = makeLabel(l.text, l.sub);
+      sp.position.set(x, y, z);
+      if (l.always) sp.userData.always = true;
+      (lv === 2 ? G.labels2 : G.labels1).add(sp);
+      labelSprites.push(sp);
+    }
+  }
+
+  // ---------- stairs ----------
+  const st = layout.stairs;
+  let stairHeight = () => null;
+  if (st) {
+    if (st.kind !== 'dogleg') throw new Error(`stairs: unsupported kind "${st.kind}"`);
+    const ctx = itemCtx({ id: st.id || 'stairs', level: 1, group: 'stair' });
+    const R = F2 / st.risers;
+    const body = M[st.materials?.body || 'white'], tread = M[st.materials?.tread || 'oak'];
+    const lo = st.lower, up = st.upper, wd = st.winder;
+    const ZL = lo.zStart - lo.treads * lo.tread; // where the lower flight meets the winder
+    for (let i = 0; i < lo.treads; i++) { // lower flight rises toward -z
+      const z2 = lo.zStart - i * lo.tread, z1 = z2 - lo.tread, y = (i + 1) * R;
+      boxRange(ctx, lo.x, [0, y - 0.03], [z1, z2], body);
+      boxRange(ctx, lo.x, [y - 0.03, y], [z1 - 0.02, z2], tread);
+    }
+    for (const s of wd.steps) {
+      boxRange(ctx, s.x, [0, s.riser * R - 0.03], [wd.zEnd, ZL], body);
+      boxRange(ctx, s.x, [s.riser * R - 0.03, s.riser * R], [wd.zEnd, ZL], tread);
+    }
+    const topWinder = Math.max(...wd.steps.map(s => s.riser));
+    const TU = (up.zEnd - ZL) / up.treads;
+    for (let i = 0; i < up.treads; i++) { // upper flight rises toward +z; last riser steps onto 2F
+      const z1 = ZL + i * TU, y = (topWinder + 1 + i) * R;
+      boxRange(ctx, up.x, [0, y - 0.03], [z1, z1 + TU], body);
+      boxRange(ctx, up.x, [y - 0.03, y], [z1, z1 + TU + 0.02], tread);
+    }
+    const inX = (x, r) => x >= r[0] && x < r[1] + (r[1] >= W ? 1e-9 : 0);
+    stairHeight = (x, z) => {
+      if (inX(x, lo.x) && z >= ZL && z <= lo.zStart) return Math.max(0, (lo.zStart - z) / (lo.zStart - ZL) * lo.treads * R);
+      for (const s of wd.steps) if (inX(x, s.x) && z >= wd.zEnd && z < ZL) return s.riser * R;
+      if (inX(x, up.x) && z >= ZL && z <= up.zEnd) return topWinder * R + (z - ZL) / (up.zEnd - ZL) * (st.risers - topWinder) * R;
+      return null;
+    };
+  }
+
+  // ---------- floor height for walking ----------
+  const fl2 = layout.floors?.['2'] || {};
+  function heightAt(x, z, cur) {
+    const s = stairHeight(x, z);
+    if (s !== null) return s; // stair is solid underneath, so 1F walkers are stopped by the height difference
+    if (cur > 2.0) {
+      if ((fl2.holes || []).some(a => x > a.x[0] && x < a.x[1] + 1e-9 && z > a.z[0] && z < a.z[1])) return 0;
+      const r = (fl2.raised || []).find(a => x >= a.x[0] && x < a.x[1] && z >= a.z[0] && z <= a.z[1]);
+      return F2 + (r ? r.h : 0);
+    }
+    return 0;
+  }
+
+  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, heightAt, bounds: { W, D }, F2 };
+}

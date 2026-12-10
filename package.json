@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "description": "Interactive three.js 3D model of a two-floor loft with IKEA furniture (single self-contained HTML)",
   "scripts": {
-    "build": "node build.mjs",
+    "check": "node check.mjs",
+    "build": "node check.mjs >/dev/null && node build.mjs",
     "screenshots": "node build.mjs && node shot.mjs \"$PWD/dist/loft-3d.html\" dist all f1 f2 walk-nook",
-    "walktest": "node build.mjs && node walktest.mjs \"$PWD/dist/loft-3d.html\""
+    "walktest": "node build.mjs && node walktest.mjs \"$PWD/dist/loft-3d.html\"",
+    "diff": "node imgdiff.mjs"
   },
   "keywords": [],
   "author": "",
