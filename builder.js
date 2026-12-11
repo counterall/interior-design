@@ -5,7 +5,10 @@ import * as THREE from 'three';
 
 const DEG = Math.PI / 180;
 
-export function buildLayout(layout, scene, { makeLabel }) {
+// fallback poster colours (Node / check.mjs, where there is no canvas to draw the picture)
+export const POSTER_BG = { bluenote: '#f1ead8', bw: '#2b2b2b', lp: '#1d1d1f' };
+
+export function buildLayout(layout, scene, { makeLabel, makePoster }) {
   const { W, D, F2 } = layout.dims;
   const levelY = lv => (lv === 2 ? F2 : 0);
 
@@ -213,6 +216,31 @@ export function buildLayout(layout, scene, { makeLabel }) {
         boxRange(ctx, [x1 + dx - 0.015, x1 + dx + 0.015], [y1, top], zr, M.white);
       }
       for (const y of p.rails || []) boxRange(ctx, [x1, x2], [y - 0.015, y + 0.015], zr, M.white);
+    },
+    // printed picture on a wall: a flat plane at centre `at` [x, y, z] of size [w, h], facing `face` (+x / -x / +z / -z, into the room).
+    // Its picture comes from the injected makePoster(p) -> texture (canvas, drawn in main.js); without it (Node / check.mjs)
+    // the plane gets the poster's background colour. Optional gold frame: `frame` = material, `border` (m), `depth` (m, behind the picture).
+    poster(ctx, p) {
+      const [w, h] = p.size, [cx, cy, cz] = p.at;
+      const ROT = { '+z': 0, '+x': Math.PI / 2, '-z': Math.PI, '-x': -Math.PI / 2 };
+      if (!(p.face in ROT)) throw new Error(`item ${ctx.item.id}: poster face must be one of ${Object.keys(ROT).join(' ')}`);
+      const key = 'poster:' + JSON.stringify([p.style, p.title, p.sub, p.bg, p.fg, w, h]);
+      if (!M[key]) {
+        const tex = makePoster ? makePoster(p) : null;
+        M[key] = new THREE.MeshStandardMaterial(tex
+          ? { map: tex, roughness: 0.75 }
+          : { color: new THREE.Color(p.bg || POSTER_BG[p.style] || '#f1ead8'), roughness: 0.75 });
+      }
+      const m = mesh(ctx, new THREE.PlaneGeometry(w, h), M[key], p, { cast: false });
+      m.position.set(cx, cy, cz); m.rotation.y = ROT[p.face];
+      if (p.frame) { // frame box from `depth` behind the picture up to 8 mm behind it (less loses the soft renderer's depth test from far away), `border` wider on every side
+        const b = p.border ?? 0.02, d = p.depth ?? 0.025, hw = w / 2 + b;
+        const nx = Math.round(Math.sin(ROT[p.face])), nz = Math.round(Math.cos(ROT[p.face])); // facing direction
+        const back = (c, s) => (s > 0 ? [c - d, c - 0.008] : [c + 0.008, c + d]);
+        const xr = nx ? back(cx, nx) : [cx - hw, cx + hw];
+        const zr = nz ? back(cz, nz) : [cz - hw, cz + hw];
+        boxRange(ctx, xr, [cy - h / 2 - b, cy + h / 2 + b], zr, ctx.mat(p.frame), { cast: false });
+      }
     },
     // spiral of small cylinder shades hanging from a round ceiling plate
     spiralChandelier(ctx, p) {

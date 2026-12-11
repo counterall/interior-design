@@ -22,7 +22,7 @@ To move furniture: change the item's `pos` / `rotY` (or part coordinates) in `la
 | `layout.json` | **The data**: dimensions, materials, stairs, prefabs, items (shell, rooms, furniture, labels), camera views, walk spots |
 | `builder.js` | Builds three.js objects, colliders, fading walls, labels and the walking floor-height function from the layout |
 | `main.js` | Renderer, lights, UI, orbit view, first-person walk |
-| `soft.js` | Software z-buffer fallback renderer used when WebGL is unavailable (flat shading) |
+| `soft.js` | Software z-buffer fallback renderer used when WebGL is unavailable (flat shading; canvas textures such as posters are sampled with perspective-correct UVs) |
 | `template.html` | Page shell + UI panel; `/*BUNDLE*/` is replaced with the bundled JS |
 | `build.mjs` | esbuild bundle → single HTML (`node build.mjs [out.html]`, default `dist/loft-3d.html`) |
 | `check.mjs` | Validates the layout in Node (unknown materials, part types, prefabs, duplicate ids) |
@@ -76,6 +76,7 @@ Part types (`"t"`):
 | `shapeWall` | wall with `holes` (`rect` / `arch`): `x`, `h`, `z`, `depth`, `n`, `fadeCenter` |
 | `archWindow` | arched glass + grid: `x`, `y` [sill, arch start], `z`, `bars`, `rails` |
 | `spiralChandelier` | the existing brass chandelier |
+| `poster` | printed picture on a wall: centre `at` [x, y, z], `size` [w, h], `face` (`+x` / `-x` / `+z` / `-z`, into the room), `style` (`bluenote` / `bw` / `lp`), `title` (`lp`: `\|` = line break), `sub`?, `bg`? / `fg`? (`lp` colours), optional gold frame `frame` (material) + `border`? + `depth`?. The picture is drawn on a canvas by `makePoster` in `main.js` (typography only); in Node (`check.mjs`) it falls back to a flat background colour |
 
 ## GitHub Pages
 

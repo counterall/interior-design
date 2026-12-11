@@ -67,8 +67,60 @@ function makeLabel(text, sub) {
   return sp;
 }
 
+// ---------- posters (canvas -> texture): typographic designs only, no photos or real album art ----------
+// style "bluenote": cream paper, navy block with the name in big bold capitals, rust accent bar, black strip with `sub`
+// style "bw": black-and-white portrait print: grey photo block with a light silhouette, name below
+// style "lp": square record sleeve in `bg` / `fg` colours with the album `title` and the artist (`sub`)
+function makePoster(p) {
+  const [mw, mh] = p.size, k = Math.min(640, 420 / Math.max(mw, mh)); // px per metre, ≤ 420 px on the long side
+  const c = document.createElement('canvas'); c.width = Math.round(mw * k); c.height = Math.round(mh * k);
+  const x = c.getContext('2d'), W2 = c.width, H2 = c.height, u = W2 / 100; // u = 1 % of the width
+  const FONT = '"Helvetica Neue","Arial Narrow",Arial,"Noto Sans CJK SC",sans-serif';
+  const fitLines = (lines, maxW, size, weight = 800) => { // largest font size (≤ size) at which every line fits maxW
+    for (; size > 6; size *= 0.94) { x.font = `${weight} ${size}px ${FONT}`; if (lines.every(l => x.measureText(l).width <= maxW)) break; }
+    return size;
+  };
+  const words = (p.title || '').toUpperCase().split(/\s+/).filter(Boolean);
+  x.textBaseline = 'alphabetic';
+  if (p.style === 'bluenote') {
+    x.fillStyle = p.bg || '#f1ead8'; x.fillRect(0, 0, W2, H2);
+    const top = 6 * u, bh = H2 * 0.6;
+    x.fillStyle = '#1f2f4f'; x.fillRect(6 * u, top, W2 - 12 * u, bh);
+    x.fillStyle = '#c4552d'; x.fillRect(6 * u, top, 7 * u, bh);
+    const sz = fitLines(words, W2 - 30 * u, bh / Math.max(2, words.length) * 0.9);
+    x.fillStyle = '#f1ead8'; x.font = `800 ${sz}px ${FONT}`;
+    words.forEach((wd, i) => x.fillText(wd, 19 * u, top + bh - 6 * u - (words.length - 1 - i) * sz * 0.98));
+    x.fillStyle = '#151515'; x.fillRect(6 * u, top + bh + 4 * u, W2 - 12 * u, 11 * u);
+    if (p.sub) { x.fillStyle = '#f1ead8'; x.font = `600 ${fitLines([p.sub], W2 - 20 * u, 6 * u, 600)}px ${FONT}`; x.fillText(p.sub, 10 * u, top + bh + 11.6 * u); }
+    x.fillStyle = '#c4552d'; x.beginPath(); x.arc(W2 - 14 * u, H2 - 14 * u, 6 * u, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#151515'; x.font = `700 ${5 * u}px ${FONT}`; x.fillText('JAZZ', 6 * u, H2 - 10 * u);
+  } else if (p.style === 'bw') {
+    x.fillStyle = p.bg || '#ebe8e2'; x.fillRect(0, 0, W2, H2);
+    const ph = H2 * 0.72, m = 7 * u, g = x.createLinearGradient(0, m, W2, m + ph);
+    g.addColorStop(0, '#5a5a5a'); g.addColorStop(1, '#1e1e1e');
+    x.fillStyle = g; x.fillRect(m, m, W2 - 2 * m, ph);
+    x.fillStyle = '#9a9a9a'; // silhouette: head + shoulders
+    x.beginPath(); x.ellipse(W2 / 2, m + ph * 0.42, 15 * u, 19 * u, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(W2 / 2, m + ph * 1.02, 36 * u, 30 * u, 0, Math.PI, 0); x.fill();
+    const name = (p.title || '').toUpperCase();
+    x.fillStyle = '#151515'; x.font = `800 ${fitLines([name], W2 - 2 * m, 11 * u)}px ${FONT}`; x.fillText(name, m, m + ph + 13 * u);
+    if (p.sub) { x.fillStyle = '#555'; x.font = `500 ${fitLines([p.sub], W2 - 2 * m, 5.5 * u, 500)}px ${FONT}`; x.fillText(p.sub, m, m + ph + 21 * u); }
+  } else { // lp
+    x.fillStyle = p.bg || '#1d1d1f'; x.fillRect(0, 0, W2, H2);
+    x.strokeStyle = p.fg || '#f1ead8'; x.globalAlpha = 0.35; x.lineWidth = 1.2 * u;
+    for (let r = 12; r <= 36; r += 8) { x.beginPath(); x.arc(W2 * 0.62, H2 * 0.62, r * u, 0, Math.PI * 2); x.stroke(); }
+    x.globalAlpha = 1; x.fillStyle = p.fg || '#f1ead8';
+    const tl = (p.title || '').split('|');
+    const sz = fitLines(tl, W2 - 16 * u, 15 * u);
+    x.font = `800 ${sz}px ${FONT}`; tl.forEach((l, i) => x.fillText(l, 8 * u, 8 * u + sz * (i + 0.85)));
+    if (p.sub) { x.font = `600 ${fitLines([p.sub], W2 - 16 * u, 8 * u, 600)}px ${FONT}`; x.fillText(p.sub, 8 * u, H2 - 8 * u); }
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+
 // ---------- scene from layout.json ----------
-const { G, colliders, fadeWalls, labelSprites, itemGroups, heightAt, plan, bounds: { W, D, D1 }, F2 } = buildLayout(layout, scene, { makeLabel });
+const { G, colliders, fadeWalls, labelSprites, itemGroups, heightAt, plan, bounds: { W, D, D1 }, F2 } = buildLayout(layout, scene, { makeLabel, makePoster });
 document.title = layout.meta?.title || document.title;
 
 // =====================================================================
