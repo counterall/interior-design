@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const DEG = Math.PI / 180;
 
 // fallback poster colours (Node / check.mjs, where there is no canvas to draw the picture)
-export const POSTER_BG = { bluenote: '#f1ead8', bw: '#2b2b2b', lp: '#1d1d1f' };
+export const POSTER_BG = { bluenote: '#f1ead8', bw: '#2b2b2b', lp: '#1d1d1f', landscape: '#9fb6c4' };
 
 export function buildLayout(layout, scene, { makeLabel, makePoster }) {
   const { W, D, F2 } = layout.dims;
@@ -219,12 +219,15 @@ export function buildLayout(layout, scene, { makeLabel, makePoster }) {
     },
     // printed picture on a wall: a flat plane at centre `at` [x, y, z] of size [w, h], facing `face` (+x / -x / +z / -z, into the room).
     // Its picture comes from the injected makePoster(p) -> texture (canvas, drawn in main.js); without it (Node / check.mjs)
-    // the plane gets the poster's background colour. Optional gold frame: `frame` = material, `border` (m), `depth` (m, behind the picture).
+    // the plane gets the poster's background colour. Optional frame: `frame` = material (brass, black …), `border` (m), `depth` (m, behind the picture).
     poster(ctx, p) {
       const [w, h] = p.size, [cx, cy, cz] = p.at;
       const ROT = { '+z': 0, '+x': Math.PI / 2, '-z': Math.PI, '-x': -Math.PI / 2 };
       if (!(p.face in ROT)) throw new Error(`item ${ctx.item.id}: poster face must be one of ${Object.keys(ROT).join(' ')}`);
-      const key = 'poster:' + JSON.stringify([p.style, p.title, p.sub, p.bg, p.fg, w, h]);
+      // one material per distinct picture: everything that changes the drawing (style, title, scene, seed, colours, size), not where it hangs.
+      // Keep this list of placement/frame fields in sync when poster parts get new non-visual fields (extra fields only split materials, never merge them)
+      const { at, face, frame, border, depth, note, cast, receive, ...look } = p;
+      const key = 'poster:' + JSON.stringify(look);
       if (!M[key]) {
         const tex = makePoster ? makePoster(p) : null;
         M[key] = new THREE.MeshStandardMaterial(tex
