@@ -126,15 +126,15 @@ const highMeshes = [];
   for (const gk of ['f1', 'f2', 'stair']) G[gk].traverse(o => {
     if (!o.isMesh) return;
     bb.setFromObject(o);
-    highMeshes.push({ o, minY: bb.min.y });
+    highMeshes.push({ o, minY: bb.min.y, vis: o.visible });
   });
 }
-function restore3D() { for (const h of highMeshes) h.o.visible = true; svg.style.display = 'none'; controls2.enabled = false; controls.enabled = !ui.walk; scene.background.set(0xe9edf1); }
+function restore3D() { for (const h of highMeshes) h.o.visible = h.vis; svg.style.display = 'none'; controls2.enabled = false; controls.enabled = !ui.walk; scene.background.set(0xe9edf1); }
 function apply2D() {
   const lv = lv2(), base = lv === 2 ? F2 : 0;
   G.f1.visible = lv === 1; G.f2.visible = lv === 2; G.stair.visible = true; G.roof.visible = false;
   G.labels1.visible = false; G.labels2.visible = false; // 2D draws the label texts in the SVG overlay
-  for (const h of highMeshes) h.o.visible = h.minY <= base + 1.4;
+  for (const h of highMeshes) h.o.visible = h.vis && h.minY <= base + 1.4;
   controls.enabled = false; controls2.enabled = true; svg.style.display = 'block';
   scene.background.set(0xf4f5f7);
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === (lv === 2 ? 'f2' : 'f1')); b.style.display = b.dataset.mode === 'all' ? 'none' : ''; });
@@ -146,7 +146,7 @@ function apply2D() {
   if (SOFT) renderer.render(scene, ortho);
 }
 function fit2D(keep) {
-  const lv = lv2(), Dl = Math.max(D, D1) + 0.6, base = lv === 2 ? F2 : 0, m = 1.25; // both floors at the same scale; +0.6 m for the scale bar / hint
+  const lv = lv2(), Dl = Math.max(D, D1) + 0.6, base = lv === 2 ? F2 : 0, m = 1.5; // both floors at the same scale; +0.6 m for the scale bar / hint
   const a = innerWidth / innerHeight;
   const panelW = innerWidth < 600 ? 0 : 350; // keep the plan clear of the UI panel on wide screens
   const usableA = (innerWidth - panelW) / innerHeight;
@@ -216,7 +216,7 @@ function draw2D() {
   }
   // ghost of the other floor's outline: 2F runs 1.8 m further than 1F
   {
-    const other = lv === 1 ? D : D1, [a, b] = P(0, 0), [c, d] = P(W, other), [e, f] = P(W / 2, (Math.min(Dl, other) + Math.max(Dl, other)) / 2);
+    const other = lv === 1 ? D : D1, [a, b] = P(0, 0), [c, d] = P(W, other), [e, f] = P(W / 2, D + 0.4);
     out.push(`<rect x="${Math.min(a, c)}" y="${Math.min(b, d)}" width="${Math.abs(c - a)}" height="${Math.abs(d - b)}" fill="none" stroke="#d0453a" stroke-width="1.2" stroke-dasharray="6 4"/>`);
     out.push(`<text x="${e}" y="${f}" fill="#d0453a" font-size="11" text-anchor="middle" dominant-baseline="middle">${lv === 1 ? '虚线 = 2F 外轮廓：比 1F 长 1800（衣帽区 + 储藏室）' : '虚线 = 1F 到此为止（入户门墙）'}</text>`);
   }
@@ -241,7 +241,7 @@ function draw2D() {
 }
 // pick furniture in 2D: a tap/click without dragging
 const ray = new THREE.Raycaster();
-const PICK_SKIP = /^(floor|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|storage$|recess$|nook-wall)/;
+const PICK_SKIP = /^(floor-1f|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|storage$|recess$|nook-wall)/;
 function itemAt(clientX, clientY) {
   ray.setFromCamera(new THREE.Vector2(clientX / innerWidth * 2 - 1, -(clientY / innerHeight) * 2 + 1), ortho);
   for (const h of ray.intersectObjects([lv2() === 2 ? G.f2 : G.f1], true)) {
@@ -260,7 +260,9 @@ function select2D(id) {
   draw2D();
 }
 let down2 = null;
-renderer.domElement.addEventListener('pointerdown', e => { if (ui.view === '2d') down2 = { x: e.clientX, y: e.clientY }; });
+const pointers2 = new Set();
+renderer.domElement.addEventListener('pointerdown', e => { pointers2.add(e.pointerId); if (ui.view === '2d') down2 = e.isPrimary && pointers2.size === 1 ? { x: e.clientX, y: e.clientY } : null; });
+addEventListener('pointerup', e => pointers2.delete(e.pointerId)); addEventListener('pointercancel', e => pointers2.delete(e.pointerId));
 renderer.domElement.addEventListener('pointerup', e => {
   if (ui.view !== '2d' || !down2 || Math.hypot(e.clientX - down2.x, e.clientY - down2.y) > 6) return;
   const g = itemAt(e.clientX, e.clientY);
@@ -362,7 +364,7 @@ function frame() {
 // URL hash shortcuts for screenshots: #f1, #f2, #walk-nook …
 const hsh = location.hash.slice(1);
 if (hsh.startsWith('walk-')) { applyVisibility(); enterWalk(hsh.slice(5)); }
-else if (hsh.startsWith('plan-')) { const [, f, sel] = hsh.split('-'); ui.mode = f === 'f2' ? 'f2' : 'f1'; setView('2d'); if (sel) select2D(sel); }
+else if (hsh.startsWith('plan-')) { const [, f, ...rest] = hsh.split('-'), sel = rest.join('-'); ui.mode = f === 'f2' ? 'f2' : 'f1'; setView('2d'); if (sel) select2D(sel); }
 else { ui.mode = views[hsh] ? hsh : 'all'; applyVisibility(); flyTo(views[ui.mode]); }
 window.__ready = true;
 window.__dbg = { layout, itemGroups, player, keys, stepWalk, render: () => { updateWalls(); updateLabels(); renderer.render(scene, activeCam()); } };
