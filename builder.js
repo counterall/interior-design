@@ -224,7 +224,8 @@ export function buildLayout(layout, scene, { makeLabel, makePoster }) {
       const [w, h] = p.size, [cx, cy, cz] = p.at;
       const ROT = { '+z': 0, '+x': Math.PI / 2, '-z': Math.PI, '-x': -Math.PI / 2 };
       if (!(p.face in ROT)) throw new Error(`item ${ctx.item.id}: poster face must be one of ${Object.keys(ROT).join(' ')}`);
-      // one material per distinct picture: everything that changes the drawing (style, title, scene, seed, colours, size), not where it hangs
+      // one material per distinct picture: everything that changes the drawing (style, title, scene, seed, colours, size), not where it hangs.
+      // Keep this list of placement/frame fields in sync when poster parts get new non-visual fields (extra fields only split materials, never merge them)
       const { at, face, frame, border, depth, note, cast, receive, ...look } = p;
       const key = 'poster:' + JSON.stringify(look);
       if (!M[key]) {

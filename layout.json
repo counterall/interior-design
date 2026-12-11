@@ -245,7 +245,7 @@
         { "t": "box", "x": [2.9, 3.25], "y": [0.2, 0.75], "z": [6.62, 6.66], "mat": "white", "note": "towel radiator (green bar in the plan)" }
     ] },
     { "id": "shaft-1f", "name": "水井", "level": 1,
-      "label": { "text": "水井", "at": [2.65, 2.0, 8.92], "always": true },
+      "label": { "text": "水井", "at": [2.65, 2.4, 8.92], "always": true },
       "parts": [
         { "t": "box", "x": [1.9, 3.4], "y": [0, 2.65], "z": [8.57, 9.27], "mat": "wallIn", "collide": true }
     ] },
@@ -523,7 +523,7 @@
         { "t": "collider", "x": [-0.34, 0.34], "z": [-0.4, 0.43] }
     ] },
     { "id": "nook-table", "name": "边桌 + 阅读台灯", "ikea": ["GLADOM 托盘桌 Ø45", "RÖDFLIK 工作灯 浅米色"], "level": 2, "pos": [2.95, 7.4],
-      "note": "v14: between the chair and the glass railing (z 7.175–7.625: 7.5 cm to the glass, ~15 cm to the chair collider); RÖDFLIK (43 cm, base Ø16, shade Ø14) on the chair side, shade tilted toward the lap; the nook light source sits at ~y 1.2 now that the floor lamp is gone",
+      "note": "v14: between the chair and the glass railing (z 7.175–7.625: 7.5 cm to the glass, ~15 cm to the chair collider); RÖDFLIK (43 cm, base Ø16, shade Ø14) on the chair side, arm reaching toward the chair, shade opening down (adjust it toward the lap in real life); the nook light source sits at ~y 1.2 now that the floor lamp is gone",
       "parts": [
         { "t": "cyl", "at": [0, 0], "y": [0.5, 0.53], "r": 0.225, "seg": 28, "mat": "dark", "note": "tray" },
         { "t": "rod", "x": -0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "dark" },
@@ -538,7 +538,7 @@
         { "t": "light", "at": [-0.05, 1.2, 0.35], "color": "#ffb46b", "intensity": 1.4, "distance": 3.2, "decay": 2 },
         { "t": "collider", "x": [-0.225, 0.225], "z": [-0.225, 0.225] }
     ] },
-    { "id": "nook-shelves", "name": "读书角墙搁板 ×2", "ikea": ["LACK 墙搁板 110×26 白橡木纹 ×2", "FADO 台灯", "FEJKA 仿真盆栽"], "level": 2,
+    { "id": "nook-shelves", "name": "读书角墙搁板 ×2", "ikea": ["LACK 墙搁板 110×26 白橡木纹 ×2", "FADO 台灯", "FEJKA 仿真虎尾兰 9cm"], "level": 2,
       "note": "v14: replaces the BILLY (Kan reads on a Kindle). On the shaft wall (x 2.2–3.3, z 8.31–8.57), tops at y 1.30 / 1.65, above the chair back (top ≈ 1.06). Check the shaft wall construction before drilling. Lower: books + FADO globe; upper: the 2 small frames leaned (8 mm+ off the wall) + FEJKA plant",
       "label": { "text": "LACK 墙搁板 ×2", "sub": "白橡木纹 110×26 · 书 + FADO + 小画框", "at": [2.75, 2.1, 8.3] },
       "parts": [
