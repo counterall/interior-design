@@ -47,6 +47,8 @@ export class SoftRenderer {
       const alpha = blend ? m.opacity : 1;
       const count = idx ? idx.count : pos.count;
       const doubleSide = m.side === THREE.DoubleSide || blend;
+      const T = m.map && m.map.image ? texels(m.map.image) : null, uv = T && geo.attributes.uv;
+      const tcol = T ? T.avg : null;
       for (let t = 0; t < count; t += 3) {
         for (let k = 0; k < 3; k++) {
           const vi = idx ? idx.getX(t + k) : t + k;
@@ -62,17 +64,24 @@ export class SoftRenderer {
         const hemi = 0.5 + 0.5 * nn.y;
         let s = 0.7 + 0.12 * hemi + 0.26 * diff;
         if (metal > 0.5) s = 0.75 + 0.45 * Math.pow(Math.max(0, nn.dot(L)), 2);
-        let r = col.r * s, g = col.g * s, b = col.b * s;
+        const base = tcol || col; // textured: the texture's mean colour (clipped triangles), texels below
+        let r = base.r * s, g = base.g * s, b = base.b * s;
         if (em) { r += em.r * 0.6; g += em.g * 0.6; b += em.b * 0.6; }
         r = Math.min(1, r) * 255; g = Math.min(1, g) * 255; b = Math.min(1, b) * 255;
         for (let k = 0; k < 3; k++) v[k].set(wv[k].x, wv[k].y, wv[k].z, 1).applyMatrix4(vp);
+        if (uv && v.every(p => p.z + p.w > 1e-5)) { // textured, unclipped: perspective-correct UVs (u/w, v/w, 1/w)
+          const q = v.map((p, k) => { const vi = idx ? idx.getX(t + k) : t + k, iw = 1 / p.w;
+            return [(p.x * iw * 0.5 + 0.5) * w, (1 - (p.y * iw * 0.5 + 0.5)) * h, p.z * iw, uv.getX(vi) * iw, uv.getY(vi) * iw, iw]; });
+          raster(q[0], q[1], q[2], r, g, b, alpha, blend, { T, s });
+          continue;
+        }
         const poly = clipNear([v[0].clone(), v[1].clone(), v[2].clone()]);
         if (poly.length < 3) continue;
         const sp = poly.map(p => [(p.x / p.w * 0.5 + 0.5) * w, (1 - (p.y / p.w * 0.5 + 0.5)) * h, p.z / p.w]);
         for (let k = 1; k < sp.length - 1; k++) raster(sp[0], sp[k], sp[k + 1], r, g, b, alpha, blend);
       }
     };
-    const raster = (a, b2, c, r, g, b, alpha, blend) => {
+    const raster = (a, b2, c, r, g, b, alpha, blend, tx) => {
       const minX = Math.max(0, Math.floor(Math.min(a[0], b2[0], c[0]))), maxX = Math.min(w - 1, Math.ceil(Math.max(a[0], b2[0], c[0])));
       const minY = Math.max(0, Math.floor(Math.min(a[1], b2[1], c[1]))), maxY = Math.min(h - 1, Math.ceil(Math.max(a[1], b2[1], c[1])));
       if (minX > maxX || minY > maxY) return;
@@ -89,6 +98,12 @@ export class SoftRenderer {
           const z = w0 * a[2] + w1 * b2[2] + w2 * c[2];
           if (z < -1 || z > 1) continue;
           const i = y * w + x;
+          if (tx) { // texel (nearest, flipY like three's CanvasTexture) times the face shading
+            const iw = w0 * a[5] + w1 * b2[5] + w2 * c[5];
+            const u = (w0 * a[3] + w1 * b2[3] + w2 * c[3]) / iw, vv = (w0 * a[4] + w1 * b2[4] + w2 * c[4]) / iw;
+            const { T, s } = tx, k = (Math.min(T.h - 1, Math.max(0, Math.floor((1 - vv) * T.h))) * T.w + Math.min(T.w - 1, Math.max(0, Math.floor(u * T.w)))) * 4;
+            r = Math.min(255, T.d[k] * s); g = Math.min(255, T.d[k + 1] * s); b = Math.min(255, T.d[k + 2] * s);
+          }
           if (blend) {
             if (z >= zb[i]) continue;
             const j = i * 4;
@@ -133,6 +148,21 @@ export class SoftRenderer {
         ctx.drawImage(im, sx - pw / 2, sy - ph / 2, pw, ph);
       });
   }
+}
+
+// canvas texture pixels, read once per image: { w, h, d: RGBA bytes, avg: mean colour 0..1 (used for clipped triangles) }
+const texCache = new WeakMap();
+function texels(im) {
+  let T = texCache.get(im);
+  if (T) return T;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  let r = 0, g = 0, b = 0; const n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+  T = { w: c.width, h: c.height, d, avg: { r: r / n / 255, g: g / n / 255, b: b / n / 255 } };
+  texCache.set(im, T);
+  return T;
 }
 
 function clipNear(poly) {
