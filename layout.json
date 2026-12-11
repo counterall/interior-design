@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kan 的西安 Loft · 3D 方案 v11",
+    "title": "Kan 的西安 Loft · 3D 方案 v12",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -130,7 +130,7 @@
 
   "items": [
     { "id": "floor-1f", "name": "1F 地面（大块瓷砖 800×800）", "level": 1,
-      "note": "glossy light grey porcelain tiles as in the site photos; 800×800 assumed (real size to be confirmed)",
+      "note": "glossy light grey porcelain tiles as in the site photos; 800×800 confirmed by Kan 2026-12-11",
       "parts": [
       { "t": "box", "x": [0, 3.4], "y": [-0.1, 0], "z": [0, 9.27], "mat": "tile", "cast": false },
       { "t": "seams", "x": [0, 3.4], "z": [0, 9.27], "grid": [0.8, 0.8], "origin": [0.1, 0], "w": 0.003, "mat": "grout" }
@@ -258,50 +258,37 @@
     {
       "id": "dining-table",
       "name": "餐桌",
-      "ikea": ["LISABO 140×78"],
+      "ikea": ["LISABO 88×78"],
       "level": 1,
-      "label": { "text": "LISABO 餐桌 + 椅子 ×4", "sub": "140×78cm 白蜡木", "at": [2.39,1.2,4.32] },
+      "note": "v12 (Kan 2026-12-11): smaller LISABO 88×78, 88 side across the flat, centred under the chandelier; 2 LISABO chairs at the window/stair sides daily, 2 FRÖSVI folding chairs at the short ends for guests",
+      "label": { "text": "LISABO 88×78 + 椅子 ×2", "sub": "来客时两端加 FRÖSVI 折叠椅 → 4 人", "at": [2.37,1.2,4.47] },
       "parts": [
-        { "t": "box", "x": [2.0,2.78], "y": [0.71,0.74], "z": [3.62,5.02], "mat": "oakLight", "collide": true },
-        { "t": "box", "x": [2.015,2.065], "y": [0,0.71], "z": [3.645,3.695], "mat": "oakLight" },
-        { "t": "box", "x": [2.715,2.765], "y": [0,0.71], "z": [3.645,3.695], "mat": "oakLight" },
-        { "t": "box", "x": [2.015,2.065], "y": [0,0.71], "z": [4.945,4.995], "mat": "oakLight" },
-        { "t": "box", "x": [2.715,2.765], "y": [0,0.71], "z": [4.945,4.995], "mat": "oakLight" }
+        { "t": "box", "x": [1.93,2.81], "y": [0.71,0.74], "z": [4.08,4.86], "mat": "oakLight", "collide": true },
+        { "t": "box", "x": [1.945,1.995], "y": [0,0.71], "z": [4.095,4.145], "mat": "oakLight" },
+        { "t": "box", "x": [2.745,2.795], "y": [0,0.71], "z": [4.095,4.145], "mat": "oakLight" },
+        { "t": "box", "x": [1.945,1.995], "y": [0,0.71], "z": [4.795,4.845], "mat": "oakLight" },
+        { "t": "box", "x": [2.745,2.795], "y": [0,0.71], "z": [4.795,4.845], "mat": "oakLight" }
       ]
     },
-    {
-      "id": "dining-chair-1",
-      "name": "餐椅",
-      "ikea": ["LISABO 椅"],
-      "level": 1,
-      "prefab": "lisabo-chair",
-      "pos": [1.75,3.97]
+    { "id": "dining-chair-1", "name": "餐椅", "ikea": ["LISABO 椅"], "level": 1, "prefab": "lisabo-chair", "pos": [2.37,3.83], "rotY": -90 },
+    { "id": "dining-chair-2", "name": "餐椅", "ikea": ["LISABO 椅"], "level": 1, "prefab": "lisabo-chair", "pos": [2.37,5.11], "rotY": 90 },
+    { "id": "folding-chairs", "name": "折叠椅 ×2（挂墙收纳）", "ikea": ["FRÖSVI 折叠椅 ×2"], "level": 1,
+      "note": "v12: stored folded on 2 hooks on the left wall between the music-wall lamp and the fridge; at guest meals they go to the table's short ends (x 1.68 / 3.06, z 4.47)",
+      "label": { "text": "FRÖSVI 折叠椅 ×2", "sub": "平时挂墙，来客放餐桌两端", "at": [0.2,1.45,4.05] },
+      "parts": [
+        { "t": "box", "x": [0, 0.03], "y": [1.4, 1.43], "z": [3.83, 3.87], "mat": "brass", "note": "hook" },
+        { "t": "box", "x": [0.02, 0.06], "y": [0.6, 1.38], "z": [3.64, 4.06], "mat": "birch", "note": "folded chair" },
+        { "t": "box", "x": [0, 0.03], "y": [1.4, 1.43], "z": [4.24, 4.28], "mat": "brass", "note": "hook" },
+        { "t": "box", "x": [0.02, 0.06], "y": [0.6, 1.38], "z": [4.05, 4.47], "mat": "birch", "note": "folded chair" }
+      ]
     },
-    {
-      "id": "dining-chair-2",
-      "name": "餐椅",
-      "ikea": ["LISABO 椅"],
-      "level": 1,
-      "prefab": "lisabo-chair",
-      "pos": [1.75,4.67]
-    },
-    {
-      "id": "dining-chair-3",
-      "name": "餐椅",
-      "ikea": ["LISABO 椅"],
-      "level": 1,
-      "prefab": "lisabo-chair",
-      "pos": [3.03,3.97],
-      "rotY": 180
-    },
-    {
-      "id": "dining-chair-4",
-      "name": "餐椅",
-      "ikea": ["LISABO 椅"],
-      "level": 1,
-      "prefab": "lisabo-chair",
-      "pos": [3.03,4.67],
-      "rotY": 180
+    { "id": "sofa-art", "name": "沙发上方大画", "ikea": ["118×78 画布画（PJÄTTERYD / BLODFLÄDER，图案待选）"], "level": 1,
+      "note": "v12 (Kan 2026-12-11): one 118×78 picture on the right wall above the sofa, 28 cm over the sofa back, 31 cm under the AC",
+      "label": { "text": "118×78 大画", "sub": "沙发上方 · 图案待选", "at": [3.1,2.05,2.25] },
+      "parts": [
+        { "t": "box", "x": [3.37, 3.4], "y": [1.11, 1.89], "z": [1.66, 2.84], "mat": "white", "note": "canvas edge" },
+        { "t": "box", "x": [3.367, 3.37], "y": [1.13, 1.87], "z": [1.68, 2.82], "mat": "art2" }
+      ]
     },
     { "id": "mosslanda", "name": "图片架 ×2", "ikea": ["MOSSLANDA 115cm ×2"], "level": 1,
       "parts": [
@@ -484,6 +471,13 @@
       "note": "on the headboard wall at the window end (short pipe into the AC room), 15 cm under the 2.25 m ceiling for air intake; pick a model with an anti-direct-airflow mode",
       "label": { "text": "空调挂机", "sub": "床头墙上方", "at": [-0.3, 0.4, 0] },
       "parts": [ { "t": "box", "x": [-0.04, 0], "y": [0.1, 0.14], "z": [-0.5, -0.43], "mat": "acUnit", "note": "pipe into the AC-room wall" } ] },
+    { "id": "bedroom-art", "name": "卧室床对面的大画", "ikea": ["PJÄTTERYD 118×78 画布画"], "level": 2,
+      "note": "v12: canvas (no glass = no reflection, light, less visible dust) on the left wall centred on the bed; open door leaf stands 40 cm off the wall so it clears the picture",
+      "label": { "text": "PJÄTTERYD 118×78", "sub": "床对面墙 · 画布无玻璃", "at": [0.3, 1.95, 2.18] },
+      "parts": [
+        { "t": "box", "x": [0, 0.03], "y": [0.95, 1.73], "z": [1.59, 2.77], "mat": "white", "note": "canvas edge" },
+        { "t": "box", "x": [0.03, 0.033], "y": [0.97, 1.71], "z": [1.61, 2.75], "mat": "art3" }
+    ] },
     { "id": "curtains-2f", "name": "卧室窗帘", "ikea": ["MAJGULL 遮光帘"], "level": 2,
       "label": { "text": "卧室", "sub": "MAJGULL 遮光帘", "at": [0.7, 1.6, 1.5] },
       "parts": [
@@ -499,11 +493,11 @@
     { "id": "frame-4", "name": "走廊画框", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 6.55], "vars": { "art": "art2" } },
 
     { "id": "nook-rug", "name": "读书角地毯", "ikea": ["LOKALTÅG 80×150"], "level": 2, "parts": [
-      { "t": "box", "x": [1.55, 3.05], "y": [0, 0.012], "z": [7.45, 8.25], "mat": "rugBeige", "cast": false }
+      { "t": "box", "x": [1.9, 3.4], "y": [0, 0.012], "z": [7.12, 7.92], "mat": "rugBeige", "cast": false }
     ] },
-    { "id": "billy", "name": "书柜", "ikea": ["BILLY 80×30×202", "OXBERG 玻璃门 ×2"], "level": 2, "pos": [3.1, 7.77],
-      "note": "v11: right wall in the back corner (0.67 m from the glass), so the white wall behind the chair stays free for frames",
-      "label": { "text": "BILLY + OXBERG 玻璃门", "sub": "80×30×202cm · 右墙靠里角", "at": [-0.1, 2.3, -0.35] },
+    { "id": "billy", "name": "书柜", "ikea": ["BILLY 80×30×202", "OXBERG 玻璃门 ×2"], "level": 2, "pos": [2.7, 8.27], "rotY": -90,
+      "note": "v12: on the white shaft wall (x 1.9–2.7, z 8.27–8.57), glass doors facing the glass railing (-z); fix to the wall. Open doors reach z 7.87, clear of the chair",
+      "label": { "text": "BILLY + OXBERG 玻璃门", "sub": "80×30×202cm · 白墙左侧", "at": [-0.15, 2.3, 0.4] },
       "parts": [
         { "t": "box", "x": [0, 0.3], "y": [0, 2.02], "z": [0, 0.8], "mat": "white", "collide": true },
         { "t": "box", "x": [-0.02, 0], "y": [0.05, 1.95], "z": [0.03, 0.4], "mat": "glass" },
@@ -514,8 +508,9 @@
         { "t": "box", "x": [0.02, 0.28], "y": [1.43, 1.65], "z": [0.05, 0.75], "mat": "art2" },
         { "t": "box", "x": [0.02, 0.28], "y": [1.79, 2.01], "z": [0.05, 0.75], "mat": "art3" }
     ] },
-    { "id": "poang", "name": "读书椅（面向楼梯井）", "ikea": ["POÄNG 桦木/Knisa 浅米色", "KUSTFLY 靠垫", "TORPSPIREA 盖毯"], "level": 2, "pos": [2.29, 8.13],
-      "label": { "text": "读书角 · POÄNG", "sub": "面向楼梯井 · LOKALTÅG 地毯 · NYMÅNE 壁灯", "at": [-0.04, 1.35, 0.05] },
+    { "id": "poang", "name": "读书椅（背靠右墙）", "ikea": ["POÄNG 桦木/Knisa 浅米色", "KUSTFLY 靠垫", "TORPSPIREA 盖毯"], "level": 2, "pos": [2.92, 7.52], "rotY": 90,
+      "note": "v12: back to the right wall, facing the corridor (-x); legs stretch parallel to the glass instead of toward it (Kan 2026-12-11)",
+      "label": { "text": "读书角 · POÄNG", "sub": "背靠右墙、脚朝走廊 · LOKALTÅG 地毯 · NYMÅNE 壁灯", "at": [0, 1.35, 0] },
       "parts": [
         { "t": "rod", "x": -0.32, "from": [0.02, -0.4], "to": [0.02, 0.38], "size": [0.025, 0.035], "mat": "birch", "note": "floor runner" },
         { "t": "rod", "x": -0.32, "from": [0.02, -0.4], "to": [0.52, -0.36], "size": [0.025, 0.035], "mat": "birch", "note": "front upright" },
@@ -532,15 +527,15 @@
         { "t": "collider", "x": [-0.34, 0.34], "z": [-0.4, 0.43] }
     ] },
     { "id": "nook-lamp", "name": "读书角壁灯", "ikea": ["NYMÅNE 壁灯"], "level": 2, "parts": [
-      { "t": "box", "x": [2.76, 2.88], "y": [1.5, 1.62], "z": [8.47, 8.57], "mat": "white", "note": "on the white wall, right of the chair" },
-      { "t": "sphere", "at": [2.82, 1.5, 8.41], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false },
-      { "t": "light", "at": [2.5, 1.4, 8.0], "color": "#ffc98a", "intensity": 1.2, "distance": 3, "decay": 2 }
+      { "t": "box", "x": [3.3, 3.4], "y": [1.4, 1.52], "z": [7.99, 8.11], "mat": "white", "note": "v12: on the right wall behind-left of the sitter's head, angled over the left shoulder" },
+      { "t": "sphere", "at": [3.25, 1.42, 7.98], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false },
+      { "t": "light", "at": [3.0, 1.4, 7.7], "color": "#ffc98a", "intensity": 1.2, "distance": 3, "decay": 2 }
     ] },
     { "id": "nook-frames", "name": "读书角小画框 ×2", "ikea": ["SILVERHÖJDEN 金色 30×40 ×2"], "level": 2, "parts": [
-      { "t": "box", "x": [1.97, 2.27], "y": [1.2, 1.6], "z": [8.54, 8.57], "mat": "brass", "note": "on the white wall above the chair" },
-      { "t": "box", "x": [2.01, 2.23], "y": [1.24, 1.56], "z": [8.535, 8.54], "mat": "art1" },
-      { "t": "box", "x": [2.31, 2.61], "y": [1.2, 1.6], "z": [8.54, 8.57], "mat": "brass" },
-      { "t": "box", "x": [2.35, 2.57], "y": [1.24, 1.56], "z": [8.535, 8.54], "mat": "art3" }
+      { "t": "box", "x": [2.92, 3.22], "y": [0.95, 1.35], "z": [8.54, 8.57], "mat": "brass", "note": "v12: stacked on the right part of the white wall, beside the chair" },
+      { "t": "box", "x": [2.96, 3.18], "y": [0.99, 1.31], "z": [8.535, 8.54], "mat": "art1" },
+      { "t": "box", "x": [2.92, 3.22], "y": [1.45, 1.85], "z": [8.54, 8.57], "mat": "brass" },
+      { "t": "box", "x": [2.96, 3.18], "y": [1.49, 1.81], "z": [8.535, 8.54], "mat": "art3" }
     ] },
 
     { "id": "recess", "name": "衣帽区台阶 + 梁 + 布帘", "ikea": ["VIDGA 轨道", "布帘", "NISSEDAL 镜子"], "level": 2,
@@ -584,9 +579,9 @@
         { "axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4] },
         { "axis": "x", "at": 9.72, "side": 1, "ticks": [0, 0.81, 1.8, 3.4] },
         { "axis": "x", "at": 7.55, "side": -1, "ticks": [0.6, 1.9], "color": "#7a4fb3" },
-        { "axis": "x", "at": 4.67, "side": -1, "ticks": [0.68, 1.54], "color": "#7a4fb3" },
-        { "axis": "z", "at": 2.4, "side": 1, "ticks": [5.02, 5.5], "color": "#7a4fb3" },
-        { "axis": "z", "at": 2.9, "side": 1, "ticks": [3.38, 3.62], "color": "#7a4fb3" }
+        { "axis": "x", "at": 4.6, "side": -1, "ticks": [0.68, 1.93], "color": "#7a4fb3" },
+        { "axis": "z", "at": 2.4, "side": 1, "ticks": [4.86, 5.5], "color": "#7a4fb3" },
+        { "axis": "z", "at": 2.7, "side": 1, "ticks": [3.38, 4.08], "color": "#7a4fb3" }
       ],
       "doors": [
         { "hinge": [1.8, 9.27], "closed": [0.83, 9.27], "open": [1.8, 8.3] },
@@ -600,7 +595,7 @@
         { "axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4] },
         { "axis": "x", "at": 5.0, "side": -1, "ticks": [0, 1.5], "color": "#7a4fb3" },
         { "axis": "x", "at": 8.4, "side": -1, "ticks": [0, 1.9, 3.4], "color": "#7a4fb3" },
-        { "axis": "z", "at": 2.0, "side": 1, "ticks": [7.1, 7.7], "color": "#7a4fb3" }
+        { "axis": "z", "at": 2.0, "side": 1, "ticks": [7.1, 8.27], "color": "#7a4fb3" }
       ],
       "doors": [
         { "hinge": [0.4, 3.55], "closed": [1.2, 3.55], "open": [0.4, 2.75] }
@@ -612,9 +607,11 @@
     "entry":    { "x": 1.3,  "z": 8.8,  "level": 1, "yaw": 0,     "pitch": -0.05 },
     "living":   { "x": 1.2,  "z": 6.0,  "level": 1, "yaw": 0.12,  "pitch": -0.1 },
     "nook":     { "x": 0.6,  "z": 7.2,  "level": 2, "yaw": -1.95, "pitch": -0.2 },
-    "seat":     { "x": 2.29, "z": 8.2,  "level": 2, "yaw": 0.1,   "pitch": -0.05, "eye": 1.1 },
+    "seat":     { "x": 3.0,  "z": 7.52, "level": 2, "yaw": 1.5708, "pitch": -0.05, "eye": 1.1 },
     "bedroom":  { "x": 0.8,  "z": 3.2,  "level": 2, "yaw": -0.45, "pitch": -0.15 },
     "corridor": { "x": 0.8,  "z": 9.2,  "level": 2, "yaw": 0.05,  "pitch": -0.08 },
-    "stairfoot": { "x": 0.9, "z": 4.6, "level": 1, "yaw": -2.3, "pitch": 0.12 }
+    "stairfoot": { "x": 0.9, "z": 4.6, "level": 1, "yaw": -2.3, "pitch": 0.12 },
+    "sofawall":  { "x": 0.6, "z": 2.6, "level": 1, "yaw": -1.45, "pitch": 0.02 },
+    "bedview":   { "x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1 }
   }
 }
