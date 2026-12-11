@@ -69,7 +69,7 @@ export class SoftRenderer {
         if (em) { r += em.r * 0.6; g += em.g * 0.6; b += em.b * 0.6; }
         r = Math.min(1, r) * 255; g = Math.min(1, g) * 255; b = Math.min(1, b) * 255;
         for (let k = 0; k < 3; k++) v[k].set(wv[k].x, wv[k].y, wv[k].z, 1).applyMatrix4(vp);
-        if (uv && v.every(p => p.z + p.w > 1e-5)) { // textured, unclipped: perspective-correct UVs (u/w, v/w, 1/w)
+        if (uv && v.every(p => p.z + p.w > 1e-5)) { // textured, unclipped: perspective-correct UVs (u/w, v/w, 1/w); textured materials are assumed non-emissive (posters)
           const q = v.map((p, k) => { const vi = idx ? idx.getX(t + k) : t + k, iw = 1 / p.w;
             return [(p.x * iw * 0.5 + 0.5) * w, (1 - (p.y * iw * 0.5 + 0.5)) * h, p.z * iw, uv.getX(vi) * iw, uv.getY(vi) * iw, iw]; });
           raster(q[0], q[1], q[2], r, g, b, alpha, blend, { T, s });

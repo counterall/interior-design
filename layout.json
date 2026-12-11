@@ -261,7 +261,7 @@
     {
       "id": "dining-table",
       "name": "餐桌",
-      "ikea": ["LISABO 88×78"],
+      "ikea": ["LISABO 88×78", "FRÖSVI 折叠椅 ×2（收在梯下柜）"],
       "level": 1,
       "note": "v13 (Kan 2026-12-11): pushed against the stair's window-facing side panel (2 cm gap at z 5.47); it covers the under-stair cupboard door, accepted (rarely opened). Keep x ≥ 1.89 so the corridor under the soffit stays clear. 2 LISABO chairs as a daily corner pair (window side + right short end). Guests: pull the table back out to z 4.08–4.86 and use all 4 sides with the 2 FRÖSVI folding chairs stored flat in the under-stair cupboard (not modelled)",
       "label": { "text": "LISABO 88×78 靠楼梯 · 椅子 ×2", "sub": "来客时拉出桌子 + 梯下柜里的 FRÖSVI ×2 → 4 人", "at": [2.37,1.2,5.06] },
@@ -514,7 +514,7 @@
     ] },
     { "id": "poang", "name": "读书椅（背靠右墙）", "ikea": ["POÄNG 桦木/Knisa 浅米色", "ULLERSLEV 羊皮垫 浅棕", "KUSTFLY 靠垫", "SANDBRODD 盖毯 橙红"], "level": 2, "pos": [2.92, 7.52], "rotY": 90,
       "note": "v12: back to the right wall, facing the corridor (-x); legs stretch parallel to the glass instead of toward it (Kan 2026-12-11). v13: ULLERSLEV sheepskin draped on seat + back, SANDBRODD rust throw over the arm",
-      "label": { "text": "读书角 · POÄNG + 羊皮垫", "sub": "ÅRSTID 落地灯 · GLADOM + FADO · 羊皮垫 · LOKALTÅG 地毯", "at": [0, 1.35, 0] },
+      "label": { "text": "读书角 · POÄNG + 羊皮垫", "sub": "ÅRSTID 落地灯 · GLADOM + FADO · 羊皮垫 · LOKALTÅG 地毯", "at": [0.1, 1.15, -0.45] },
       "parts": [
         { "t": "rod", "x": -0.32, "from": [0.02, -0.4], "to": [0.02, 0.38], "size": [0.025, 0.035], "mat": "birch", "note": "floor runner" },
         { "t": "rod", "x": -0.32, "from": [0.02, -0.4], "to": [0.52, -0.36], "size": [0.025, 0.035], "mat": "birch", "note": "front upright" },
