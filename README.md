@@ -73,3 +73,8 @@ Part types (`"t"`):
 | `shapeWall` | wall with `holes` (`rect` / `arch`): `x`, `h`, `z`, `depth`, `n`, `fadeCenter` |
 | `archWindow` | arched glass + grid: `x`, `y` [sill, arch start], `z`, `bars`, `rails` |
 | `spiralChandelier` | the existing brass chandelier |
+
+## GitHub Pages
+
+`.github/workflows/pages.yml` builds the site and deploys it to GitHub Pages on every push to `main` (or run it by hand from the Actions tab).
+One-time setup on GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is then at `https://<user>.github.io/<repo>/`.
