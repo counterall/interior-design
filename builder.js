@@ -24,6 +24,8 @@ export function buildLayout(layout, scene, { makeLabel }) {
   G.roof.visible = false;
 
   const colliders = { 1: [], 2: [] }; // world rects {x1,x2,z1,z2}
+  const plan = { 1: [], 2: [] };      // 2D plan footprints {kind: wall|window|door, x1,x2,z1,z2} cut at PLAN_CUT above the floor
+  const PLAN_CUT = 1.2;
   const fadeWalls = [];               // {mesh, n: Vector3, c: Vector3}
   const labelSprites = [];
   const itemGroups = {};
@@ -35,7 +37,7 @@ export function buildLayout(layout, scene, { makeLabel }) {
     if (!G[groupKey]) throw new Error(`item ${item.id}: unknown group "${groupKey}"`);
     const [px, pz] = item.pos || [0, 0];
     const rot = (item.rotY || 0) * DEG, cs = Math.cos(rot), sn = Math.sin(rot);
-    const base = levelY(level);
+    const elev = item.elev || 0, base = levelY(level) + elev; // elev: item origin height above its floor (wall-mounted things)
     const g = new THREE.Group();
     g.name = item.id; g.userData.item = item;
     g.position.set(px, base, pz); g.rotation.y = rot;
@@ -50,12 +52,18 @@ export function buildLayout(layout, scene, { makeLabel }) {
       return M[key];
     };
     // walk-mode obstacle: world AABB of the (rotated) rectangle, so non-90° rotations are conservative
-    const addCollider = (x, z) => {
+    const addCollider = (x, z, maxH) => {
       const pts = [[x[0], z[0]], [x[1], z[0]], [x[0], z[1]], [x[1], z[1]]].map(([a, b]) => toWorld(a, 0, b));
       const xs = pts.map(p => p[0]), zs = pts.map(p => p[2]);
-      colliders[level].push({ x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs) });
+      colliders[level].push({ x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs), maxH });
     };
-    return { item, level, g, toWorld, rotDir, mat, addCollider };
+    // 2D plan footprint of a vertical element that crosses the plan cut height
+    const addPlan = (kind, x, y, z) => {
+      if (y && !(Math.min(...y) + elev <= PLAN_CUT && Math.max(...y) + elev >= PLAN_CUT)) return;
+      const pts = [[x[0], z[0]], [x[1], z[1]]].map(([a, b]) => toWorld(a, 0, b));
+      plan[level].push({ kind, item: item.id, x1: Math.min(pts[0][0], pts[1][0]), x2: Math.max(pts[0][0], pts[1][0]), z1: Math.min(pts[0][2], pts[1][2]), z2: Math.max(pts[0][2], pts[1][2]) });
+    };
+    return { item, level, g, toWorld, rotDir, mat, addCollider, addPlan };
   }
 
   // ---------- part builders ----------
@@ -90,6 +98,31 @@ export function buildLayout(layout, scene, { makeLabel }) {
     box(ctx, p) {
       boxRange(ctx, p.x, p.y, p.z, ctx.mat(p.mat), p);
       if (p.collide) ctx.addCollider(p.x, p.z);
+      const kind = p.plan || ({ wall: 'wall', wallIn: 'wall', window: 'window' })[p.mat];
+      if (kind && kind !== 'none') ctx.addPlan(kind, p.x, p.y, p.z);
+    },
+    // thin flat strips on a floor (tile grout grid or wood plank joints) merged into one mesh.
+    // grid: [dx, dz] spacing of lines (0 = none); planks: { w, len } = boards running along z, staggered end joints
+    seams(ctx, p) {
+      const [x1, x2] = p.x, [z1, z2] = p.z, y = p.y ?? 0.001, hw = (p.w || 0.004) / 2, v = [];
+      const quad = (a1, a2, b1, b2) => v.push(a1, y, b1, a1, y, b2, a2, y, b1, a2, y, b1, a1, y, b2, a2, y, b2);
+      if (p.grid) {
+        const [gx, gz] = p.grid, ox = p.origin?.[0] ?? x1, oz = p.origin?.[1] ?? z1;
+        if (gx) for (let x = ox + Math.ceil((x1 - ox) / gx + 1e-6) * gx; x < x2 - 1e-6; x += gx) quad(x - hw, x + hw, z1, z2);
+        if (gz) for (let z = oz + Math.ceil((z1 - oz) / gz + 1e-6) * gz; z < z2 - 1e-6; z += gz) quad(x1, x2, z - hw, z + hw);
+      }
+      if (p.planks) {
+        const { w, len } = p.planks;
+        for (let i = 0, x = x1; x < x2 - 1e-6; i++, x += w) {
+          if (x > x1 + 1e-6) quad(x - hw, x + hw, z1, z2);
+          const xe = Math.min(x + w, x2), off = (i * 0.37 * len) % len || len;
+          for (let z = z1 + off; z < z2 - 1e-6; z += len) quad(x, xe, z - hw, z + hw);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      geo.computeVertexNormals();
+      mesh(ctx, geo, ctx.mat(p.mat), p, { cast: false });
     },
     // exterior wall piece that fades out when the camera is on its outer side (n = outward normal)
     wall(ctx, p) {
@@ -98,6 +131,7 @@ export function buildLayout(layout, scene, { makeLabel }) {
       const c = ctx.toWorld(m.position.x, m.position.y, m.position.z);
       fadeWalls.push({ mesh: m, n: new THREE.Vector3(...ctx.rotDir(p.n)), c: new THREE.Vector3(...c) });
       if (p.collide) ctx.addCollider(p.x, p.z);
+      ctx.addPlan('wall', p.x, p.y, p.z);
     },
     rbox(ctx, p) {
       const m = mesh(ctx, new THREE.BoxGeometry(...p.size), ctx.mat(p.mat), p, { receive: false });
@@ -114,7 +148,7 @@ export function buildLayout(layout, scene, { makeLabel }) {
       const l = new THREE.PointLight(new THREE.Color(p.color), p.intensity, p.distance, p.decay);
       l.position.set(...p.at); ctx.g.add(l);
     },
-    collider(ctx, p) { ctx.addCollider(p.x, p.z); },
+    collider(ctx, p) { ctx.addCollider(p.x, p.z, p.maxH); }, // maxH: only blocks walkers standing lower than this (e.g. a room under the stairs)
     // flat glass balustrade with a brass cap, standing on height y
     glassPanel(ctx, p) {
       const h = p.h || 1.0, [x1, x2] = p.x, [z1, z2] = p.z;
@@ -162,6 +196,10 @@ export function buildLayout(layout, scene, { makeLabel }) {
       const material = ctx.mat(p.mat || 'wall').clone(); material.transparent = true;
       const m = mesh(ctx, new THREE.ExtrudeGeometry(sh, { depth: p.depth || 0.1, bevelEnabled: false }), material, p);
       m.position.set(0, 0, p.z);
+      // plan footprint: the wall minus openings that cross the cut height (doors)
+      const cuts = (p.holes || []).filter(h => h.rect && h.rect.y[0] <= PLAN_CUT && h.rect.y[1] >= PLAN_CUT).map(h => h.rect.x).sort((a, b) => a[0] - b[0]);
+      let from = x1;
+      for (const [a, b] of [...cuts, [x2, x2]]) { if (a > from) ctx.addPlan('wall', [from, a], null, [p.z, p.z + (p.depth || 0.1)]); from = Math.max(from, b); }
       if (p.n) fadeWalls.push({ mesh: m, n: new THREE.Vector3(...ctx.rotDir(p.n)), c: new THREE.Vector3(...ctx.toWorld(...(p.fadeCenter || [(x1 + x2) / 2, p.h / 2, p.z]))) });
     },
     // arched glass window with a white grid (bars = vertical bars, rails = horizontal bar heights)
@@ -214,6 +252,7 @@ export function buildLayout(layout, scene, { makeLabel }) {
       const sp = makeLabel(l.text, l.sub);
       sp.position.set(x, y, z);
       if (l.always) sp.userData.always = true;
+      Object.assign(sp.userData, { text: l.text, level: lv });
       (lv === 2 ? G.labels2 : G.labels1).add(sp);
       labelSprites.push(sp);
     }
@@ -284,5 +323,5 @@ export function buildLayout(layout, scene, { makeLabel }) {
     return 0;
   }
 
-  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, heightAt, bounds: { W, D }, F2 };
+  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2 };
 }

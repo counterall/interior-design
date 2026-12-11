@@ -68,15 +68,17 @@ function makeLabel(text, sub) {
 }
 
 // ---------- scene from layout.json ----------
-const { G, colliders, fadeWalls, labelSprites, itemGroups, heightAt, bounds: { W, D }, F2 } = buildLayout(layout, scene, { makeLabel });
+const { G, colliders, fadeWalls, labelSprites, itemGroups, heightAt, plan, bounds: { W, D, D1 }, F2 } = buildLayout(layout, scene, { makeLabel });
 document.title = layout.meta?.title || document.title;
 
 // =====================================================================
 // interaction
 // =====================================================================
-const ui = { mode: 'all', walk: false, labels: true, spot: null };
+const ui = { mode: 'all', walk: false, labels: true, spot: null, view: '3d', sel: null };
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 function applyVisibility() {
+  if (ui.view === '2d' && !ui.walk) return apply2D();
+  restore3D();
   const show1 = ui.mode !== 'f2' || ui.walk, show2 = ui.mode !== 'f1' || ui.walk;
   G.f1.visible = show1; G.labels1.visible = show1 && ui.labels && (ui.mode !== 'all' || ui.walk);
   G.f2.visible = show2; G.labels2.visible = show2 && ui.labels;
@@ -96,13 +98,175 @@ function flyTo(v) {
   if (camera.aspect < 1) off.multiplyScalar(Math.min(2.2, 1 / camera.aspect));
   camera.position.copy(t).add(off); controls.target.copy(t); controls.update();
 }
-document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { exitWalk(); ui.mode = b.dataset.mode; applyVisibility(); flyTo(views[ui.mode]); }));
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { exitWalk(); ui.mode = b.dataset.mode; if (ui.view === '2d') { ui.sel = null; fit2D(); } applyVisibility(); if (ui.view === '3d') flyTo(views[ui.mode]); }));
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 document.getElementById('labels').addEventListener('click', e => { ui.labels = !ui.labels; e.currentTarget.classList.toggle('on', ui.labels); applyVisibility(); });
 document.querySelectorAll('button').forEach(b => b.addEventListener('click', () => b.blur()));
 document.getElementById('fold').addEventListener('click', () => document.querySelector('.panel').classList.toggle('folded'));
 if (innerWidth < 600) document.querySelector('.panel').classList.add('folded');
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 if (SOFT) controls.addEventListener('change', () => renderer.render(scene, camera));
+
+// ---- 2D plan mode: top-down orthographic view of one floor + SVG overlay (walls, stairs, dimensions, item sizes) ----
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+ortho.up.set(0, 0, -1); // window end (z = 0) at the top of the screen, kitchen wall (x = 0) on the left, like the plan
+const controls2 = new OrbitControls(ortho, renderer.domElement);
+Object.assign(controls2, { enableRotate: false, screenSpacePanning: true, enabled: false, minZoom: 0.6, maxZoom: 10, zoomToCursor: true });
+controls2.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls2.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+const activeCam = () => (ui.view === '2d' && !ui.walk ? ortho : camera);
+const svg = document.getElementById('plan2d');
+const lv2 = () => (ui.mode === 'f2' ? 2 : 1);
+const PLAN = layout.plan2d || {};
+// meshes hidden in 2D because they hang above the plan cut (wall cabinets, ACs, chandelier, curtain rails …)
+const highMeshes = [];
+{
+  const bb = new THREE.Box3();
+  scene.updateMatrixWorld(true);
+  for (const gk of ['f1', 'f2', 'stair']) G[gk].traverse(o => {
+    if (!o.isMesh) return;
+    bb.setFromObject(o);
+    highMeshes.push({ o, minY: bb.min.y });
+  });
+}
+function restore3D() { for (const h of highMeshes) h.o.visible = true; svg.style.display = 'none'; controls2.enabled = false; controls.enabled = !ui.walk; scene.background.set(0xe9edf1); }
+function apply2D() {
+  const lv = lv2(), base = lv === 2 ? F2 : 0;
+  G.f1.visible = lv === 1; G.f2.visible = lv === 2; G.stair.visible = true; G.roof.visible = false;
+  G.labels1.visible = false; G.labels2.visible = false; // 2D draws the label texts in the SVG overlay
+  for (const h of highMeshes) h.o.visible = h.minY <= base + 1.4;
+  controls.enabled = false; controls2.enabled = true; svg.style.display = 'block';
+  scene.background.set(0xf4f5f7);
+  document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === (lv === 2 ? 'f2' : 'f1')); b.style.display = b.dataset.mode === 'all' ? 'none' : ''; });
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === '2d'));
+  document.getElementById('walk').classList.remove('on');
+  document.getElementById('walkpad').style.display = 'none';
+  document.getElementById('hint').textContent = TOUCH ? '单指拖动平移 · 双指缩放 · 点家具看尺寸（单位 mm）' : '拖动平移 · 滚轮缩放 · 点家具看尺寸和离墙距离（单位 mm）';
+  draw2D();
+  if (SOFT) renderer.render(scene, ortho);
+}
+function fit2D(keep) {
+  const lv = lv2(), Dl = Math.max(D, D1) + 0.6, base = lv === 2 ? F2 : 0, m = 1.25; // both floors at the same scale; +0.6 m for the scale bar / hint
+  const a = innerWidth / innerHeight;
+  const panelW = innerWidth < 600 ? 0 : 350; // keep the plan clear of the UI panel on wide screens
+  const usableA = (innerWidth - panelW) / innerHeight;
+  const halfH = Math.max((Dl + 2 * m) / 2, (W + 2 * m) / 2 / usableA);
+  Object.assign(ortho, { top: halfH, bottom: -halfH, left: -halfH * a, right: halfH * a });
+  if (!keep) {
+    const shift = panelW / innerHeight * halfH; // centre the plan in the area right of the panel
+    ortho.zoom = 1; ortho.position.set(W / 2 - shift, base + 30, Dl / 2); controls2.target.set(W / 2 - shift, base, Dl / 2);
+  }
+  ortho.updateProjectionMatrix(); controls2.update();
+}
+function setView(v) {
+  if (v === '2d' && ui.walk) exitWalk();
+  ui.view = v; ui.sel = null;
+  if (v === '2d') { if (ui.mode === 'all') ui.mode = 'f1'; fit2D(); }
+  else { document.querySelectorAll('[data-mode]').forEach(b => (b.style.display = '')); document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === '3d')); }
+  applyVisibility();
+  if (v === '3d') flyTo(views[ui.mode]);
+}
+controls2.addEventListener('change', () => { if (ui.view === '2d') { draw2D(); if (SOFT) renderer.render(scene, ortho); } });
+
+const pv = new THREE.Vector3();
+function P(x, z) { pv.set(x, lv2() === 2 ? F2 : 0, z).project(ortho); return [(pv.x + 1) / 2 * innerWidth, (1 - pv.y) / 2 * innerHeight]; }
+const mm = v => Math.round(v * 1000);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// dimension line between two plan points, labelled with its length in mm; side (+1/-1) = which side the text sits on
+function dim(out, [x1, z1], [x2, z2], { side = -1, color = '#2f6fb3', text } = {}) {
+  const [a, b] = P(x1, z1), [c, d] = P(x2, z2);
+  const dx = c - a, dy = d - b, L = Math.hypot(dx, dy);
+  if (L < 1) return;
+  const nx = -dy / L * side, ny = dx / L * side;
+  out.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${color}" stroke-width="1"/>`);
+  for (const [px, py] of [[a, b], [c, d]]) out.push(`<line x1="${px - 4}" y1="${py + 4}" x2="${px + 4}" y2="${py - 4}" stroke="${color}" stroke-width="1.4"/>`);
+  if (L < 18) return;
+  const ang = Math.atan2(dy, dx) * 180 / Math.PI, rot = ang > 90 || ang <= -90 ? ang + 180 : ang;
+  const fs = Math.max(9, Math.min(13, L / 3.2)), tx = (a + c) / 2 + nx * 8, ty = (b + d) / 2 + ny * 8;
+  out.push(`<text x="${tx}" y="${ty}" fill="${color}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${rot} ${tx} ${ty})">${text ?? mm(Math.hypot(x2 - x1, z2 - z1))}</text>`);
+}
+function rect(out, r, attrs) {
+  const [a, b] = P(r.x1, r.z1), [c, d] = P(r.x2, r.z2);
+  out.push(`<rect x="${Math.min(a, c)}" y="${Math.min(b, d)}" width="${Math.abs(c - a)}" height="${Math.abs(d - b)}" ${attrs}/>`);
+}
+function draw2D() {
+  if (ui.view !== '2d' || ui.walk) return;
+  const lv = lv2(), out = [], Dl = lv === 2 ? D : D1;
+  svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
+  for (const r of plan[lv]) rect(out, r, r.kind === 'window' ? 'fill="#9fd0ec" stroke="#4d93bf" stroke-width="1"' : r.kind === 'door' ? 'fill="#d9e6ea" stroke="#6f9aa6" stroke-width="1"' : 'fill="#3b3f45"');
+  // stairs: every tread outline (dashed on 2F, where the flights are below the floor)
+  const st = layout.stairs;
+  if (st?.steps) for (const s of st.steps) {
+    const pts = s.poly.map(([x, z]) => P(x, z).join(',')).join(' ');
+    out.push(`<polygon points="${pts}" fill="none" stroke="#8a6d3b" stroke-width="1" ${lv === 2 ? 'stroke-dasharray="4 3"' : ''}/>`);
+  }
+  // dimension chains and notes from layout.plan2d
+  for (const c of PLAN[lv]?.chains || []) {
+    const t = c.ticks;
+    for (let i = 0; i + 1 < t.length; i++) {
+      const p1 = c.axis === 'z' ? [c.at, t[i]] : [t[i], c.at], p2 = c.axis === 'z' ? [c.at, t[i + 1]] : [t[i + 1], c.at];
+      dim(out, p1, p2, { side: c.side ?? -1, color: c.color });
+    }
+  }
+  // door swings
+  for (const d of PLAN[lv]?.doors || []) {
+    const [hx, hy] = P(...d.hinge), [cx, cy] = P(...d.closed), [ox, oy] = P(...d.open), R = Math.hypot(cx - hx, cy - hy);
+    const sweep = ((cx - hx) * (oy - hy) - (cy - hy) * (ox - hx)) > 0 ? 1 : 0;
+    out.push(`<line x1="${hx}" y1="${hy}" x2="${ox}" y2="${oy}" stroke="#555" stroke-width="1.5"/><path d="M${cx} ${cy} A${R} ${R} 0 0 ${sweep} ${ox} ${oy}" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>`);
+  }
+  // ghost of the other floor's outline: 2F runs 1.8 m further than 1F
+  {
+    const other = lv === 1 ? D : D1, [a, b] = P(0, 0), [c, d] = P(W, other), [e, f] = P(W / 2, (Math.min(Dl, other) + Math.max(Dl, other)) / 2);
+    out.push(`<rect x="${Math.min(a, c)}" y="${Math.min(b, d)}" width="${Math.abs(c - a)}" height="${Math.abs(d - b)}" fill="none" stroke="#d0453a" stroke-width="1.2" stroke-dasharray="6 4"/>`);
+    out.push(`<text x="${e}" y="${f}" fill="#d0453a" font-size="11" text-anchor="middle" dominant-baseline="middle">${lv === 1 ? '虚线 = 2F 外轮廓：比 1F 长 1800（衣帽区 + 储藏室）' : '虚线 = 1F 到此为止（入户门墙）'}</text>`);
+  }
+  // 1 m scale bar
+  { const [a, b] = P(W + 0.15, -1.0), [c] = P(W + 1.15, -1.0); out.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${b}" stroke="#1f2d3d" stroke-width="3"/><text x="${(a + c) / 2}" y="${b + 12}" fill="#1f2d3d" font-size="10" text-anchor="middle">1 m</text>`); }
+  dim(out, [-1.0, 0], [-1.0, Dl], { side: -1, color: '#1f2d3d' });
+  dim(out, [0, -1.0], [W, -1.0], { side: -1, color: '#1f2d3d' });
+  for (const n of PLAN[lv]?.notes || []) { const [a, b] = P(n.at[0], n.at[1]); out.push(`<text x="${a}" y="${b}" fill="${n.color || '#555'}" font-size="11" text-anchor="middle" dominant-baseline="middle">${esc(n.text)}</text>`); }
+  if (ui.labels) for (const sp of labelSprites) if (sp.userData.level === lv && sp.userData.text) { const [a, b] = P(sp.position.x, sp.position.z); out.push(`<text x="${a}" y="${b}" fill="#26282b" font-size="11" text-anchor="middle" dominant-baseline="middle" stroke="rgba(255,255,255,.85)" stroke-width="3" paint-order="stroke">${esc(sp.userData.text)}</text>`); }
+  // selected item: footprint, size, distances to the side walls
+  if (ui.sel) {
+    const s = ui.sel, zc = (s.z1 + s.z2) / 2, xc = (s.x1 + s.x2) / 2;
+    rect(out, s, 'fill="rgba(255,170,0,.18)" stroke="#e08a00" stroke-width="2"');
+    dim(out, [s.x1, s.z1], [s.x2, s.z1], { side: -1, color: '#c26b00' });
+    dim(out, [s.x2, s.z1], [s.x2, s.z2], { side: -1, color: '#c26b00' });
+    if (s.x1 > 0.02) dim(out, [0, zc], [s.x1, zc], { side: -1, color: '#7a4fb3' });
+    if (W - s.x2 > 0.02) dim(out, [s.x2, zc], [W, zc], { side: -1, color: '#7a4fb3' });
+    const [a, b] = P(xc, s.z2), w = Math.min(300, innerWidth - 20), ax = Math.max(w / 2 + 10, Math.min(innerWidth - w / 2 - 10, a));
+    out.push(`<g transform="translate(${ax} ${b + 12})"><rect x="${-w / 2}" y="0" width="${w}" height="${s.sub ? 40 : 24}" rx="6" fill="rgba(38,40,43,.9)"/><text x="0" y="16" fill="#fff" font-size="12" text-anchor="middle">${esc(s.name)} · ${mm(s.x2 - s.x1)} × ${mm(s.z2 - s.z1)} mm</text>${s.sub ? `<text x="0" y="32" fill="#d8d8d8" font-size="11" text-anchor="middle">${esc(s.sub)}</text>` : ''}</g>`);
+  }
+  svg.innerHTML = out.join('');
+}
+// pick furniture in 2D: a tap/click without dragging
+const ray = new THREE.Raycaster();
+const PICK_SKIP = /^(floor|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|storage$|recess$|nook-wall)/;
+function itemAt(clientX, clientY) {
+  ray.setFromCamera(new THREE.Vector2(clientX / innerWidth * 2 - 1, -(clientY / innerHeight) * 2 + 1), ortho);
+  for (const h of ray.intersectObjects([lv2() === 2 ? G.f2 : G.f1], true)) {
+    if (!h.object.visible) continue;
+    let o = h.object; while (o && !o.userData.item) o = o.parent;
+    if (o && !PICK_SKIP.test(o.userData.item.id)) return o;
+  }
+  return null;
+}
+function select2D(id) {
+  const g = typeof id === 'string' ? itemGroups[id] : id;
+  if (!g) { ui.sel = null; draw2D(); return; }
+  const it = g.userData.item, bb = new THREE.Box3();
+  g.traverse(o => { if (o.isMesh && o.visible) bb.expandByObject(o); });
+  ui.sel = { id: it.id, name: it.name || it.id, sub: (it.ikea || []).join(' · '), x1: Math.max(0, bb.min.x), x2: Math.min(W, bb.max.x), z1: bb.min.z, z2: bb.max.z };
+  draw2D();
+}
+let down2 = null;
+renderer.domElement.addEventListener('pointerdown', e => { if (ui.view === '2d') down2 = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (ui.view !== '2d' || !down2 || Math.hypot(e.clientX - down2.x, e.clientY - down2.y) > 6) return;
+  const g = itemAt(e.clientX, e.clientY);
+  if (g && ui.sel?.id === g.userData.item.id) { ui.sel = null; draw2D(); } else select2D(g);
+  if (SOFT) renderer.render(scene, ortho);
+});
 
 // ---- first-person walk ----
 const presets = Object.fromEntries(Object.entries(layout.walkSpots).map(([k, s]) => [k, { x: s.x, z: s.z, h: s.level === 2 ? F2 : 0, yaw: s.yaw, pitch: s.pitch, ...(s.eye ? { eye: s.eye } : {}) }]));
@@ -121,13 +285,14 @@ function updateLabels() {
 }
 function blocked(x, z, h) {
   const r = 0.18, lv = h > 2.0 ? 2 : 1;
-  if (x < r || x > W - r || z < r || z > D - r) return true;
-  return colliders[lv].some(c => x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r);
+  if (x < r || x > W - r || z < r || z > (lv === 1 ? D1 : D) - r) return true;
+  return colliders[lv].some(c => (c.maxH == null || h < c.maxH) && x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r);
 }
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Escape') exitWalk(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 function enterWalk(p) {
+  if (ui.view === '2d') setView('3d');
   Object.assign(player, { eye: 1.6 }, presets[p] || presets.entry); ui.spot = presets[p] ? p : 'entry';
   ui.walk = true; controls.enabled = false; camera.fov = 70; camera.updateProjectionMatrix(); applyVisibility();
 }
@@ -176,28 +341,29 @@ function stepWalk(dt) {
 const tmp = new THREE.Vector3();
 function updateWalls() {
   for (const w of fadeWalls) {
-    const out = !ui.walk && tmp.copy(camera.position).sub(w.c).dot(w.n) > 0;
+    const out = !ui.walk && ui.view === '3d' && tmp.copy(camera.position).sub(w.c).dot(w.n) > 0;
     w.mesh.material.opacity = out ? 0.08 : 1;
     w.mesh.material.depthWrite = !out;
     w.mesh.castShadow = !out;
   }
 }
 
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (ui.view === '2d') { fit2D(true); draw2D(); } });
 
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (ui.walk) stepWalk(dt); else controls.update();
+  if (ui.walk) stepWalk(dt); else if (ui.view === '2d') controls2.update(); else controls.update();
   updateWalls(); updateLabels();
-  renderer.render(scene, camera);
+  renderer.render(scene, activeCam());
   if (SOFT) { window.__rendered = true; return; }
   requestAnimationFrame(frame);
 }
 // URL hash shortcuts for screenshots: #f1, #f2, #walk-nook …
 const hsh = location.hash.slice(1);
 if (hsh.startsWith('walk-')) { applyVisibility(); enterWalk(hsh.slice(5)); }
+else if (hsh.startsWith('plan-')) { const [, f, sel] = hsh.split('-'); ui.mode = f === 'f2' ? 'f2' : 'f1'; setView('2d'); if (sel) select2D(sel); }
 else { ui.mode = views[hsh] ? hsh : 'all'; applyVisibility(); flyTo(views[ui.mode]); }
 window.__ready = true;
-window.__dbg = { layout, itemGroups, player, keys, stepWalk, render: () => { updateWalls(); updateLabels(); renderer.render(scene, camera); } };
+window.__dbg = { layout, itemGroups, player, keys, stepWalk, render: () => { updateWalls(); updateLabels(); renderer.render(scene, activeCam()); } };
 frame();

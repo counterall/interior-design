@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kan 的西安 Loft · 3D 方案 v10</title>
+<title>Kan 的西安 Loft · 3D 方案 v11</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:#e9edf1}
 #app{position:fixed;inset:0}
+#plan2d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;font-family:inherit}
 .panel{position:fixed;left:12px;top:12px;background:rgba(255,255,255,.92);border-radius:12px;padding:12px 14px;box-shadow:0 2px 12px rgba(0,0,0,.12);max-width:330px;font-size:13px;color:#26282b}
 .panel h1{font-size:15px;margin:0 0 4px}
 .panel p{margin:2px 0 8px;color:#6b6f75;font-size:12px;line-height:1.45}
@@ -23,9 +24,11 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 @media (max-width:600px){#hint{bottom:136px}.panel{max-width:calc(100vw - 48px)}}
 </style></head><body>
 <div id="app"></div>
+<svg id="plan2d" xmlns="http://www.w3.org/2000/svg"></svg>
 <div class="panel">
-<h1><span>Kan 的西安 Loft · 3D 方案 v10</span><button id="fold"></button></h1>
+<h1><span>Kan 的西安 Loft · 3D 方案 v11</span><button id="fold"></button></h1>
 <p>按平面图和 v9 方案搭的示意模型。家具按 IKEA 真实尺寸做成简化体块；楼梯位置、走廊宽度、读书角大小等是估算，待实测。</p>
+<div class="row"><button data-view="3d" class="on">3D</button><button data-view="2d">2D 平面图</button></div>
 <div class="row"><button data-mode="all">两层</button><button data-mode="f1">只看 1F</button><button data-mode="f2">只看 2F</button><button id="labels" class="on">标签</button></div>
 <div class="row"><button id="walk">第一人称漫游</button></div>
 <div class="sub">漫游起点：</div>
