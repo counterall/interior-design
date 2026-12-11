@@ -233,10 +233,10 @@ export function buildLayout(layout, scene, { makeLabel, makePoster }) {
       }
       const m = mesh(ctx, new THREE.PlaneGeometry(w, h), M[key], p, { cast: false });
       m.position.set(cx, cy, cz); m.rotation.y = ROT[p.face];
-      if (p.frame) { // frame box from `depth` behind the picture up to 1 mm behind it, `border` wider on every side
+      if (p.frame) { // frame box from `depth` behind the picture up to 8 mm behind it (less loses the soft renderer's depth test from far away), `border` wider on every side
         const b = p.border ?? 0.02, d = p.depth ?? 0.025, hw = w / 2 + b;
         const nx = Math.round(Math.sin(ROT[p.face])), nz = Math.round(Math.cos(ROT[p.face])); // facing direction
-        const back = (c, s) => (s > 0 ? [c - d, c - 0.001] : [c + 0.001, c + d]);
+        const back = (c, s) => (s > 0 ? [c - d, c - 0.008] : [c + 0.008, c + d]);
         const xr = nx ? back(cx, nx) : [cx - hw, cx + hw];
         const zr = nz ? back(cz, nz) : [cz - hw, cz + hw];
         boxRange(ctx, xr, [cy - h / 2 - b, cy + h / 2 + b], zr, ctx.mat(p.frame), { cast: false });

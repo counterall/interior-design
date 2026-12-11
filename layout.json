@@ -124,7 +124,7 @@
       ]
     },
     "silverhojden-50x70": {
-      "note": "gold frame on the left wall (x 0); origin = bottom-left corner at the wall; the picture is a poster part in the item (at [0.031, 1.4, 0.25], face +x)",
+      "note": "gold frame on the left wall (x 0); origin = bottom-left corner at the wall; the picture is a poster part in the item (at [0.038, 1.4, 0.25], face +x: 8 mm in front of the frame, closer loses the soft renderer depth test from far away)",
       "parts": [
         { "t": "box", "x": [0, 0.03], "y": [1.05, 1.75], "z": [0, 0.5], "mat": "brass" }
       ]
@@ -289,15 +289,15 @@
         { "t": "box", "x": [0, 0.12], "y": [1.5, 1.53], "z": [1.65, 2.8], "mat": "white" },
         { "t": "box", "x": [0, 0.12], "y": [1.85, 1.88], "z": [1.65, 2.8], "mat": "white" },
         { "t": "box", "x": [0.03,0.05], "y": [1.53,1.84], "z": [1.645,1.955], "mat": "vinyl" },
-        { "t": "poster", "at": [0.0505,1.685,1.8], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "Kind of|Blue", "sub": "Miles Davis", "bg": "#1b3a5c", "fg": "#f1ead8" },
+        { "t": "poster", "at": [0.058,1.685,1.8], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "Kind of|Blue", "sub": "Miles Davis", "bg": "#1b3a5c", "fg": "#f1ead8" },
         { "t": "box", "x": [0.03,0.05], "y": [1.53,1.84], "z": [1.995,2.305], "mat": "vinyl" },
-        { "t": "poster", "at": [0.0505,1.685,2.15], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "A Love|Supreme", "sub": "John Coltrane", "bg": "#151515", "fg": "#efefef" },
+        { "t": "poster", "at": [0.058,1.685,2.15], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "A Love|Supreme", "sub": "John Coltrane", "bg": "#151515", "fg": "#efefef" },
         { "t": "box", "x": [0.03,0.05], "y": [1.53,1.84], "z": [2.345,2.655], "mat": "vinyl" },
-        { "t": "poster", "at": [0.0505,1.685,2.5], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "Ella &|Louis", "sub": "Ella Fitzgerald · Louis Armstrong", "bg": "#d9c7a3", "fg": "#2a2a2a" },
+        { "t": "poster", "at": [0.058,1.685,2.5], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "Ella &|Louis", "sub": "Ella Fitzgerald · Louis Armstrong", "bg": "#d9c7a3", "fg": "#2a2a2a" },
         { "t": "box", "x": [0.03,0.05], "y": [1.88,2.19], "z": [1.795,2.105], "mat": "vinyl" },
-        { "t": "poster", "at": [0.0505,2.035,1.95], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "Pastel|Blues", "sub": "Nina Simone", "bg": "#c98f7a", "fg": "#1d1d1f" },
+        { "t": "poster", "at": [0.058,2.035,1.95], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "Pastel|Blues", "sub": "Nina Simone", "bg": "#c98f7a", "fg": "#1d1d1f" },
         { "t": "box", "x": [0.03,0.05], "y": [1.88,2.19], "z": [2.245,2.555], "mat": "vinyl" },
-        { "t": "poster", "at": [0.0505,2.035,2.4], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "Black|Radio", "sub": "Robert Glasper", "bg": "#151515", "fg": "#c4552d" }
+        { "t": "poster", "at": [0.058,2.035,2.4], "size": [0.31,0.31], "face": "+x", "style": "lp", "title": "Black|Radio", "sub": "Robert Glasper", "bg": "#151515", "fg": "#c4552d" }
     ] },
     {
       "id": "big-plant",
@@ -488,13 +488,13 @@
 
     { "id": "frame-1", "name": "走廊爵士海报", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 4.6],
       "label": { "text": "走廊爵士海报墙", "sub": "SILVERHÖJDEN 金色 50×70 ×4 · 黑白肖像", "at": [0.45, 2.05, 1.25] },
-      "parts": [ { "t": "poster", "at": [0.031,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Miles Davis", "sub": "Trumpet" } ] },
+      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Miles Davis", "sub": "Trumpet" } ] },
     { "id": "frame-2", "name": "走廊爵士海报", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.25],
-      "parts": [ { "t": "poster", "at": [0.031,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Charlie Parker", "sub": "Alto saxophone" } ] },
+      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Charlie Parker", "sub": "Alto saxophone" } ] },
     { "id": "frame-3", "name": "走廊爵士海报", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.9],
-      "parts": [ { "t": "poster", "at": [0.031,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Thelonious Monk", "sub": "Piano" } ] },
+      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Thelonious Monk", "sub": "Piano" } ] },
     { "id": "frame-4", "name": "走廊爵士海报", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 6.55],
-      "parts": [ { "t": "poster", "at": [0.031,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Duke Ellington", "sub": "Piano · Bandleader" } ] },
+      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Duke Ellington", "sub": "Piano · Bandleader" } ] },
 
     { "id": "nook-rug", "name": "读书角地毯", "ikea": ["LOKALTÅG 80×150"], "level": 2, "parts": [
       { "t": "box", "x": [1.9, 3.4], "y": [0, 0.012], "z": [7.12, 7.92], "mat": "rugBeige", "cast": false }
