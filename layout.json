@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kan 的西安 Loft · 3D 方案 v13",
+    "title": "Kan 的西安 Loft · 3D 方案 v14",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -53,7 +53,10 @@
     "sheepskin":{ "color": "#c9a67c", "roughness": 1 },
     "rust":     { "color": "#b4502e", "roughness": 1 },
     "lampShade":{ "color": "#f3e4c8", "roughness": 0.9, "emissive": "#ffae5c", "emissiveIntensity": 0.55 },
-    "fadoGlow": { "color": "#fff0d8", "roughness": 0.3, "emissive": "#ffb35e", "emissiveIntensity": 0.9 }
+    "fadoGlow": { "color": "#fff0d8", "roughness": 0.3, "emissive": "#ffb35e", "emissiveIntensity": 0.9 },
+    "mirror":   { "color": "#c9d0d4", "roughness": 0.15, "metalness": 0.2 },
+    "lackOak":  { "color": "#e3d7c3", "roughness": 0.6 },
+    "rodflik":  { "color": "#e8dfcc", "roughness": 0.5 }
   },
 
   "floors": {
@@ -232,7 +235,7 @@
         { "t": "box", "x": [2.0, 2.62], "y": [0.82, 0.86], "z": [6.42, 6.92], "mat": "porcelain", "note": "basin top" },
         { "t": "box", "x": [2.1, 2.52], "y": [0.86, 0.87], "z": [6.52, 6.84], "mat": "steel", "note": "basin bowl" },
         { "t": "cyl", "at": [2.31, 6.48], "y": [0.86, 1.08], "r": 0.012, "mat": "black", "note": "tap" },
-        { "t": "box", "x": [2.08, 2.54], "y": [0.98, 1.36], "z": [6.42, 6.43], "mat": "glass", "note": "mirror (low soffit above)" },
+        { "t": "box", "x": [2.08, 2.54], "y": [0.98, 1.36], "z": [6.42, 6.43], "mat": "mirror", "note": "mirror (low soffit above)" },
         { "t": "box", "x": [3.22, 3.4], "y": [0.38, 0.8], "z": [7.41, 7.81], "mat": "porcelain", "note": "toilet tank" },
         { "t": "box", "x": [2.73, 3.22], "y": [0, 0.42], "z": [7.43, 7.79], "mat": "porcelain", "note": "toilet bowl" },
         { "t": "box", "x": [2.0, 2.66], "y": [0, 0.03], "z": [7.95, 8.57], "mat": "greige", "note": "shower floor" },
@@ -251,11 +254,12 @@
       "parts": [
         { "t": "box", "x": [1.9, 3.4], "y": [0, 2.25], "z": [8.57, 9.47], "mat": "wallIn", "collide": true }
     ] },
-    { "id": "entry", "name": "入户", "ikea": ["TJUSIG 挂钩", "NISSEDAL 镜子"], "level": 1,
-      "label": { "text": "入户", "sub": "TJUSIG 挂钩 + NISSEDAL 镜子", "at": [1.3, 2.4, 9.0] },
+    { "id": "entry", "name": "入户", "ikea": ["TJUSIG 挂钩", "NISSEDAL 镜子 黑色 40×150"], "level": 1,
+      "note": "v14: NISSEDAL black 40×150 full-length mirror on the shaft wall; the mirror face is 8 mm proud of the black backing so the soft renderer keeps the 2 cm black edge visible",
+      "label": { "text": "入户", "sub": "TJUSIG 挂钩 + NISSEDAL 黑框穿衣镜", "at": [1.3, 2.4, 9.0] },
       "parts": [
-        { "t": "box", "x": [1.88, 1.9], "y": [0.5, 2.0], "z": [8.7, 9.1], "mat": "white", "plan": "none" },
-        { "t": "box", "x": [1.87, 1.885], "y": [0.55, 1.95], "z": [8.73, 9.07], "mat": "glass" }
+        { "t": "box", "x": [1.88, 1.9], "y": [0.5, 2.0], "z": [8.7, 9.1], "mat": "black", "plan": "none", "note": "black frame / backing" },
+        { "t": "box", "x": [1.87, 1.872], "y": [0.52, 1.98], "z": [8.72, 9.08], "mat": "mirror", "plan": "none", "note": "mirror face" }
     ] },
 
     {
@@ -275,13 +279,11 @@
     },
     { "id": "dining-chair-1", "name": "餐椅", "ikea": ["LISABO 椅"], "level": 1, "prefab": "lisabo-chair", "pos": [2.37,4.42], "rotY": -90, "note": "window side, facing the table (+z)" },
     { "id": "dining-chair-2", "name": "餐椅", "ikea": ["LISABO 椅"], "level": 1, "prefab": "lisabo-chair", "pos": [3.06,5.06], "rotY": 180, "note": "right short end, facing the table (-x); back ~12 cm off the right wall" },
-    { "id": "sofa-art", "name": "沙发上方爵士海报 ×3", "ikea": ["SILVERHÖJDEN 金色 50×70 ×3"], "level": 1,
-      "note": "v13 (Kan 2026-12-11): 3 gold 50×70 frames (6 cm gaps) centred over the sofa, y 1.1–1.8 (sofa back top 0.83, AC from 2.2); Blue-Note-style typographic jazz posters (prints bought outside IKEA)",
-      "label": { "text": "爵士海报 ×3", "sub": "SILVERHÖJDEN 金色 50×70 · Coltrane / Blakey / Hancock", "at": [3.1,2.05,2.24] },
+    { "id": "sofa-art", "name": "沙发上方风景画（大框）", "ikea": ["BJÖRKSTA 框 140×100 黑色"], "level": 1,
+      "note": "v14 (Kan 2026-12-11): one black BJÖRKSTA 140×100 landscape frame centred over the sofa (outer y 1.00–2.00, z 1.54–2.94; sofa back top 0.83, AC from y 2.20 over z 1.07–1.93); colour mountain-ridge picture = Kan's own photo printed to size",
+      "label": { "text": "风景画 · 大框", "sub": "BJÖRKSTA 140×100 黑框 · 彩色山脊风景", "at": [3.0, 2.3, 2.7] },
       "parts": [
-        { "t": "poster", "at": [3.37,1.45,1.68], "size": [0.46,0.66], "face": "-x", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "bluenote", "title": "John Coltrane", "sub": "Tenor saxophone" },
-        { "t": "poster", "at": [3.37,1.45,2.24], "size": [0.46,0.66], "face": "-x", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "bluenote", "title": "Art Blakey", "sub": "Drums · The Jazz Messengers" },
-        { "t": "poster", "at": [3.37,1.45,2.8], "size": [0.46,0.66], "face": "-x", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "bluenote", "title": "Herbie Hancock", "sub": "Piano · Keys" }
+        { "t": "poster", "at": [3.37,1.5,2.24], "size": [1.34,0.94], "face": "-x", "frame": "black", "border": 0.03, "depth": 0.03, "style": "landscape", "scene": "ridge" }
     ] },
     { "id": "mosslanda", "name": "图片架 ×2 · 黑胶唱片", "ikea": ["MOSSLANDA 115cm ×2"], "level": 1,
       "note": "v13: the ledges show 5 real LPs (sleeve fronts drawn as typographic squares, not the real cover art)",
@@ -471,12 +473,11 @@
       "note": "on the headboard wall at the window end (short pipe into the AC room), 15 cm under the 2.25 m ceiling for air intake; pick a model with an anti-direct-airflow mode",
       "label": { "text": "空调挂机", "sub": "床头墙上方", "at": [-0.3, 0.4, 0] },
       "parts": [ { "t": "box", "x": [-0.04, 0], "y": [0.1, 0.14], "z": [-0.5, -0.43], "mat": "acUnit", "note": "pipe into the AC-room wall" } ] },
-    { "id": "bedroom-art", "name": "卧室床对面的爵士海报 ×2", "ikea": ["SILVERHÖJDEN 金色 61×91 ×2"], "level": 2,
-      "note": "v13: 2 gold 61×91 portrait frames (8 cm gap) on the left wall opposite the bed, black-and-white jazz portraits (prints bought outside IKEA); the open door leaf (x 0.4–0.44, z 2.75–3.53) clears them",
-      "label": { "text": "爵士海报 ×2", "sub": "SILVERHÖJDEN 金色 61×91 · Bill Evans / Chet Baker", "at": [0.3, 1.95, 2.18] },
+    { "id": "bedroom-art", "name": "卧室床对面的风景画（大框）", "ikea": ["SILVERHÖJDEN 金色 61×91"], "level": 2,
+      "note": "v14: one gold 61×91 frame hung landscape (outer 94×64) on the left wall opposite the bed, centre y 1.30, z 2.18 (z 1.71–2.65, clear of the open door leaf from z 2.75); calm sea / archipelago picture",
+      "label": { "text": "风景画 · 海岸", "sub": "SILVERHÖJDEN 金色 61×91 横挂", "at": [0.3, 1.95, 2.18] },
       "parts": [
-        { "t": "poster", "at": [0.03,1.305,1.835], "size": [0.57,0.87], "face": "+x", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "bw", "title": "Bill Evans", "sub": "Piano" },
-        { "t": "poster", "at": [0.03,1.305,2.525], "size": [0.57,0.87], "face": "+x", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "bw", "title": "Chet Baker", "sub": "Trumpet · Vocals" }
+        { "t": "poster", "at": [0.03,1.3,2.18], "size": [0.91,0.61], "face": "+x", "frame": "brass", "border": 0.015, "depth": 0.03, "style": "landscape", "scene": "sea" }
     ] },
     { "id": "curtains-2f", "name": "卧室窗帘", "ikea": ["MAJGULL 遮光帘"], "level": 2,
       "label": { "text": "卧室", "sub": "MAJGULL 遮光帘", "at": [0.7, 1.6, 1.5] },
@@ -486,35 +487,24 @@
         { "t": "box", "x": [1.95, 2.35], "y": [0.02, 2.22], "z": [0.1, 0.17], "mat": "blackout" }
     ] },
 
-    { "id": "frame-1", "name": "走廊爵士海报", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 4.6],
-      "label": { "text": "走廊爵士海报墙", "sub": "SILVERHÖJDEN 金色 50×70 ×4 · 黑白肖像", "at": [0.45, 2.05, 1.25] },
-      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Miles Davis", "sub": "Trumpet" } ] },
-    { "id": "frame-2", "name": "走廊爵士海报", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.25],
-      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Charlie Parker", "sub": "Alto saxophone" } ] },
-    { "id": "frame-3", "name": "走廊爵士海报", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.9],
-      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Thelonious Monk", "sub": "Piano" } ] },
-    { "id": "frame-4", "name": "走廊爵士海报", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 6.55],
-      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "bw", "title": "Duke Ellington", "sub": "Piano · Bandleader" } ] },
+    { "id": "frame-1", "name": "走廊风景画 · 晨", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 4.6],
+      "label": { "text": "走廊风景画墙", "sub": "SILVERHÖJDEN 金色 50×70 ×4 · 山野 晨→昼→暮→夜", "at": [0.45, 2.05, 1.25] },
+      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-dawn" } ] },
+    { "id": "frame-2", "name": "走廊风景画 · 昼", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.25],
+      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-day" } ] },
+    { "id": "frame-3", "name": "走廊风景画 · 暮", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.9],
+      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-dusk" } ] },
+    { "id": "frame-4", "name": "走廊风景画 · 夜", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 6.55],
+      "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-night" } ] },
 
-    { "id": "nook-rug", "name": "读书角地毯", "ikea": ["LOKALTÅG 80×150"], "level": 2, "parts": [
-      { "t": "box", "x": [1.9, 3.4], "y": [0, 0.012], "z": [7.12, 7.92], "mat": "rugBeige", "cast": false }
-    ] },
-    { "id": "billy", "name": "书柜", "ikea": ["BILLY 80×30×202 橡木纹", "OXBERG 玻璃门 橡木纹 ×2", "FEJKA 仿真垂吊常春藤"], "level": 2, "pos": [2.7, 8.27], "rotY": -90,
-      "note": "v13: oak-effect BILLY/OXBERG on the white shaft wall (x 1.9–2.7, z 8.27–8.57), glass doors facing the glass railing (-z); fix to the wall. Open doors sweep x 1.93–2.67, z 7.87–8.27 (keep the GLADOM at x ≥ 2.7)",
-      "label": { "text": "BILLY + OXBERG 橡木纹", "sub": "80×30×202cm · 玻璃门 · 顶上 FEJKA 垂吊常春藤", "at": [-0.15, 2.3, 0.4] },
+    { "id": "nook-rug", "name": "读书角地毯", "ikea": ["LOKALTÅG 80×150"], "level": 2,
+      "note": "v14: centred in front of the chair (x 1.9–3.4, z 7.72–8.52), not under the GLADOM",
       "parts": [
-        { "t": "box", "x": [0, 0.3], "y": [0, 2.02], "z": [0, 0.8], "mat": "oak", "collide": true },
-        { "t": "box", "x": [-0.02, 0], "y": [0.05, 1.95], "z": [0.03, 0.4], "mat": "glass" },
-        { "t": "box", "x": [-0.02, 0], "y": [0.05, 1.95], "z": [0.4, 0.77], "mat": "glass" },
-        { "t": "box", "x": [0.02, 0.28], "y": [0.35, 0.57], "z": [0.05, 0.75], "mat": "art3", "note": "books" },
-        { "t": "box", "x": [0.02, 0.28], "y": [0.71, 0.93], "z": [0.05, 0.75], "mat": "art2" },
-        { "t": "box", "x": [0.02, 0.28], "y": [1.07, 1.29], "z": [0.05, 0.75], "mat": "art3" },
-        { "t": "box", "x": [0.02, 0.28], "y": [1.43, 1.65], "z": [0.05, 0.75], "mat": "art2" },
-        { "t": "box", "x": [0.02, 0.28], "y": [1.79, 2.01], "z": [0.05, 0.75], "mat": "art3" }
+      { "t": "box", "x": [1.9, 3.4], "y": [0, 0.012], "z": [7.72, 8.52], "mat": "rugBeige", "cast": false }
     ] },
-    { "id": "poang", "name": "读书椅（背靠右墙）", "ikea": ["POÄNG 桦木/Knisa 浅米色", "ULLERSLEV 羊皮垫 浅棕", "KUSTFLY 靠垫", "SANDBRODD 盖毯 橙红"], "level": 2, "pos": [2.92, 7.52], "rotY": 90,
-      "note": "v12: back to the right wall, facing the corridor (-x); legs stretch parallel to the glass instead of toward it (Kan 2026-12-11). v13: ULLERSLEV sheepskin draped on seat + back, SANDBRODD rust throw over the arm",
-      "label": { "text": "读书角 · POÄNG + 羊皮垫", "sub": "ÅRSTID 落地灯 · GLADOM + FADO · 羊皮垫 · LOKALTÅG 地毯", "at": [0.1, 1.15, -0.45] },
+    { "id": "poang", "name": "读书椅（背靠右墙）", "ikea": ["POÄNG 桦木/Knisa 浅米色", "ULLERSLEV 羊皮垫 浅棕", "KUSTFLY 靠垫", "SANDBRODD 盖毯 橙红"], "level": 2, "pos": [2.92, 8.12], "rotY": 90,
+      "note": "v12: back to the right wall, facing the corridor (-x); legs stretch parallel to the glass instead of toward it (Kan 2026-12-11). v13: ULLERSLEV sheepskin draped on seat + back. v14: moved toward the shaft wall (collider z 7.78–8.46, ~11 cm to the wall) so the side table fits between chair and glass; SANDBRODD rust throw over the wall-side arm",
+      "label": { "text": "读书角 · POÄNG + 羊皮垫", "sub": "GLADOM + RÖDFLIK 台灯 · LACK 墙搁板 · LOKALTÅG 地毯", "at": [0.1, 1.15, -0.45] },
       "parts": [
         { "t": "rod", "x": -0.32, "from": [0.02, -0.4], "to": [0.02, 0.38], "size": [0.025, 0.035], "mat": "birch", "note": "floor runner" },
         { "t": "rod", "x": -0.32, "from": [0.02, -0.4], "to": [0.52, -0.36], "size": [0.025, 0.035], "mat": "birch", "note": "front upright" },
@@ -529,49 +519,47 @@
         { "t": "rbox", "c": [0, 0.459, -0.091], "size": [0.46, 0.03, 0.5], "rotX": 0.15, "mat": "sheepskin", "cast": false, "note": "ULLERSLEV sheepskin on the seat" },
         { "t": "rbox", "c": [0, 0.752, 0.244], "size": [0.46, 0.6, 0.03], "rotX": 0.38, "mat": "sheepskin", "cast": false, "note": "ULLERSLEV sheepskin over the back" },
         { "t": "rbox", "c": [0, 0.66, 0.2], "size": [0.42, 0.42, 0.1], "rotX": 0.38, "mat": "cushion", "cast": false, "note": "KUSTFLY cushion" },
-        { "t": "rbox", "c": [0.345, 0.34, -0.05], "size": [0.03, 0.45, 0.45], "mat": "rust", "cast": false, "note": "SANDBRODD throw" },
+        { "t": "rbox", "c": [-0.345, 0.34, -0.05], "size": [0.03, 0.45, 0.45], "mat": "rust", "cast": false, "note": "SANDBRODD throw (wall-side arm)" },
         { "t": "collider", "x": [-0.34, 0.34], "z": [-0.4, 0.43] }
     ] },
-    { "id": "nook-lamp", "name": "读书角落地灯", "ikea": ["ÅRSTID 落地灯 黄铜/白"], "level": 2, "pos": [3.24, 8.4],
-      "note": "v13: replaces the NYMÅNE wall lamp; back-right corner behind the side table, 146 cm, fabric shade lights the page over the sitter's left shoulder",
-      "parts": [
-        { "t": "cyl", "at": [0, 0], "y": [0, 0.02], "r": 0.12, "mat": "brass" },
-        { "t": "cyl", "at": [0, 0], "y": [0, 1.2], "r": 0.01, "mat": "brass" },
-        { "t": "cyl", "at": [0, 0], "y": [1.2, 1.46], "r": [0.11, 0.145], "seg": 24, "mat": "lampShade", "cast": false },
-        { "t": "light", "at": [-0.15, 1.25, -0.25], "color": "#ffb46b", "intensity": 1.4, "distance": 3.2, "decay": 2 },
-        { "t": "collider", "x": [-0.12, 0.12], "z": [-0.12, 0.12] }
-    ] },
-    { "id": "nook-table", "name": "边桌 + 台灯 + 小绿植", "ikea": ["GLADOM 托盘桌 Ø45", "FADO 台灯", "FEJKA 仿真虎尾兰 9cm"], "level": 2, "pos": [2.95, 8.1],
-      "note": "v13: in the free pocket x 2.7–3.4, z 7.86–8.57 between the chair, the BILLY door swing (x ≤ 2.67) and the floor lamp",
+    { "id": "nook-table", "name": "边桌 + 阅读台灯", "ikea": ["GLADOM 托盘桌 Ø45", "RÖDFLIK 工作灯 浅米色"], "level": 2, "pos": [2.95, 7.4],
+      "note": "v14: between the chair and the glass railing (z 7.175–7.625: 7.5 cm to the glass, ~15 cm to the chair collider); RÖDFLIK (43 cm, base Ø16, shade Ø14) on the chair side, shade tilted toward the lap; the nook light source sits at ~y 1.2 now that the floor lamp is gone",
       "parts": [
         { "t": "cyl", "at": [0, 0], "y": [0.5, 0.53], "r": 0.225, "seg": 28, "mat": "dark", "note": "tray" },
         { "t": "rod", "x": -0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "dark" },
         { "t": "rod", "x": 0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "dark" },
         { "t": "rod", "x": -0.12, "from": [0, 0.12], "to": [0.5, -0.06], "size": [0.015, 0.015], "mat": "dark" },
         { "t": "rod", "x": 0.12, "from": [0, 0.12], "to": [0.5, -0.06], "size": [0.015, 0.015], "mat": "dark" },
-        { "t": "cyl", "at": [0.06, 0.07], "y": [0.53, 0.56], "r": 0.04, "mat": "white", "note": "FADO base" },
-        { "t": "sphere", "at": [0.06, 0.67, 0.07], "r": 0.11, "seg": [16, 12], "mat": "fadoGlow", "cast": false, "note": "FADO globe" },
-        { "t": "light", "at": [0.06, 0.7, 0.07], "color": "#ffa95e", "intensity": 0.9, "distance": 2.5, "decay": 2 },
-        { "t": "cyl", "at": [-0.1, -0.1], "y": [0.53, 0.62], "r": 0.045, "mat": "pot", "note": "FEJKA snake plant pot" },
-        { "t": "cyl", "at": [-0.11, -0.1], "y": [0.62, 0.85], "r": 0.012, "seg": 6, "mat": "plant" },
-        { "t": "cyl", "at": [-0.085, -0.11], "y": [0.62, 0.8], "r": 0.012, "seg": 6, "mat": "plant" },
-        { "t": "cyl", "at": [-0.1, -0.08], "y": [0.62, 0.76], "r": 0.012, "seg": 6, "mat": "plant" },
+        { "t": "cyl", "at": [0.1, 0.1], "y": [0.53, 0.55], "r": 0.08, "seg": 20, "mat": "rodflik", "note": "RÖDFLIK base Ø16" },
+        { "t": "rod", "x": 0.1, "from": [0.55, 0.1], "to": [0.84, 0.04], "size": [0.014, 0.014], "mat": "rodflik", "note": "lower arm" },
+        { "t": "rod", "x": 0.1, "from": [0.84, 0.04], "to": [0.92, 0.2], "size": [0.014, 0.014], "mat": "rodflik", "note": "upper arm, toward the chair" },
+        { "t": "cyl", "at": [0.06, 0.24], "y": [0.84, 0.94], "r": [0.025, 0.07], "seg": 20, "mat": "rodflik", "cast": false, "note": "shade Ø14, opening down toward the lap" },
+        { "t": "cyl", "at": [0.06, 0.24], "y": [0.835, 0.84], "r": 0.06, "seg": 16, "mat": "bulb", "cast": false, "note": "lit opening" },
+        { "t": "light", "at": [-0.05, 1.2, 0.35], "color": "#ffb46b", "intensity": 1.4, "distance": 3.2, "decay": 2 },
         { "t": "collider", "x": [-0.225, 0.225], "z": [-0.225, 0.225] }
     ] },
-    { "id": "nook-ivy", "name": "书柜顶垂吊绿植", "level": 2,
-      "note": "v13: FEJKA ivy pot on the BILLY top at the corridor end, trailing down the side panel (not over the glass doors)",
+    { "id": "nook-shelves", "name": "读书角墙搁板 ×2", "ikea": ["LACK 墙搁板 110×26 白橡木纹 ×2", "FADO 台灯", "FEJKA 仿真盆栽"], "level": 2,
+      "note": "v14: replaces the BILLY (Kan reads on a Kindle). On the shaft wall (x 2.2–3.3, z 8.31–8.57), tops at y 1.30 / 1.65, above the chair back (top ≈ 1.06). Check the shaft wall construction before drilling. Lower: books + FADO globe; upper: the 2 small frames leaned (8 mm+ off the wall) + FEJKA plant",
+      "label": { "text": "LACK 墙搁板 ×2", "sub": "白橡木纹 110×26 · 书 + FADO + 小画框", "at": [2.75, 2.1, 8.3] },
       "parts": [
-        { "t": "cyl", "at": [1.99, 8.45], "y": [2.02, 2.12], "r": 0.06, "mat": "pot" },
-        { "t": "sphere", "at": [1.99, 2.13, 8.45], "r": 0.09, "seg": [10, 8], "scale": [1, 0.6, 1], "mat": "plant" },
-        { "t": "box", "x": [1.885, 1.9], "y": [1.35, 2.1], "z": [8.37, 8.395], "mat": "plant", "note": "ivy strands trailing down the side panel" },
-        { "t": "box", "x": [1.885, 1.9], "y": [1.6, 2.1], "z": [8.43, 8.455], "mat": "plant" },
-        { "t": "box", "x": [1.885, 1.9], "y": [1.8, 2.1], "z": [8.49, 8.515], "mat": "plant" }
+        { "t": "box", "x": [2.2, 3.3], "y": [1.25, 1.3], "z": [8.31, 8.57], "mat": "lackOak" },
+        { "t": "box", "x": [2.2, 3.3], "y": [1.6, 1.65], "z": [8.31, 8.57], "mat": "lackOak" },
+        { "t": "box", "x": [2.26, 2.5], "y": [1.3, 1.52], "z": [8.38, 8.55], "mat": "art3", "note": "books" },
+        { "t": "box", "x": [2.5, 2.74], "y": [1.3, 1.5], "z": [8.38, 8.55], "mat": "art2", "note": "books" },
+        { "t": "box", "x": [2.76, 2.98], "y": [1.3, 1.35], "z": [8.36, 8.55], "mat": "art1", "note": "books lying flat" },
+        { "t": "cyl", "at": [3.12, 8.44], "y": [1.3, 1.33], "r": 0.04, "mat": "white", "note": "FADO base" },
+        { "t": "sphere", "at": [3.12, 1.44, 8.44], "r": 0.11, "seg": [16, 12], "mat": "fadoGlow", "cast": false, "note": "FADO globe" },
+        { "t": "light", "at": [3.12, 1.44, 8.3], "color": "#ffa95e", "intensity": 0.6, "distance": 2.0, "decay": 2 },
+        { "t": "cyl", "at": [3.12, 8.44], "y": [1.65, 1.74], "r": 0.045, "mat": "pot", "note": "FEJKA plant pot" },
+        { "t": "cyl", "at": [3.11, 8.44], "y": [1.74, 1.97], "r": 0.012, "seg": 6, "mat": "plant" },
+        { "t": "cyl", "at": [3.135, 8.43], "y": [1.74, 1.92], "r": 0.012, "seg": 6, "mat": "plant" },
+        { "t": "cyl", "at": [3.12, 8.46], "y": [1.74, 1.88], "r": 0.012, "seg": 6, "mat": "plant" }
     ] },
-    { "id": "nook-frames", "name": "读书角小画框 ×2", "ikea": ["SILVERHÖJDEN 金色 30×40 ×2"], "level": 2,
-      "note": "v13: moved to the right wall beside the chair (z 7.93–8.23, stacked), clear of the floor-lamp shade (z ≥ 8.25)",
+    { "id": "nook-frames", "name": "读书角小风景画 ×2", "ikea": ["SILVERHÖJDEN 金色 30×40 ×2"], "level": 2,
+      "note": "v14: leaned on the upper LACK shelf (frame bottom 2 mm above the shelf top, back 1 cm off the shaft wall); pine / birch forest pictures",
       "parts": [
-        { "t": "poster", "at": [3.37,1.2,8.08], "size": [0.26,0.36], "face": "-x", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "bw", "title": "Billie Holiday", "sub": "Vocals" },
-        { "t": "poster", "at": [3.37,1.7,8.08], "size": [0.26,0.36], "face": "-x", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "bw", "title": "Ella Fitzgerald", "sub": "Vocals" }
+        { "t": "poster", "at": [2.42,1.852,8.53], "size": [0.26,0.36], "face": "-z", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "landscape", "scene": "pine" },
+        { "t": "poster", "at": [2.78,1.852,8.53], "size": [0.26,0.36], "face": "-z", "frame": "brass", "border": 0.02, "depth": 0.03, "style": "landscape", "scene": "birch" }
     ] },
 
     { "id": "recess", "name": "衣帽区台阶 + 梁 + 布帘", "ikea": ["VIDGA 轨道", "布帘", "NISSEDAL 镜子"], "level": 2,
@@ -582,7 +570,7 @@
         { "t": "box", "x": [2.6, 3.4], "y": [1.8, 2.25], "z": [9.47, 9.77], "mat": "white", "note": "beam (storage side only)" },
         { "t": "box", "x": [0.6, 2.6], "y": [1.78, 1.8], "z": [10.38, 10.42], "mat": "white", "note": "curtain rail" },
         { "t": "box", "x": [0.6, 1.35], "y": [0.2, 1.78], "z": [10.39, 10.41], "mat": "curtain" },
-        { "t": "box", "x": [0.02, 0.04], "y": [0.48, 1.98], "z": [9.85, 10.5], "mat": "glass", "note": "NISSEDAL mirror" }
+        { "t": "box", "x": [0.02, 0.04], "y": [0.48, 1.98], "z": [9.85, 10.5], "mat": "mirror", "note": "NISSEDAL mirror" }
     ] },
     { "id": "pax-1", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [0.6, 10.49] },
     { "id": "pax-2", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [1.6, 10.49] },
@@ -630,7 +618,7 @@
         { "axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4] },
         { "axis": "x", "at": 5.0, "side": -1, "ticks": [0, 1.5], "color": "#7a4fb3" },
         { "axis": "x", "at": 8.4, "side": -1, "ticks": [0, 1.9, 3.4], "color": "#7a4fb3" },
-        { "axis": "z", "at": 2.0, "side": 1, "ticks": [7.1, 8.27], "color": "#7a4fb3" }
+        { "axis": "z", "at": 2.0, "side": 1, "ticks": [7.1, 7.625, 7.78, 8.46, 8.57], "color": "#7a4fb3" }
       ],
       "doors": [
         { "hinge": [0.4, 3.55], "closed": [1.2, 3.55], "open": [0.4, 2.75] }
@@ -642,12 +630,13 @@
     "entry":    { "x": 1.3,  "z": 8.8,  "level": 1, "yaw": 0,     "pitch": -0.05 },
     "living":   { "x": 1.2,  "z": 6.0,  "level": 1, "yaw": 0.12,  "pitch": -0.1 },
     "nook":     { "x": 0.6,  "z": 7.2,  "level": 2, "yaw": -1.95, "pitch": -0.2 },
-    "seat":     { "x": 3.0,  "z": 7.52, "level": 2, "yaw": 1.5708, "pitch": -0.05, "eye": 1.1 },
+    "seat":     { "x": 3.0,  "z": 8.12, "level": 2, "yaw": 1.5708, "pitch": -0.05, "eye": 1.1 },
     "bedroom":  { "x": 0.8,  "z": 3.2,  "level": 2, "yaw": -0.45, "pitch": -0.15 },
     "corridor": { "x": 0.8,  "z": 9.2,  "level": 2, "yaw": 0.05,  "pitch": -0.08 },
     "stairfoot": { "x": 0.9, "z": 4.6, "level": 1, "yaw": -2.3, "pitch": 0.12 },
     "sofawall":  { "x": 0.6, "z": 2.6, "level": 1, "yaw": -1.45, "pitch": 0.02 },
     "bedview":   { "x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1 },
-    "dining":    { "x": 1.15, "z": 3.4, "level": 1, "yaw": -2.45, "pitch": -0.28 }
+    "dining":    { "x": 1.15, "z": 3.4, "level": 1, "yaw": -2.45, "pitch": -0.28 },
+    "mirror":    { "x": 0.75, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12 }
   }
 }

@@ -76,7 +76,7 @@ Part types (`"t"`):
 | `shapeWall` | wall with `holes` (`rect` / `arch`): `x`, `h`, `z`, `depth`, `n`, `fadeCenter` |
 | `archWindow` | arched glass + grid: `x`, `y` [sill, arch start], `z`, `bars`, `rails` |
 | `spiralChandelier` | the existing brass chandelier |
-| `poster` | printed picture on a wall: centre `at` [x, y, z], `size` [w, h], `face` (`+x` / `-x` / `+z` / `-z`, into the room), `style` (`bluenote` / `bw` / `lp`), `title` (`lp`: `\|` = line break), `sub`?, `bg`? / `fg`? (`lp` colours), optional gold frame `frame` (material) + `border`? + `depth`?. The picture is drawn on a canvas by `makePoster` in `main.js` (typography only); in Node (`check.mjs`) it falls back to a flat background colour |
+| `poster` | printed picture on a wall: centre `at` [x, y, z], `size` [w, h], `face` (`+x` / `-x` / `+z` / `-z`, into the room), `style` (`landscape` / `lp` / `bluenote` / `bw`), `landscape`: `scene` (`ridge` / `sea` / `fells-dawn` / `fells-day` / `fells-dusk` / `fells-night` / `pine` / `birch`, presets in `LANDSCAPES` in `main.js`) + `seed`? (varies the shapes; deterministic), `lp`: `title` (`\|` = line break) + `sub`? + `bg`? / `fg`?, `bluenote` / `bw` (typographic, currently unused): `title` + `sub`?; optional frame `frame` (material, e.g. `brass` / `black`) + `border`? + `depth`?. The picture is drawn on a canvas by `makePoster` in `main.js` (drawn shapes only, no photos); in Node (`check.mjs`) it falls back to a flat background colour. One material per distinct picture (all fields except placement and frame) |
 
 ## GitHub Pages
 
