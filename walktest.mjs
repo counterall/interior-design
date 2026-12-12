@@ -12,6 +12,8 @@ const res = await p.evaluate(() => {
   go(N, () => player.z <= 5.9); go(E, () => player.x >= 2.9); go(S, () => player.z >= 6.7); go(Wd, () => player.x <= 1.0); go(N, () => player.z <= 4.5);
   log.push('living'); reset();
   go(N, () => player.z <= 3.5); log.push('under soffit'); reset(); player.x = 1.7; go(N, () => player.z <= 5.6);
+  log.push('2F corridor past radiator'); Object.assign(player, { x: 0.4, z: 7.5, h: window.__dbg.layout.dims.F2, yaw: 0 });
+  go(S, () => player.z >= 9.6); go(N, () => player.z <= 7.5);
   return log;
 });
 console.log(JSON.stringify(res));
