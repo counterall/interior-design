@@ -18,6 +18,8 @@ const res = await p.evaluate(() => {
   go(N, () => player.z <= 3.4);
   log.push('pillar collider (walk -x at z 5.3; expect a stop at x ~0.38)'); Object.assign(player, { x: 0.8, z: 5.3, h: window.__dbg.layout.dims.F2 }); player.yaw = Wd; keys.KeyW = true; for (let i = 0; i < 200; i++) stepWalk(0.02); keys.KeyW = false;
   log.push([+player.x.toFixed(2), +player.z.toFixed(2), player.x > 0.3 ? 'blocked ok' : 'WALKED INTO PILLAR']);
+  log.push('pillar collider, nook half (walk -x at z 5.72, which only the 45 cm pillar blocks; expect a stop at x ~0.38)'); Object.assign(player, { x: 0.8, z: 5.72, h: window.__dbg.layout.dims.F2 }); player.yaw = Wd; keys.KeyW = true; for (let i = 0; i < 200; i++) stepWalk(0.02); keys.KeyW = false;
+  log.push([+player.x.toFixed(2), +player.z.toFixed(2), player.x > 0.3 ? 'blocked ok' : 'WALKED INTO PILLAR']);
   return log;
 });
 console.log(JSON.stringify(res));
