@@ -10,8 +10,8 @@ import { files, catalog, layout } from '../src/currentProject';
 const root = path.resolve(import.meta.dirname, '..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
-const DATA_FILES = [...fs.readdirSync(path.join(root, 'catalog')).map(f => `catalog/${f}`),
-  ...fs.readdirSync(path.join(root, 'projects')).flatMap(d => fs.readdirSync(path.join(root, 'projects', d)).map(f => `projects/${d}/${f}`))];
+const json = (dir: string) => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.json')).map(f => `${dir}/${f}`);
+const DATA_FILES = [...json('catalog'), ...fs.readdirSync(path.join(root, 'projects'), { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => json(`projects/${d.name}`))];
 const KIND: Record<string, keyof typeof SCHEMAS> = { 'ikea.json': 'ikea', 'prefabs.json': 'prefabs', 'materials.json': 'materials', 'project.json': 'project', 'house.json': 'house', 'furniture.json': 'furniture' };
 
 const HOUSE_IDS = ['floor-1f', 'slab-2f', 'roof', 'shell-1f', 'shell-2f', 'ac-room-1f', 'ac-room-2f', 'kitchen', 'bathroom', 'shaft-1f', 'shaft-2f', 'ac-1f', 'ac-2f',
