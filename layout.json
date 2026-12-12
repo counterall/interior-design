@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kan 的西安 Loft · 3D 方案 v19",
+    "title": "Kan 的西安 Loft · 3D 方案 v20",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -36,7 +36,6 @@
     "beige":    { "color": "#e6dac4", "roughness": 0.95 },
     "linen":    { "color": "#fbfaf7", "roughness": 0.95 },
     "throw":    { "color": "#cbb79a", "roughness": 1 },
-    "curtain":  { "color": "#dccfb7", "roughness": 1, "transparent": true, "opacity": 0.85, "side": "double" },
     "sheer":    { "color": "#ffffff", "roughness": 1, "transparent": true, "opacity": 0.45, "side": "double", "depthWrite": false },
     "blackout": { "color": "#8d9094", "roughness": 1, "side": "double" },
     "plant":    { "color": "#4f7a45", "roughness": 0.9 },
@@ -63,7 +62,7 @@
   "floors": {
     "2": {
       "holes":  [ { "x": [1.5, 3.4], "z": [3.6, 7.1], "note": "stairwell void" } ],
-      "raised": [ { "x": [0, 2.6], "z": [9.47, 11.07], "h": 0.18, "note": "recess step" } ]
+      "raised": [ { "x": [0, 3.4], "z": [9.47, 11.07], "h": 0.18, "note": "recess step (v20: full width, storage floor at the same height)" } ]
     }
   },
 
@@ -635,34 +634,77 @@
         { "t": "box", "x": [0, 1.9], "y": [1.85, 2.25], "z": [9.17, 9.47], "mat": "wallIn", "plan": "none" }
     ] },
     { "id": "storage-beam-2f", "name": "2F 储藏室梁", "level": 2,
-      "note": "v18: Kan 2026-12-12 (photo 3236847): beam from the shaft back (z 9.47) to the outer wall (z 11.07), 20 cm thick, left face 15 cm right of the shaft left edge (x 1.9), 40 cm drop (y 1.85–2.25); replaces the v12 storage-side recess beam, which does not exist; no collider (walk eye on the step is 1.78)",
+      "note": "v18: Kan 2026-12-12 (photo 3236847): beam from the shaft back (z 9.47) to the outer wall (z 11.07), 20 cm thick, left face 15 cm right of the shaft left edge (x 1.9), 40 cm drop (y 1.85–2.25); replaces the v12 storage-side recess beam, which does not exist; no collider (walk eye on the step is 1.78). v20: the walkway into the storage area passes under it: headroom over the step is 1.67 under the beam and 2.07 in front of the IVAR (walkway x 2.25–2.9, about 65 cm)",
       "parts": [
         { "t": "box", "x": [2.05, 2.25], "y": [1.85, 2.25], "z": [9.47, 11.07], "mat": "wallIn", "plan": "none" }
     ] },
-    { "id": "recess", "name": "衣帽区台阶 + 布帘", "ikea": ["VIDGA 轨道", "布帘", "NISSEDAL 镜子 40×150"], "level": 2,
-      "note": "v18: curtain rail runs from the left wall to the storage partition (x 0.02–2.6), under the storage beam (bottom y 1.85), so it also hides the ~58 cm pocket right of pax-2 (x 2.02–2.6); NISSEDAL 40×150 on the left wall moved toward the step (z 9.5–9.9), clear of pax-1’s left door swing (z 9.99–10.49)",
-      "label": { "text": "衣帽区 · PAX ×2", "sub": "台阶凹位 · 布帘防尘 · 净高待实测", "at": [1.0, 2.45, 10.7] },
+    { "id": "recess", "name": "衣帽区台阶", "ikea": ["NISSEDAL 镜子 40×150"], "level": 2,
+      "note": "v20: Kan 2026-12-12: there is no curtain (rail and curtain removed); the step runs the full width (x 0–3.4), the storage floor is the same height; the area right of pax-2 (x 2.02–2.9) is now the cleaning corner (item storage). NISSEDAL 40×150 on the left wall moved toward the step (z 9.5–9.9), clear of pax-1’s left door swing (z 9.99–10.49)",
+      "label": { "text": "衣帽区 · PAX ×2", "sub": "台阶凹位 · 净高待实测", "at": [1.0, 2.45, 10.7] },
       "parts": [
-        { "t": "box", "x": [0, 2.6], "y": [0, 0.18], "z": [9.47, 11.07], "mat": "woodFloor", "note": "raised step" },
-        { "t": "seams", "x": [0, 2.6], "z": [9.47, 11.07], "y": 0.181, "planks": { "w": 0.19, "len": 1.21 }, "mat": "plankSeam" },
-        { "t": "box", "x": [0.02, 2.6], "y": [1.78, 1.8], "z": [10.38, 10.42], "mat": "white", "note": "curtain rail" },
-        { "t": "box", "x": [0.02, 0.77], "y": [0.2, 1.78], "z": [10.39, 10.41], "mat": "curtain" },
+        { "t": "box", "x": [0, 3.4], "y": [0, 0.18], "z": [9.47, 11.07], "mat": "woodFloor", "note": "raised step (v20: full width)" },
+        { "t": "seams", "x": [0, 3.4], "z": [9.47, 11.07], "y": 0.181, "planks": { "w": 0.19, "len": 1.21 }, "mat": "plankSeam" },
         { "t": "box", "x": [0.02, 0.04], "y": [0.3, 1.8], "z": [9.5, 9.9], "mat": "mirror", "note": "NISSEDAL mirror 40×150" }
     ] },
     { "id": "pax-1", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [0.02, 10.49] },
     { "id": "pax-2", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [1.02, 10.49],
       "note": "v18: right edge x 2.02, 3 cm left of the storage beam (x 2.05–2.25): its right door only opens ~90°" },
-    { "id": "storage", "name": "储藏室", "ikea": ["IVAR", "SAMLA 收纳箱"], "level": 2,
-      "label": { "text": "储藏室", "sub": "IVAR + SAMLA 收纳箱", "at": [2.95, 1.75, 9.9], "always": true },
+    { "id": "storage", "name": "储藏区 + 清洁角", "ikea": ["IVAR 2 节 83+42 ×179×50（侧板 ×3）", "SAMLA 收纳箱 39×28×28 ×4", "KUGGIS 收纳盒 26×35×15 ×8", "SKÅDIS 洞洞板 76×56", "感应 LED（带感应电池款）"], "level": 2,
+      "note": "v20: Kan 2026-12-12: the storage partition does not exist (post, header and sliver removed) and the storage floor is the step (full-width raised). IVAR run on the right wall, standing on the step (y 0.18): 83 bay at z 9.76–10.59 (big suitcase under the lowest shelf ~80 cm up, SAMLA ×2 per middle shelf), 42 bay at z 10.62–11.04 (KUGGIS), only a cabin case or bedding bag lying flat on top (28 cm to the ceiling); the IVAR must be fixed to the wall. Cleaning corner right of pax-2 (x 2.02–2.9): SKÅDIS on the back wall under the storage beam with ironing board, mop and handheld vacuum, stick vacuum on the floor; all at z ≥ 10.49 so pax-2's right door still opens 90°",
+      "label": { "text": "储藏区", "sub": "IVAR + SAMLA / KUGGIS · SKÅDIS 清洁角", "at": [2.6, 2.1, 10.2], "always": true },
       "parts": [
-        { "t": "box", "x": [2.6, 2.7], "y": [0, 2.25], "z": [9.47, 9.6], "mat": "wallIn", "collide": true },
-        { "t": "box", "x": [2.6, 2.7], "y": [1.4, 2.25], "z": [9.6, 10.3], "mat": "wallIn" },
-        { "t": "box", "x": [2.6, 2.7], "y": [0, 2.25], "z": [10.3, 10.31], "mat": "wallIn" },
-        { "t": "box", "x": [2.7, 3.4], "y": [0, 0.01], "z": [9.47, 10.3], "mat": "oak", "cast": false },
-        { "t": "collider", "x": [2.6, 3.4], "z": [9.47, 10.3] },
-        { "t": "box", "x": [2.9, 3.4], "y": [0.02, 0.4], "z": [9.7, 10.25], "mat": "sheer" },
-        { "t": "box", "x": [2.9, 3.4], "y": [0.62, 1.0], "z": [9.7, 10.25], "mat": "sheer" },
-        { "t": "box", "x": [2.9, 3.4], "y": [1.22, 1.6], "z": [9.7, 10.25], "mat": "sheer" }
+        { "t": "box", "x": [2.9, 2.945], "y": [0.18, 1.97], "z": [9.73, 9.76], "mat": "birch", "note": "IVAR side unit 1 (179×50): front post" },
+        { "t": "box", "x": [3.355, 3.4], "y": [0.18, 1.97], "z": [9.73, 9.76], "mat": "birch", "note": "back post" },
+        { "t": "box", "x": [2.945, 3.355], "y": [0.4, 0.425], "z": [9.735000000000001, 9.755], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.945, 3.355], "y": [1.1, 1.125], "z": [9.735000000000001, 9.755], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.945, 3.355], "y": [1.8, 1.825], "z": [9.735000000000001, 9.755], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.9, 2.945], "y": [0.18, 1.97], "z": [10.59, 10.62], "mat": "birch", "note": "IVAR side unit 2 (179×50): front post" },
+        { "t": "box", "x": [3.355, 3.4], "y": [0.18, 1.97], "z": [10.59, 10.62], "mat": "birch", "note": "back post" },
+        { "t": "box", "x": [2.945, 3.355], "y": [0.4, 0.425], "z": [10.595, 10.615], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.945, 3.355], "y": [1.1, 1.125], "z": [10.595, 10.615], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.945, 3.355], "y": [1.8, 1.825], "z": [10.595, 10.615], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.9, 2.945], "y": [0.18, 1.97], "z": [11.04, 11.07], "mat": "birch", "note": "IVAR side unit 3 (179×50): front post" },
+        { "t": "box", "x": [3.355, 3.4], "y": [0.18, 1.97], "z": [11.04, 11.07], "mat": "birch", "note": "back post" },
+        { "t": "box", "x": [2.945, 3.355], "y": [0.4, 0.425], "z": [11.045, 11.065], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.945, 3.355], "y": [1.1, 1.125], "z": [11.045, 11.065], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.945, 3.355], "y": [1.8, 1.825], "z": [11.045, 11.065], "mat": "birch", "cast": false },
+        { "t": "box", "x": [2.9, 3.4], "y": [0.98, 1.00], "z": [9.76, 10.59], "mat": "birch", "note": "IVAR shelf 83×50, about 80 cm above the step" },
+        { "t": "box", "x": [2.9, 3.4], "y": [1.4, 1.42], "z": [9.76, 10.59], "mat": "birch", "note": "IVAR shelf 83×50" },
+        { "t": "box", "x": [2.9, 3.4], "y": [1.95, 1.97], "z": [9.76, 10.59], "mat": "birch", "note": "IVAR shelf 83×50 (top)" },
+        { "t": "box", "x": [2.9, 3.4], "y": [0.28, 0.30], "z": [10.62, 11.04], "mat": "birch", "note": "IVAR shelf 42×50 (bottom)" },
+        { "t": "box", "x": [2.9, 3.4], "y": [0.7, 0.72], "z": [10.62, 11.04], "mat": "birch", "note": "IVAR shelf 42×50" },
+        { "t": "box", "x": [2.9, 3.4], "y": [1.12, 1.14], "z": [10.62, 11.04], "mat": "birch", "note": "IVAR shelf 42×50" },
+        { "t": "box", "x": [2.9, 3.4], "y": [1.54, 1.56], "z": [10.62, 11.04], "mat": "birch", "note": "IVAR shelf 42×50" },
+        { "t": "box", "x": [2.9, 3.4], "y": [1.95, 1.97], "z": [10.62, 11.04], "mat": "birch", "note": "IVAR shelf 42×50 (top)" },
+        { "t": "box", "x": [3.06, 3.36], "y": [0.2, 0.92], "z": [9.9, 10.42], "mat": "dark", "note": "big suitcase standing upright (about 72×52×30) under the lowest shelf" },
+        { "t": "cyl", "at": [3.21, 10.16], "y": [0.92, 0.95], "r": 0.012, "mat": "black", "note": "suitcase handle" },
+        { "t": "box", "x": [2.94, 3.22], "y": [1, 1.28], "z": [9.8, 10.19], "mat": "glass", "cast": false, "note": "SAMLA 39×28×28 turned sideways, 2 per shelf: bedding" },
+        { "t": "box", "x": [2.94, 3.22], "y": [1, 1.28], "z": [10.2, 10.59], "mat": "glass", "cast": false },
+        { "t": "box", "x": [2.94, 3.22], "y": [1.42, 1.70], "z": [9.8, 10.19], "mat": "glass", "cast": false, "note": "SAMLA: vacuum bags, small things" },
+        { "t": "box", "x": [2.94, 3.22], "y": [1.42, 1.70], "z": [10.2, 10.59], "mat": "glass", "cast": false },
+        { "t": "box", "x": [2.94, 3.22], "y": [1.28, 1.292], "z": [9.8, 10.59], "mat": "white", "cast": false, "note": "SAMLA lids" },
+        { "t": "box", "x": [2.94, 3.22], "y": [1.7, 1.712], "z": [9.8, 10.59], "mat": "white", "cast": false },
+        { "t": "box", "x": [2.94, 3.2], "y": [0.300, 0.450], "z": [10.655, 11.005], "mat": "white", "note": "KUGGIS 26×35×15 turned sideways, 2 stacked per shelf" },
+        { "t": "box", "x": [2.94, 3.2], "y": [0.455, 0.605], "z": [10.655, 11.005], "mat": "white" },
+        { "t": "box", "x": [2.94, 3.2], "y": [0.720, 0.870], "z": [10.655, 11.005], "mat": "white" },
+        { "t": "box", "x": [2.94, 3.2], "y": [0.875, 1.025], "z": [10.655, 11.005], "mat": "white" },
+        { "t": "box", "x": [2.94, 3.2], "y": [1.140, 1.290], "z": [10.655, 11.005], "mat": "white" },
+        { "t": "box", "x": [2.94, 3.2], "y": [1.295, 1.445], "z": [10.655, 11.005], "mat": "white" },
+        { "t": "box", "x": [2.94, 3.2], "y": [1.560, 1.710], "z": [10.655, 11.005], "mat": "white" },
+        { "t": "box", "x": [2.94, 3.2], "y": [1.715, 1.865], "z": [10.655, 11.005], "mat": "white" },
+        { "t": "box", "x": [2.96, 3.36], "y": [1.97, 2.17], "z": [9.85, 10.4], "mat": "dark", "note": "cabin case lying flat on top, long side along z (55×40×20; 28 cm to the ceiling)" },
+        { "t": "box", "x": [2.905, 2.925], "y": [1.925, 1.945], "z": [9.85, 10.5], "mat": "nicheGlow", "cast": false, "note": "motion-sensor LED bar under the top shelf, facing -x" },
+        { "t": "collider", "x": [2.9, 3.4], "z": [9.73, 11.07], "note": "IVAR" },
+        { "t": "box", "x": [2.1, 2.86], "y": [1.1, 1.66], "z": [11.045, 11.055], "mat": "white", "cast": false, "note": "SKÅDIS pegboard 76×56 on the back wall, under the storage beam (bottom 1.85)" },
+        { "t": "box", "x": [2.12, 2.46], "y": [0.4, 1.6], "z": [10.99, 11.025], "mat": "greige", "note": "ironing board hung on the SKÅDIS" },
+        { "t": "box", "x": [2.27, 2.31], "y": [1.6, 1.64], "z": [11.0, 11.045], "mat": "steel", "note": "hook" },
+        { "t": "cyl", "at": [2.54, 11.0], "y": [0.32, 1.58], "r": 0.012, "mat": "steel", "note": "mop hung on the SKÅDIS" },
+        { "t": "box", "x": [2.47, 2.61], "y": [0.24, 0.32], "z": [10.96, 11.04], "mat": "greige", "note": "mop head" },
+        { "t": "box", "x": [2.6, 2.84], "y": [0.18, 0.24], "z": [10.9, 11.02], "mat": "dark", "note": "stick vacuum standing on the floor: floor head" },
+        { "t": "cyl", "at": [2.72, 10.98], "y": [0.24, 0.95], "r": 0.016, "mat": "steel", "note": "stick vacuum tube" },
+        { "t": "box", "x": [2.67, 2.77], "y": [0.9, 1.22], "z": [10.93, 11.03], "mat": "dark", "note": "stick vacuum body and handle" },
+        { "t": "box", "x": [2.63, 2.84], "y": [1.38, 1.58], "z": [10.96, 11.04], "mat": "white", "note": "handheld vacuum hung on the SKÅDIS" },
+        { "t": "collider", "x": [2.02, 2.9], "z": [10.49, 11.07], "note": "cleaning corner (pax-2 right door sweeps z 9.99–10.49)" }
     ] }
   ],
 
@@ -691,14 +733,14 @@
     },
     "2": {
       "chains": [
-        { "axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1.0, 3.55, 7.1, 8.57, 9.47, 11.07] },
+        { "axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1.0, 3.55, 7.1, 8.57, 9.47, 9.73, 11.07] },
         { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.4, 0.5, 0.8, 3.55, 5.15, 5.6, 9.47, 11.07] },
         { "axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4] },
         { "axis": "x", "at": 5.0, "side": -1, "ticks": [0, 1.5], "color": "#7a4fb3" },
         { "axis": "x", "at": 8.4, "side": -1, "ticks": [0, 1.9, 3.4], "color": "#7a4fb3" },
         { "axis": "z", "at": 2.0, "side": 1, "ticks": [7.1, 7.625, 7.78, 8.46, 8.57], "color": "#7a4fb3" },
         { "axis": "z", "at": 0.45, "side": 1, "ticks": [8.07, 9.07, 9.47], "color": "#7a4fb3" },
-        { "axis": "x", "at": 10.8, "side": 1, "ticks": [0, 0.02, 2.02, 2.05, 2.25, 2.6, 3.4], "color": "#7a4fb3" }
+        { "axis": "x", "at": 10.8, "side": 1, "ticks": [0, 0.02, 2.02, 2.05, 2.25, 2.9, 3.4], "color": "#7a4fb3" }
       ],
       "doors": [
         { "hinge": [0.4, 3.55], "closed": [1.2, 3.55], "open": [0.4, 2.75] }

@@ -25,6 +25,9 @@ const res = await p.evaluate(() => {
   log.push('entry to the mirror spot (walk -x from the entry spot to x 0.85)'); reset(); go(Wd, () => player.x <= 0.85, 300);
   log.push('shoe cabinet collider (v19: 60 cm deep; walk -x at z 8.8 from the entry spot; expect a stop at x ~0.78, the old 40 cm cabinet stops at ~0.6)'); reset(); player.yaw = Wd; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
   log.push([+player.x.toFixed(2), +player.z.toFixed(2), player.x > 0.7 && player.x < 0.9 ? 'blocked ok' : 'NOT AT SHOE CABINET FRONT']);
+  log.push('IVAR collider (v20: walk +z from x 1.0, z 9.2 onto the step to z 10.0, then +x; expect a stop at x ~2.72 at h ~2.98 (full-width step); the old partition stops at ~2.42)'); Object.assign(player, { x: 1.0, z: 9.2, h: window.__dbg.layout.dims.F2 });
+  go(S, () => player.z >= 10.0, 300); player.yaw = E; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
+  log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), player.x > 2.65 && player.x < 2.75 && Math.abs(player.h - window.__dbg.layout.dims.F2 - 0.18) < 0.02 ? 'blocked ok' : 'NOT AT IVAR FRONT']);
   return log;
 });
 console.log(JSON.stringify(res));
