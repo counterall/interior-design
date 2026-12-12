@@ -31,6 +31,11 @@ const res = await p.evaluate(() => {
   log.push('cleaning corner collider (v20: walk +z along the storage walkway at x 2.6 from z 9.7; expect a stop at z ~10.31 at h ~2.98, clear of pax-2\'s right door swing; the old build has no corner and walks to the back wall ~10.89)'); Object.assign(player, { x: 2.6, z: 9.7, h: window.__dbg.layout.dims.F2 });
   player.yaw = S; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
   log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), player.z > 10.25 && player.z < 10.35 && Math.abs(player.h - window.__dbg.layout.dims.F2 - 0.18) < 0.02 ? 'blocked ok' : 'NOT AT CLEANING CORNER FRONT']);
+  log.push('kitchen pipe chase collider (v21: 60 cm deep; walk -x on 1F at z 5.45 from x 1.2; expect a stop at x ~0.78, the old 35 cm chase stops at ~0.53)'); Object.assign(player, { x: 1.2, z: 5.45, h: 0 }); player.yaw = Wd; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
+  log.push([+player.x.toFixed(2), +player.z.toFixed(2), player.x > 0.7 && player.x < 0.85 ? 'blocked ok' : 'NOT AT PIPE CHASE FRONT']);
+  { const sp = window.__dbg.layout.walkSpots.wardrobe; log.push('wardrobe spot (v21: start at the preset, step forward 0.3 s; expect it to move and stay on 2F)'); Object.assign(player, { x: sp.x, z: sp.z, h: window.__dbg.layout.dims.F2, yaw: sp.yaw });
+    keys.KeyW = true; for (let i = 0; i < 15; i++) stepWalk(0.02); keys.KeyW = false; const d = Math.hypot(player.x - sp.x, player.z - sp.z);
+    log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), d > 0.1 && player.h >= window.__dbg.layout.dims.F2 - 0.01 ? 'moved ok' : 'WARDROBE SPOT BLOCKED']); }
   return log;
 });
 console.log(JSON.stringify(res));
