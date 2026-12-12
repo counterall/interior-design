@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kan 的西安 Loft · 3D 方案 v15",
+    "title": "Kan 的西安 Loft · 3D 方案 v16",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -177,10 +177,11 @@
       { "t": "wall", "x": [-0.12, 0], "y": [0, 2.25], "z": [0, 11.07], "n": [-1, 0, 0] },
       { "t": "wall", "x": [3.4, 3.52], "y": [0, 2.25], "z": [0, 11.07], "n": [1, 0, 0] },
       { "t": "wall", "x": [2.4, 3.4], "y": [0, 2.25], "z": [-0.12, 0], "n": [0, 0, -1] },
-      { "t": "wall", "x": [0, 2.4], "y": [0, 0.08], "z": [-0.12, 0], "n": [0, 0, -1] },
-      { "t": "wall", "x": [0, 2.4], "y": [2.0, 2.25], "z": [-0.12, 0], "n": [0, 0, -1] },
-      { "t": "box", "x": [0, 2.4], "y": [0.08, 2.0], "z": [-0.06, -0.04], "mat": "window", "cast": false },
-      { "t": "box", "x": [0, 0.06], "y": [0.08, 2.0], "z": [-0.08, -0.02], "mat": "dark" },
+      { "t": "wall", "x": [0, 0.15], "y": [0, 2.25], "z": [-0.12, 0], "n": [0, 0, -1], "note": "v16: outer wall behind the window-corner pier" },
+      { "t": "wall", "x": [0.15, 2.4], "y": [0, 0.08], "z": [-0.12, 0], "n": [0, 0, -1] },
+      { "t": "wall", "x": [0.15, 2.4], "y": [2.0, 2.25], "z": [-0.12, 0], "n": [0, 0, -1] },
+      { "t": "box", "x": [0.15, 2.4], "y": [0.08, 2.0], "z": [-0.06, -0.04], "mat": "window", "cast": false },
+      { "t": "box", "x": [0.15, 0.21], "y": [0.08, 2.0], "z": [-0.08, -0.02], "mat": "dark" },
       { "t": "box", "x": [1.17, 1.23], "y": [0.08, 2.0], "z": [-0.08, -0.02], "mat": "dark" },
       { "t": "box", "x": [2.34, 2.4], "y": [0.08, 2.0], "z": [-0.08, -0.02], "mat": "dark" },
       { "t": "wall", "x": [0, 3.4], "y": [0, 2.25], "z": [11.07, 11.19], "n": [0, 0, 1] }
@@ -482,19 +483,55 @@
     { "id": "curtains-2f", "name": "卧室窗帘", "ikea": ["MAJGULL 遮光帘"], "level": 2,
       "label": { "text": "卧室", "sub": "MAJGULL 遮光帘", "at": [0.7, 1.6, 1.5] },
       "parts": [
-        { "t": "box", "x": [0, 2.4], "y": [2.22, 2.25], "z": [0.08, 0.12], "mat": "white", "note": "rail" },
-        { "t": "box", "x": [0.05, 0.45], "y": [0.02, 2.22], "z": [0.1, 0.17], "mat": "blackout" },
+        { "t": "box", "x": [0.15, 2.4], "y": [2.22, 2.25], "z": [0.08, 0.12], "mat": "white", "note": "rail (v16: starts at the window-corner pier)" },
+        { "t": "box", "x": [0.17, 0.57], "y": [0.02, 2.22], "z": [0.1, 0.17], "mat": "blackout" },
         { "t": "box", "x": [1.95, 2.35], "y": [0.02, 2.22], "z": [0.1, 0.17], "mat": "blackout" }
     ] },
+    { "id": "bedroom-pier", "name": "卧室窗角墙垛", "level": 2,
+      "note": "v16: Kan measured 2026-12-12: wall pier in the window corner on the left wall, 15 cm wide (x), 40 cm deep (z); the 2F window opening starts at x 0.15",
+      "parts": [
+        { "t": "box", "x": [0, 0.15], "y": [0, 2.25], "z": [0, 0.4], "mat": "wallIn", "collide": true, "plan": "wall" }
+    ] },
+    { "id": "radiator-bedroom", "name": "卧室暖气片（左墙，床对面）", "level": 2,
+      "note": "v16: Kan 2026-12-12 (photo 3236836): vertical white column radiator 30 W × 130 H on the left wall opposite the bed, 50 cm from the window wall (10 cm past the pier); feed pipe + valve at both bottom ends",
+      "label": { "text": "卧室暖气片", "sub": "30×130 · 离窗 50 cm", "at": [0.3, 1.85, 0.65] },
+      "parts": [
+        { "t": "box", "x": [0.0, 0.1], "y": [0.2, 1.5], "z": [0.5, 0.8], "mat": "white", "collide": true },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.545, 0.555], "mat": "wallIn", "plan": "none" },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.595, 0.605], "mat": "wallIn", "plan": "none" },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.645, 0.655], "mat": "wallIn", "plan": "none" },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.695, 0.705], "mat": "wallIn", "plan": "none" },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.745, 0.755], "mat": "wallIn", "plan": "none" },
+        { "t": "cyl", "at": [0.06, 0.53], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (window end)" },
+        { "t": "cyl", "at": [0.06, 0.53], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve" },
+        { "t": "cyl", "at": [0.06, 0.77], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (door end)" },
+        { "t": "cyl", "at": [0.06, 0.77], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve" }
+    ] },
+    { "id": "bedroom-beam", "name": "卧室左墙梁", "level": 2,
+      "note": "v16: Kan 2026-12-12: shallow beam along the left wall from the pier to the bedroom wall, 5 cm proud, 30 cm deep (y 1.95–2.25); no collider (above head height)",
+      "parts": [
+        { "t": "box", "x": [0, 0.05], "y": [1.95, 2.25], "z": [0.4, 3.55], "mat": "wallIn", "plan": "none" }
+    ] },
+    { "id": "corridor-pillar", "name": "2F 走廊柱 + 横梁", "level": 2,
+      "note": "v16: Kan 2026-12-12 (photo 3236838): pillar on the left corridor wall 20 × 30 cm, ~1.5 m past the bedroom door frame (z 3.67), right above the 1F kitchen pipe chase (x 0–0.35, z 5.15–5.8; probably the same riser). Cross-beam over the corridor and stairwell void (estimate Kan accepted); clears the brass chandelier (plate edge z 4.82)",
+      "label": { "text": "走廊柱 + 横梁", "sub": "柱 20×30 · 梁底 1.95 m（估）", "at": [0.55, 1.6, 5.3] },
+      "parts": [
+        { "t": "box", "x": [0, 0.2], "y": [0, 2.25], "z": [5.15, 5.45], "mat": "wallIn", "collide": true, "plan": "wall" },
+        { "t": "box", "x": [0.2, 3.4], "y": [1.95, 2.25], "z": [5.15, 5.45], "mat": "wallIn", "plan": "none", "note": "cross-beam" }
+    ] },
 
-    { "id": "frame-1", "name": "走廊风景画 · 晨", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 4.6],
-      "label": { "text": "走廊风景画墙", "sub": "SILVERHÖJDEN 金色 50×70 ×4 · 山野 晨→昼→暮→夜", "at": [0.45, 2.05, 1.25] },
+    { "id": "frame-1", "name": "走廊风景画 · 晨", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 3.835],
+      "note": "v16: re-spaced around the corridor pillar (z 5.15–5.45): 2 frames before it, 2 after; this one 16.5 cm past the bedroom door frame (z 3.67), 15 cm to frame-2",
+      "label": { "text": "走廊风景画墙", "sub": "SILVERHÖJDEN 金色 50×70 ×4 · 山野 晨→昼→暮→夜", "at": [0.45, 2.05, 0.6] },
       "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-dawn" } ] },
-    { "id": "frame-2", "name": "走廊风景画 · 昼", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.25],
+    { "id": "frame-2", "name": "走廊风景画 · 昼", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 4.485],
+      "note": "v16: 16.5 cm before the corridor pillar (z 5.15)",
       "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-day" } ] },
-    { "id": "frame-3", "name": "走廊风景画 · 暮", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.9],
+    { "id": "frame-3", "name": "走廊风景画 · 暮", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.6],
+      "note": "v16: 15 cm past the corridor pillar (z 5.45), 15 cm to frame-4",
       "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-dusk" } ] },
-    { "id": "frame-4", "name": "走廊风景画 · 夜", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 6.55],
+    { "id": "frame-4", "name": "走廊风景画 · 夜", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 6.25],
+      "note": "v16: ends at z 6.75, 35 cm before the reading nook edge (z 7.1)",
       "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-night" } ] },
 
     { "id": "nook-rug", "name": "读书角地毯", "ikea": ["LOKALTÅG 80×150"], "level": 2,
@@ -633,7 +670,7 @@
     "2": {
       "chains": [
         { "axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1.0, 3.55, 7.1, 8.57, 9.47, 11.07] },
-        { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 3.55, 9.47, 11.07] },
+        { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.4, 0.5, 0.8, 3.55, 5.15, 5.45, 9.47, 11.07] },
         { "axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4] },
         { "axis": "x", "at": 5.0, "side": -1, "ticks": [0, 1.5], "color": "#7a4fb3" },
         { "axis": "x", "at": 8.4, "side": -1, "ticks": [0, 1.9, 3.4], "color": "#7a4fb3" },
@@ -658,6 +695,8 @@
     "sofawall":  { "x": 0.6, "z": 2.6, "level": 1, "yaw": -1.45, "pitch": 0.02 },
     "bedview":   { "x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1 },
     "dining":    { "x": 1.15, "z": 3.4, "level": 1, "yaw": -2.45, "pitch": -0.28 },
-    "mirror":    { "x": 0.75, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12 }
+    "mirror":    { "x": 0.75, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12 },
+    "bedwindow": { "x": 1.1, "z": 3.3, "level": 2, "yaw": 0.33, "pitch": 0.0 },
+    "pillar":    { "x": 1.25, "z": 6.95, "level": 2, "yaw": 0.62, "pitch": 0.12 }
   }
 }
