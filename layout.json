@@ -512,26 +512,25 @@
       "parts": [
         { "t": "box", "x": [0, 0.05], "y": [1.95, 2.25], "z": [0.4, 3.55], "mat": "wallIn", "plan": "none" }
     ] },
-    { "id": "corridor-pillar", "name": "2F 走廊柱 + 横梁", "level": 2,
-      "note": "v16: Kan 2026-12-12 (photo 3236838): pillar on the left corridor wall 20 × 30 cm, ~1.5 m past the bedroom door frame (z 3.67), right above the 1F kitchen pipe chase (x 0–0.35, z 5.15–5.8; probably the same riser). Cross-beam over the corridor and stairwell void (estimate Kan accepted); clears the brass chandelier (plate edge z 4.82)",
-      "label": { "text": "走廊柱 + 横梁", "sub": "柱 20×30 · 梁底 1.95 m（估）", "at": [0.55, 1.6, 5.3] },
+    { "id": "corridor-pillar", "name": "2F 走廊柱", "level": 2,
+      "note": "v16: Kan 2026-12-12 (photo 3236838): pillar on the left corridor wall, ~1.5 m past the bedroom door frame (z 3.67), right above the 1F kitchen pipe chase (x 0–0.35, z 5.15–5.8; probably the same riser). v17: Kan 2026-12-12 (photo 3236843): no cross-beam over the corridor/stairwell (removed); pillar 20 × 45 cm (was 30), grows toward the reading nook, z 5.15–5.6",
+      "label": { "text": "走廊柱", "sub": "柱 20×45", "at": [0.55, 1.6, 5.375] },
       "parts": [
-        { "t": "box", "x": [0, 0.2], "y": [0, 2.25], "z": [5.15, 5.45], "mat": "wallIn", "collide": true, "plan": "wall" },
-        { "t": "box", "x": [0.2, 3.4], "y": [1.95, 2.25], "z": [5.15, 5.45], "mat": "wallIn", "plan": "none", "note": "cross-beam" }
+        { "t": "box", "x": [0, 0.2], "y": [0, 2.25], "z": [5.15, 5.6], "mat": "wallIn", "collide": true, "plan": "wall" }
     ] },
 
     { "id": "frame-1", "name": "走廊风景画 · 晨", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 3.835],
-      "note": "v16: re-spaced around the corridor pillar (z 5.15–5.45): 2 frames before it, 2 after; this one 16.5 cm past the bedroom door frame (z 3.67), 15 cm to frame-2",
+      "note": "v16: re-spaced around the corridor pillar (v17: z 5.15–5.6): 2 frames before it, 2 after; this one 16.5 cm past the bedroom door frame (z 3.67), 15 cm to frame-2",
       "label": { "text": "走廊风景画墙", "sub": "SILVERHÖJDEN 金色 50×70 ×4 · 山野 晨→昼→暮→夜", "at": [0.45, 2.05, 0.6] },
       "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-dawn" } ] },
     { "id": "frame-2", "name": "走廊风景画 · 昼", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 4.485],
       "note": "v16: 16.5 cm before the corridor pillar (z 5.15)",
       "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-day" } ] },
-    { "id": "frame-3", "name": "走廊风景画 · 暮", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.6],
-      "note": "v16: 15 cm past the corridor pillar (z 5.45), 15 cm to frame-4",
+    { "id": "frame-3", "name": "走廊风景画 · 暮", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 5.75],
+      "note": "v17: 15 cm past the widened corridor pillar (z 5.6), 15 cm to frame-4",
       "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-dusk" } ] },
-    { "id": "frame-4", "name": "走廊风景画 · 夜", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 6.25],
-      "note": "v16: ends at z 6.75, 35 cm before the reading nook edge (z 7.1)",
+    { "id": "frame-4", "name": "走廊风景画 · 夜", "ikea": ["SILVERHÖJDEN 金色 50×70"], "level": 2, "prefab": "silverhojden-50x70", "pos": [0, 6.40],
+      "note": "v17: ends at z 6.90, 20 cm before the reading nook edge (z 7.1)",
       "parts": [ { "t": "poster", "at": [0.038,1.4,0.25], "size": [0.44,0.64], "face": "+x", "style": "landscape", "scene": "fells-night" } ] },
 
     { "id": "nook-rug", "name": "读书角地毯", "ikea": ["LOKALTÅG 80×150"], "level": 2,
@@ -670,7 +669,7 @@
     "2": {
       "chains": [
         { "axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1.0, 3.55, 7.1, 8.57, 9.47, 11.07] },
-        { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.4, 0.5, 0.8, 3.55, 5.15, 5.45, 9.47, 11.07] },
+        { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.4, 0.5, 0.8, 3.55, 5.15, 5.6, 9.47, 11.07] },
         { "axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4] },
         { "axis": "x", "at": 5.0, "side": -1, "ticks": [0, 1.5], "color": "#7a4fb3" },
         { "axis": "x", "at": 8.4, "side": -1, "ticks": [0, 1.9, 3.4], "color": "#7a4fb3" },
