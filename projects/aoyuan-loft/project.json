@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schema/project.schema.json",
+  "schemaVersion": 1,
+  "id": "aoyuan-loft",
+  "name": "Kan 的西安 Loft",
+  "currency": "CNY"
+}

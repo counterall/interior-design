@@ -1,0 +1,46 @@
+{
+  "$schema": "../schema/prefabs.schema.json",
+  "schemaVersion": 1,
+  "prefabs": {
+    "lisabo-chair": {
+      "note": "origin = seat centre; backrest on -x (rotY 180 turns it to +x)",
+      "parts": [
+        {"t": "box", "x": [-0.21, 0.21], "y": [0.43, 0.46], "z": [-0.21, 0.21], "mat": "oakLight"},
+        {"t": "box", "x": [-0.195, -0.165], "y": [0, 0.43], "z": [-0.195, -0.165], "mat": "oakLight"},
+        {"t": "box", "x": [-0.195, -0.165], "y": [0, 0.43], "z": [0.165, 0.195], "mat": "oakLight"},
+        {"t": "box", "x": [0.165, 0.195], "y": [0, 0.43], "z": [-0.195, -0.165], "mat": "oakLight"},
+        {"t": "box", "x": [0.165, 0.195], "y": [0, 0.43], "z": [0.165, 0.195], "mat": "oakLight"},
+        {"t": "box", "x": [-0.215, -0.185], "y": [0.46, 0.8], "z": [-0.2, 0.2], "mat": "oakLight"}
+      ]
+    },
+    "kallax-2x2-doors": {
+      "note": "KALLAX 77×77 with 4 doors, back to the wall at x 0, doors facing +x; origin = back-left corner",
+      "parts": [
+        {"t": "box", "x": [0, 0.39], "y": [0, 0.77], "z": [0, 0.77], "mat": "white", "collide": true},
+        {"t": "box", "x": [0.39, 0.395], "y": [0.03, 0.385], "z": [0.02, 0.375], "mat": "greige"},
+        {"t": "box", "x": [0.39, 0.395], "y": [0.395, 0.74], "z": [0.02, 0.375], "mat": "greige"},
+        {"t": "box", "x": [0.39, 0.395], "y": [0.03, 0.385], "z": [0.395, 0.75], "mat": "greige"},
+        {"t": "box", "x": [0.39, 0.395], "y": [0.395, 0.74], "z": [0.395, 0.75], "mat": "greige"}
+      ]
+    },
+    "pax-100": {
+      "note": "PAX 100×58×201 on the recess step (y 0.18); origin = front-left corner, depth toward +z",
+      "parts": [
+        {"t": "box", "x": [0, 1], "y": [0.18, 2.19], "z": [0, 0.58], "mat": "white", "collide": true},
+        {"t": "box", "x": [0.499, 0.501], "y": [0.23, 2.13], "z": [-0.02, 0], "mat": "greige"}
+      ]
+    },
+    "ac-split": {
+      "note": "wall-mounted split AC indoor unit ~86×29×20 cm, back to the right wall (x 3.4) facing -x; origin = bottom centre on the wall",
+      "parts": [
+        {"t": "box", "x": [-0.2, 0], "y": [0, 0.29], "z": [-0.43, 0.43], "mat": "acUnit", "plan": "none"},
+        {"t": "box", "x": [-0.205, -0.2], "y": [0.03, 0.07], "z": [-0.38, 0.38], "mat": "dark", "note": "air outlet"},
+        {"t": "box", "x": [-0.205, -0.2], "y": [0.2, 0.22], "z": [0.28, 0.36], "mat": "art3", "note": "display"}
+      ]
+    },
+    "silverhojden-50x70": {
+      "note": "gold frame on the left wall (x 0); origin = bottom-left corner at the wall; the picture is a poster part in the item (at [0.038, 1.4, 0.25], face +x: 8 mm in front of the frame, closer loses the soft renderer depth test from far away)",
+      "parts": [{"t": "box", "x": [0, 0.03], "y": [1.05, 1.75], "z": [0, 0.5], "mat": "brass"}]
+    }
+  }
+}

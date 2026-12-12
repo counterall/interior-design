@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { buildLayout, localToWorld, POSTER_BG } from '../src/three/builder';
 import type { Layout } from '../src/layout';
-import realLayout from '../layout.json';
+import { layout as realLayout } from '../src/currentProject';
 
 const makeLabel = () => { const s = new THREE.Sprite(); s.userData.base = s.scale.clone(); return s; };
 const base = (items: Layout['items'], extra: Partial<Layout> = {}): Layout => ({
@@ -181,9 +181,9 @@ describe('heightAt (walking floor)', () => {
     expect(h(1, 10, 2.8)).toBeCloseTo(2.98);
     expect(h(1, 10, 0)).toBe(0);
   });
-  it('real layout.json: every walk spot stands on its floor height', () => {
-    const r = buildLayout(realLayout as unknown as Layout, new THREE.Scene(), { makeLabel });
-    for (const [k, s] of Object.entries((realLayout as unknown as Layout).walkSpots)) {
+  it('real project (aoyuan-loft): every walk spot stands on its floor height', () => {
+    const r = buildLayout(realLayout, new THREE.Scene(), { makeLabel });
+    for (const [k, s] of Object.entries(realLayout.walkSpots)) {
       const cur = s.level === 2 ? 2.8 : 0;
       expect(Math.abs(r.heightAt(s.x, s.z, cur) - cur), k).toBeLessThanOrEqual(0.4);
     }
@@ -191,10 +191,10 @@ describe('heightAt (walking floor)', () => {
 });
 
 describe('real layout', () => {
-  it('builds the real layout.json (same counts as the old builder.js)', () => {
+  it('builds the real project (same counts as the old builder.js and layout.json; the 1b recess-mirror split moves a mesh, not adds one; +1 for its black backing, Kan 2026-12-12)', () => {
     const scene = new THREE.Scene();
-    const r = buildLayout(realLayout as unknown as Layout, scene, { makeLabel });
+    const r = buildLayout(realLayout, scene, { makeLabel });
     let meshes = 0; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes++; });
-    expect([meshes, r.labelSprites.length, r.colliders[1].length, r.colliders[2].length]).toEqual([435, 28, 19, 17]);
+    expect([meshes, r.labelSprites.length, r.colliders[1].length, r.colliders[2].length]).toEqual([436, 28, 19, 17]);
   });
 });

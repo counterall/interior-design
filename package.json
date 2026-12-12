@@ -12,7 +12,8 @@
     "verify": "npm run typecheck && npm run check >/dev/null && npm test && npm run build",
     "screenshots": "npm run build && node tools/shot.mjs dist \"${OUT:-shots}\" all f1 f2 plan-f1 plan-f2 walk-nook",
     "walktest": "npm run build && node tools/walktest.mjs dist",
-    "diff": "node tools/imgdiff.mjs"
+    "diff": "node tools/imgdiff.mjs",
+    "schema": "node tools/schema.ts"
   },
   "keywords": [],
   "author": "",
@@ -34,7 +35,8 @@
     "playwright-core": "^1.65.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=22.18"
