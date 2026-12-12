@@ -20,6 +20,8 @@ const res = await p.evaluate(() => {
   log.push([+player.x.toFixed(2), +player.z.toFixed(2), player.x > 0.3 ? 'blocked ok' : 'WALKED INTO PILLAR']);
   log.push('pillar collider, nook half (walk -x at z 5.72, which only the 45 cm pillar blocks; expect a stop at x ~0.38)'); Object.assign(player, { x: 0.8, z: 5.72, h: window.__dbg.layout.dims.F2 }); player.yaw = Wd; keys.KeyW = true; for (let i = 0; i < 200; i++) stepWalk(0.02); keys.KeyW = false;
   log.push([+player.x.toFixed(2), +player.z.toFixed(2), player.x > 0.3 ? 'blocked ok' : 'WALKED INTO PILLAR']);
+  log.push('PAX collider (walk +z at x 0.35 onto the step, which only the v18 pax-1 at x 0.02 blocks; expect a stop at z ~10.31)'); Object.assign(player, { x: 0.35, z: 9.0, h: window.__dbg.layout.dims.F2 }); player.yaw = S; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
+  log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), player.z > 9.6 && player.z < 10.4 ? 'blocked ok' : 'NOT AT PAX FRONT']);
   return log;
 });
 console.log(JSON.stringify(res));
