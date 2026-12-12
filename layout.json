@@ -519,7 +519,7 @@
         { "t": "cyl", "at": [0.06, 0.77], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (door end)" },
         { "t": "cyl", "at": [0.06, 0.77], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve" }
     ] },
-        { "id": "radiator-bedroom", "name": "卧室暖气片（左墙，床对面）", "level": 2,
+    { "id": "radiator-bedroom", "name": "卧室暖气片（左墙，床对面）", "level": 2,
       "note": "v16: Kan 2026-12-12 (photo 3236836): vertical white column radiator 30 W × 130 H on the left wall opposite the bed, 50 cm from the window wall (10 cm past the pier); feed pipe + valve at both bottom ends",
       "label": { "text": "卧室暖气片", "sub": "30×130 · 离窗 50 cm", "at": [0.3, 1.85, 0.65] },
       "parts": [
