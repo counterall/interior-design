@@ -30,7 +30,6 @@ type P = { id: string; name: string; size?: string; note?: string };
 const PRODUCTS: P[] = [
   { id: 'tjusig-hook', name: 'TJUSIG 挂钩' },
   { id: 'nissedal-mirror-black-40x150', name: 'NISSEDAL 镜子 黑色', size: '40×150' },
-  { id: 'nissedal-mirror-40x150', name: 'NISSEDAL 镜子', size: '40×150', note: '衣帽区穿衣镜，颜色未定（入户那面是黑色）' },
   { id: 'lisabo-table-88x78', name: 'LISABO 桌', size: '88×78' },
   { id: 'lisabo-chair', name: 'LISABO 椅' },
   { id: 'frosvi-folding-chair', name: 'FRÖSVI 折叠椅' },
@@ -70,7 +69,7 @@ type B = { product: string; qty?: number; note?: string };
 const BUY: Record<string, B[]> = {
   'TJUSIG 挂钩': [{ product: 'tjusig-hook' }],
   'NISSEDAL 镜子 黑色 40×150': [{ product: 'nissedal-mirror-black-40x150' }],
-  'NISSEDAL 镜子 40×150': [{ product: 'nissedal-mirror-40x150' }],
+  'NISSEDAL 镜子 40×150': [{ product: 'nissedal-mirror-black-40x150' }], // Kan 2026-12-12: same mirror as the entry one
   'LISABO 88×78': [{ product: 'lisabo-table-88x78' }],
   'FRÖSVI 折叠椅 ×2（收在梯下柜）': [{ product: 'frosvi-folding-chair', qty: 2, note: '收在梯下柜' }],
   'LISABO 椅': [{ product: 'lisabo-chair' }],

@@ -677,7 +677,7 @@
       "name": "衣帽区穿衣镜",
       "level": 2,
       "pos": [0.03, 9.7],
-      "buy": [{"product": "nissedal-mirror-40x150"}],
+      "buy": [{"product": "nissedal-mirror-black-40x150"}],
       "note": "phase 1b: split out of recess (the step stays in the house). v20: NISSEDAL 40×150 on the left wall by the step (z 9.5–9.9), clear of pax-1’s left door swing (z 9.99–10.49)",
       "parts": [{"t": "box", "x": [-0.01, 0.01], "y": [0.3, 1.8], "z": [-0.2, 0.2], "mat": "mirror", "note": "NISSEDAL mirror 40×150"}]
     },

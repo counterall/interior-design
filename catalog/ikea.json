@@ -4,7 +4,6 @@
   "products": [
     {"id": "tjusig-hook", "name": "TJUSIG 挂钩"},
     {"id": "nissedal-mirror-black-40x150", "name": "NISSEDAL 镜子 黑色", "size": "40×150"},
-    {"id": "nissedal-mirror-40x150", "name": "NISSEDAL 镜子", "size": "40×150", "note": "衣帽区穿衣镜，颜色未定（入户那面是黑色）"},
     {"id": "lisabo-table-88x78", "name": "LISABO 桌", "size": "88×78"},
     {"id": "lisabo-chair", "name": "LISABO 椅"},
     {"id": "frosvi-folding-chair", "name": "FRÖSVI 折叠椅"},

@@ -49,7 +49,7 @@ describe('recess-mirror (split out of recess in 1b)', () => {
     expect(colors.has(new THREE.Color(layout.materials.mirror.color).getHexString())).toBe(false);
     expect(bb.min.x).toBeCloseTo(0, 6); expect(bb.max.x).toBeCloseTo(3.4, 6);
     expect(layout.items.find(i => i.id === 'recess')?.ikea).toBeUndefined();
-    expect(layout.items.find(i => i.id === 'recess-mirror')?.ikea).toEqual(['NISSEDAL 镜子 40×150']);
+    expect(layout.items.find(i => i.id === 'recess-mirror')?.ikea).toEqual(['NISSEDAL 镜子 黑色 40×150']);
   });
 });
 

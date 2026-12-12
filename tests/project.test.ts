@@ -73,7 +73,7 @@ describe('project files (aoyuan-loft)', () => {
     expect(files.house.items.map(i => i.id).sort()).toEqual([...HOUSE_IDS].sort());
     expect(files.furniture.items).toHaveLength(36);
     for (const it of files.furniture.items) expect(it.pos, it.id).toHaveLength(2);
-    expect(files.furniture.items.find(i => i.id === 'recess-mirror')).toMatchObject({ level: 2, buy: [{ product: 'nissedal-mirror-40x150' }] });
+    expect(files.furniture.items.find(i => i.id === 'recess-mirror')).toMatchObject({ level: 2, buy: [{ product: 'nissedal-mirror-black-40x150' }] });
     expect(files.house.items.find(i => i.id === 'recess')?.buy).toBeUndefined();
   });
   it('pick:false on exactly the items the old PICK_SKIP regex matched (incl. bedroom-wall-lamps)', () => {
