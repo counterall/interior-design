@@ -354,7 +354,7 @@ function draw2D() {
   {
     const other = lv === 1 ? D : D1, [a, b] = P(0, 0), [c, d] = P(W, other), [e, f] = P(W / 2, D + 0.4);
     out.push(`<rect x="${Math.min(a, c)}" y="${Math.min(b, d)}" width="${Math.abs(c - a)}" height="${Math.abs(d - b)}" fill="none" stroke="#d0453a" stroke-width="1.2" stroke-dasharray="6 4"/>`);
-    out.push(`<text x="${e}" y="${f}" fill="#d0453a" font-size="11" text-anchor="middle" dominant-baseline="middle">${lv === 1 ? '虚线 = 2F 外轮廓：比 1F 长 1800（衣帽区 + 储藏室）' : '虚线 = 1F 到此为止（入户门墙）'}</text>`);
+    out.push(`<text x="${e}" y="${f}" fill="#d0453a" font-size="11" text-anchor="middle" dominant-baseline="middle">${lv === 1 ? '虚线 = 2F 外轮廓：比 1F 长 1800（衣帽区 + 储藏区）' : '虚线 = 1F 到此为止（入户门墙）'}</text>`);
   }
   // 1 m scale bar
   { const [a, b] = P(W + 0.15, -1.0), [c] = P(W + 1.15, -1.0); out.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${b}" stroke="#1f2d3d" stroke-width="3"/><text x="${(a + c) / 2}" y="${b + 12}" fill="#1f2d3d" font-size="10" text-anchor="middle">1 m</text>`); }
@@ -370,14 +370,24 @@ function draw2D() {
     dim(out, [s.x2, s.z1], [s.x2, s.z2], { side: -1, color: '#c26b00' });
     if (s.x1 > 0.02) dim(out, [0, zc], [s.x1, zc], { side: -1, color: '#7a4fb3' });
     if (W - s.x2 > 0.02) dim(out, [s.x2, zc], [W, zc], { side: -1, color: '#7a4fb3' });
+    // rough text width: CJK/fullwidth ≈ 1 em, others ≈ 0.6 em; long ikea lists get squeezed to fit the card
+    const textW = (t, fs) => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? fs : fs * 0.6), 0);
     const [a, b] = P(xc, s.z2), w = Math.min(300, innerWidth - 20), ax = Math.max(w / 2 + 10, Math.min(innerWidth - w / 2 - 10, a));
-    out.push(`<g transform="translate(${ax} ${b + 12})"><rect x="${-w / 2}" y="0" width="${w}" height="${s.sub ? 40 : 24}" rx="6" fill="rgba(38,40,43,.9)"/><text x="0" y="16" fill="#fff" font-size="12" text-anchor="middle">${esc(s.name)} · ${mm(s.x2 - s.x1)} × ${mm(s.z2 - s.z1)} mm</text>${s.sub ? `<text x="0" y="32" fill="#d8d8d8" font-size="11" text-anchor="middle">${esc(s.sub)}</text>` : ''}</g>`);
+    // long ikea lists: wrap onto two lines at a " · " join, then squeeze any line that is still too wide
+    let lines = s.sub ? [s.sub] : [];
+    if (s.sub && textW(s.sub, 11) > w - 16) {
+      const parts = s.sub.split(' · '), wide = k => Math.max(textW(parts.slice(0, k).join(' · '), 11), textW(parts.slice(k).join(' · '), 11));
+      let k = 1; for (let c = 2; c < parts.length; c++) if (wide(c) < wide(k)) k = c;
+      lines = [parts.slice(0, k).join(' · '), parts.slice(k).join(' · ')].filter(Boolean);
+    }
+    const sub = lines.map((t, n) => `<text x="0" y="${32 + n * 15}" fill="#d8d8d8" font-size="11" text-anchor="middle"${textW(t, 11) > w - 16 ? ` textLength="${w - 16}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(t)}</text>`).join('');
+    out.push(`<g transform="translate(${ax} ${b + 12})"><rect x="${-w / 2}" y="0" width="${w}" height="${24 + lines.length * 15 + (lines.length ? 1 : 0)}" rx="6" fill="rgba(38,40,43,.9)"/><text x="0" y="16" fill="#fff" font-size="12" text-anchor="middle">${esc(s.name)} · ${mm(s.x2 - s.x1)} × ${mm(s.z2 - s.z1)} mm</text>${sub}</g>`);
   }
   svg.innerHTML = out.join('');
 }
 // pick furniture in 2D: a tap/click without dragging
 const ray = new THREE.Raycaster();
-const PICK_SKIP = /^(floor-1f|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|storage$|recess$|nook-wall)/;
+const PICK_SKIP = /^(floor-1f|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|recess$|nook-wall)/;
 function itemAt(clientX, clientY) {
   ray.setFromCamera(new THREE.Vector2(clientX / innerWidth * 2 - 1, -(clientY / innerHeight) * 2 + 1), ortho);
   for (const h of ray.intersectObjects([lv2() === 2 ? G.f2 : G.f1], true)) {
