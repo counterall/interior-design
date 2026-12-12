@@ -25,7 +25,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck   # tsc --noEmit
-      - run: npm run check       # validate layout.json
+      - run: npm run check       # validate catalog/ + projects/*/ (zod + cross-file checks)
       - run: npm test            # vitest unit tests
       - run: npm run build       # vite build -> dist/ (base /interior-design/)
       - uses: actions/configure-pages@v5
