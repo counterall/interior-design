@@ -354,7 +354,7 @@ function draw2D() {
   {
     const other = lv === 1 ? D : D1, [a, b] = P(0, 0), [c, d] = P(W, other), [e, f] = P(W / 2, D + 0.4);
     out.push(`<rect x="${Math.min(a, c)}" y="${Math.min(b, d)}" width="${Math.abs(c - a)}" height="${Math.abs(d - b)}" fill="none" stroke="#d0453a" stroke-width="1.2" stroke-dasharray="6 4"/>`);
-    out.push(`<text x="${e}" y="${f}" fill="#d0453a" font-size="11" text-anchor="middle" dominant-baseline="middle">${lv === 1 ? '虚线 = 2F 外轮廓：比 1F 长 1800（衣帽区 + 储藏室）' : '虚线 = 1F 到此为止（入户门墙）'}</text>`);
+    out.push(`<text x="${e}" y="${f}" fill="#d0453a" font-size="11" text-anchor="middle" dominant-baseline="middle">${lv === 1 ? '虚线 = 2F 外轮廓：比 1F 长 1800（衣帽区 + 储藏区）' : '虚线 = 1F 到此为止（入户门墙）'}</text>`);
   }
   // 1 m scale bar
   { const [a, b] = P(W + 0.15, -1.0), [c] = P(W + 1.15, -1.0); out.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${b}" stroke="#1f2d3d" stroke-width="3"/><text x="${(a + c) / 2}" y="${b + 12}" fill="#1f2d3d" font-size="10" text-anchor="middle">1 m</text>`); }
@@ -377,7 +377,7 @@ function draw2D() {
 }
 // pick furniture in 2D: a tap/click without dragging
 const ray = new THREE.Raycaster();
-const PICK_SKIP = /^(floor-1f|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|storage$|recess$|nook-wall)/;
+const PICK_SKIP = /^(floor-1f|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|recess$|nook-wall)/;
 function itemAt(clientX, clientY) {
   ray.setFromCamera(new THREE.Vector2(clientX / innerWidth * 2 - 1, -(clientY / innerHeight) * 2 + 1), ortho);
   for (const h of ray.intersectObjects([lv2() === 2 ? G.f2 : G.f1], true)) {
