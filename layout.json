@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kan 的西安 Loft · 3D 方案 v20",
+    "title": "Kan 的西安 Loft · 3D 方案 v21",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -201,7 +201,7 @@
       "note": "positions from the plan's left-wall chain (fridge to z 5.15, 650 pipe chase, base/wall cabinet run with hob/sink/washer to z 8.39, shoe cabinet to the entry wall). v19: Kan 2026-12-12 (site photos of the shoe cabinet and the kitchen run): there is no 600 tall unit; base cabinets, worktop and wall cabinets (now up to the ceiling) run to the shoe cabinet; shoe cabinet modelled from the photos (sizes estimated): floats 10 cm with a warm LED strip under it, 2 doors, 2 drawers, a warm-lit open niche with a switch plate, 2 upper doors",
       "parts": [
         { "t": "box", "x": [0, 0.68], "y": [0, 1.85], "z": [4.5, 5.13], "mat": "steel", "collide": true, "note": "fridge" },
-        { "t": "box", "x": [0, 0.35], "y": [0, 2.65], "z": [5.15, 5.8], "mat": "wallIn", "collide": true, "plan": "wall", "note": "pipe chase (red in the plan)" },
+        { "t": "box", "x": [0, 0.6], "y": [0, 2.65], "z": [5.15, 5.8], "mat": "wallIn", "collide": true, "plan": "wall", "note": "pipe chase (red in the plan); v21: Kan 2026-12-12: 60 cm deep like the shoe cabinet (was 35), front 8 cm behind the fridge front" },
         { "t": "box", "x": [0, 0.6], "y": [0.1, 0.86], "z": [5.8, 8.39], "mat": "greige", "collide": true, "note": "base cabinets" },
         { "t": "box", "x": [0, 0.62], "y": [0.86, 0.9], "z": [5.8, 8.39], "mat": "white", "note": "worktop" },
         { "t": "box", "x": [0.05, 0.55], "y": [0.9, 0.91], "z": [5.95, 6.55], "mat": "black", "note": "hob" },
@@ -317,9 +317,10 @@
       "id": "big-plant",
       "name": "大型绿植",
       "level": 1,
+      "note": "v21: moved from the left window corner (now radiator-1f) to the right corner of the window, in front of the AC-room wall (x 2.4), clear of the curtain (z ≤ 0.16), the floor lamp and the sofa arm",
       "parts": [
-        { "t": "cyl", "at": [0.4,0.8], "y": [0,0.35], "r": 0.18, "mat": "pot" },
-        { "t": "sphere", "at": [0.4,0.95,0.8], "r": 0.38, "seg": [14,10], "scale": [1,1.6,1], "mat": "plant" }
+        { "t": "cyl", "at": [1.95,0.6], "y": [0,0.35], "r": 0.18, "mat": "pot" },
+        { "t": "sphere", "at": [1.95,0.95,0.6], "r": 0.38, "seg": [14,10], "scale": [1,1.6,1], "mat": "plant" }
       ]
     },
 
@@ -503,6 +504,21 @@
       "parts": [
         { "t": "box", "x": [0, 0.15], "y": [0, 2.25], "z": [0, 0.4], "mat": "wallIn", "collide": true, "plan": "wall" }
     ] },
+    { "id": "radiator-1f", "name": "客厅暖气片（左墙，窗边）", "level": 1,
+      "note": "v21: Kan 2026-12-12 (site check): the living room has the same radiator as the bedroom at the same position: vertical white column radiator 30 W × 130 H on the left wall, 50 cm from the window wall; feed pipe + valve at both bottom ends. The big plant moved to the right window corner",
+      "label": { "text": "客厅暖气片", "sub": "30×130 · 离窗 50 cm", "at": [0.3, 1.85, 0.65] },
+      "parts": [
+        { "t": "box", "x": [0.0, 0.1], "y": [0.2, 1.5], "z": [0.5, 0.8], "mat": "white", "collide": true },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.545, 0.555], "mat": "wallIn", "plan": "none" },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.595, 0.605], "mat": "wallIn", "plan": "none" },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.645, 0.655], "mat": "wallIn", "plan": "none" },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.695, 0.705], "mat": "wallIn", "plan": "none" },
+        { "t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.745, 0.755], "mat": "wallIn", "plan": "none" },
+        { "t": "cyl", "at": [0.06, 0.53], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (window end)" },
+        { "t": "cyl", "at": [0.06, 0.53], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve" },
+        { "t": "cyl", "at": [0.06, 0.77], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (door end)" },
+        { "t": "cyl", "at": [0.06, 0.77], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve" }
+    ] },
     { "id": "radiator-bedroom", "name": "卧室暖气片（左墙，床对面）", "level": 2,
       "note": "v16: Kan 2026-12-12 (photo 3236836): vertical white column radiator 30 W × 130 H on the left wall opposite the bed, 50 cm from the window wall (10 cm past the pier); feed pipe + valve at both bottom ends",
       "label": { "text": "卧室暖气片", "sub": "30×130 · 离窗 50 cm", "at": [0.3, 1.85, 0.65] },
@@ -524,7 +540,7 @@
         { "t": "box", "x": [0, 0.05], "y": [1.95, 2.25], "z": [0.4, 3.55], "mat": "wallIn", "plan": "none" }
     ] },
     { "id": "corridor-pillar", "name": "2F 走廊柱", "level": 2,
-      "note": "v16: Kan 2026-12-12 (photo 3236838): pillar on the left corridor wall, ~1.5 m past the bedroom door frame (z 3.67), right above the 1F kitchen pipe chase (x 0–0.35, z 5.15–5.8; probably the same riser). v17: Kan 2026-12-12 (photo 3236843): no cross-beam over the corridor/stairwell (removed); pillar 20 × 45 cm (was 30), grows toward the reading nook, z 5.15–5.6",
+      "note": "v16: Kan 2026-12-12 (photo 3236838): pillar on the left corridor wall, ~1.5 m past the bedroom door frame (z 3.67), right above the 1F kitchen pipe chase (z 5.15–5.8; probably the same riser; v21: the 1F chase is 60 cm deep, x 0–0.6, the pillar stays 20 cm). v17: Kan 2026-12-12 (photo 3236843): no cross-beam over the corridor/stairwell (removed); pillar 20 × 45 cm (was 30), grows toward the reading nook, z 5.15–5.6",
       "label": { "text": "走廊柱", "sub": "柱 20×45", "at": [0.55, 1.6, 5.375] },
       "parts": [
         { "t": "box", "x": [0, 0.2], "y": [0, 2.25], "z": [5.15, 5.6], "mat": "wallIn", "collide": true, "plan": "wall" }
@@ -725,7 +741,7 @@
     "1": {
       "chains": [
         { "axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1.0, 5.5, 6.42, 8.57, 9.27] },
-        { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 4.5, 5.15, 5.8, 8.39, 9.27] },
+        { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.5, 0.8, 4.5, 5.15, 5.8, 8.39, 9.27] },
         { "axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4] },
         { "axis": "x", "at": 9.72, "side": 1, "ticks": [0, 0.81, 1.8, 3.4] },
         { "axis": "x", "at": 7.55, "side": -1, "ticks": [0.6, 1.9], "color": "#7a4fb3" },
@@ -769,6 +785,7 @@
     "mirror":    { "x": 0.85, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12 },
     "bedwindow": { "x": 1.1, "z": 3.3, "level": 2, "yaw": 0.33, "pitch": 0.0 },
     "pillar":    { "x": 1.25, "z": 6.95, "level": 2, "yaw": 0.62, "pitch": 0.12 },
-    "shoes":     { "x": 1.55, "z": 6.6,  "level": 1, "yaw": 2.78,  "pitch": -0.3 }
+    "shoes":     { "x": 1.55, "z": 6.6,  "level": 1, "yaw": 2.78,  "pitch": -0.3 },
+    "wardrobe":  { "x": 0.6,  "z": 8.9,  "level": 2, "yaw": -2.7,  "pitch": -0.12 }
   }
 }
