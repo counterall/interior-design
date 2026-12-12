@@ -1,24 +1,42 @@
 {
   "name": "loft3d",
   "version": "1.0.0",
-  "description": "Interactive three.js 3D model of a two-floor loft with IKEA furniture (single self-contained HTML)",
+  "description": "Interactive 3D model of a two-floor loft with IKEA furniture (Vite + TypeScript + React + react-three-fiber)",
   "scripts": {
-    "check": "node check.mjs",
-    "build": "node check.mjs >/dev/null && node build.mjs",
-    "screenshots": "node build.mjs && node shot.mjs \"$PWD/dist/loft-3d.html\" dist all f1 f2 walk-nook",
-    "walktest": "node build.mjs && node walktest.mjs \"$PWD/dist/loft-3d.html\"",
-    "diff": "node imgdiff.mjs"
+    "dev": "vite",
+    "check": "node check.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node check.ts >/dev/null && vite build",
+    "preview": "vite preview",
+    "verify": "npm run typecheck && npm run check >/dev/null && npm test && npm run build",
+    "screenshots": "npm run build && node tools/shot.mjs dist \"${OUT:-shots}\" all f1 f2 plan-f1 plan-f2 walk-nook",
+    "walktest": "npm run build && node tools/walktest.mjs dist",
+    "diff": "node tools/imgdiff.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "three": "^0.170.0"
+    "@react-three/fiber": "^9.8.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "~0.170.0"
   },
   "private": true,
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "playwright-core": "^1.65.1"
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.170.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

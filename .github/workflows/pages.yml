@@ -24,11 +24,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build -- _site/index.html
+      - run: npm run typecheck   # tsc --noEmit
+      - run: npm run check       # validate layout.json
+      - run: npm test            # vitest unit tests
+      - run: npm run build       # vite build -> dist/ (base /interior-design/)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: _site
+          path: dist
 
   deploy:
     needs: build

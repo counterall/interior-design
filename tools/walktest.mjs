@@ -1,7 +1,12 @@
+// Scripted first-person walks through the built site (smoke test of the walk physics and colliders, via window.__dbg).
+//   node tools/walktest.mjs <dist dir | site URL>   (a dist dir is served with vite preview in this process)
+// Prints the log; read it: every leg should end with a step count (not STUCK) and every probe with "blocked ok" / "moved ok".
 import { firefox } from 'playwright-core';
+import { withSite } from './preview.mjs';
+await withSite(process.argv[2] || 'dist', async site => {
 const b = await firefox.launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
-await p.goto('file://' + process.argv[2] + '#walk-entry'); await p.reload();
+await p.goto(site + '?soft#walk-entry'); await p.reload();
 await p.waitForFunction(() => window.__rendered, null, { timeout: 30000 });
 const res = await p.evaluate(() => {
   const { player, keys, stepWalk } = window.__dbg; const log = [];
@@ -42,3 +47,4 @@ const res = await p.evaluate(() => {
 });
 console.log(JSON.stringify(res));
 await b.close();
+});

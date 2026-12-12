@@ -1,4 +1,4 @@
-// Pixel-diff two screenshot folders (e.g. before/after a refactor): node imgdiff.mjs <dirA> <dirB> <view...>
+// Pixel-diff two screenshot folders (e.g. before/after a refactor): node tools/imgdiff.mjs <dirA> <dirB> <view...>
 // Prints changed-pixel count (channel diff > 24), percentage and bounding box per view.
 import { firefox } from 'playwright-core';
 import fs from 'fs';
