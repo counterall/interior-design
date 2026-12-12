@@ -678,8 +678,19 @@
       "level": 2,
       "pos": [0.03, 9.7],
       "buy": [{"product": "nissedal-mirror-black-40x150"}],
-      "note": "phase 1b: split out of recess (the step stays in the house). v20: NISSEDAL 40×150 on the left wall by the step (z 9.5–9.9), clear of pax-1’s left door swing (z 9.99–10.49)",
-      "parts": [{"t": "box", "x": [-0.01, 0.01], "y": [0.3, 1.8], "z": [-0.2, 0.2], "mat": "mirror", "note": "NISSEDAL mirror 40×150"}]
+      "note": "phase 1b: split out of recess (the step stays in the house). v20: NISSEDAL 40×150 on the left wall by the step (z 9.5–9.9), clear of pax-1’s left door swing (z 9.99–10.49). Kan 2026-12-12: the same black NISSEDAL as the entry, modelled the same way (mirror face 8 mm proud of the black backing, 2 cm black edge)",
+      "parts": [
+        {"t": "box", "x": [-0.01, 0.01], "y": [0.3, 1.8], "z": [-0.2, 0.2], "mat": "black", "note": "black frame / backing"},
+        {
+          "t": "box",
+          "x": [0.018, 0.02],
+          "y": [0.32, 1.78],
+          "z": [-0.18, 0.18],
+          "mat": "mirror",
+          "plan": "none",
+          "note": "mirror face"
+        }
+      ]
     },
     {
       "id": "pax-1",

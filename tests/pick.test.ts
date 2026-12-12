@@ -35,13 +35,13 @@ describe('2D picking (pick flag)', () => {
 describe('recess-mirror (split out of recess in 1b)', () => {
   const built = buildLayout(layout, new THREE.Scene(), { makeLabel });
   const F2 = layout.dims.F2;
-  it('sits in the same world place as the old recess mirror part: x 0.02–0.04, z 9.5–9.9, y 0.3–1.8 above the 2F floor', () => {
+  it('sits where the old recess mirror part was (x from 0.02, z 9.5–9.9, y 0.3–1.8 above the 2F floor), as a black-framed mirror like the entry one', () => {
     const { bb, colors } = itemBox(built.itemGroups['recess-mirror']);
     const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
-    close(bb.min.x, 0.02); close(bb.max.x, 0.04);
+    close(bb.min.x, 0.02); close(bb.max.x, 0.05);
     close(bb.min.z, 9.5); close(bb.max.z, 9.9);
     close(bb.min.y, F2 + 0.3); close(bb.max.y, F2 + 1.8);
-    expect([...colors]).toEqual([new THREE.Color(layout.materials.mirror.color).getHexString()]);
+    expect([...colors].sort()).toEqual([layout.materials.black.color, layout.materials.mirror.color].map(c => new THREE.Color(c).getHexString()).sort());
     expect(built.itemGroups['recess-mirror'].parent).toBe(built.G.f2);
   });
   it('the recess keeps only the step (no mirror mesh, no NISSEDAL line)', () => {

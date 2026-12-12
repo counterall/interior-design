@@ -191,10 +191,10 @@ describe('heightAt (walking floor)', () => {
 });
 
 describe('real layout', () => {
-  it('builds the real project (same counts as the old builder.js and layout.json; the 1b recess-mirror split moves a mesh, not adds one)', () => {
+  it('builds the real project (same counts as the old builder.js and layout.json; the 1b recess-mirror split moves a mesh, not adds one; +1 for its black backing, Kan 2026-12-12)', () => {
     const scene = new THREE.Scene();
     const r = buildLayout(realLayout, scene, { makeLabel });
     let meshes = 0; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes++; });
-    expect([meshes, r.labelSprites.length, r.colliders[1].length, r.colliders[2].length]).toEqual([435, 28, 19, 17]);
+    expect([meshes, r.labelSprites.length, r.colliders[1].length, r.colliders[2].length]).toEqual([436, 28, 19, 17]);
   });
 });
