@@ -510,7 +510,7 @@
     { "id": "bedroom-beam", "name": "卧室左墙梁", "level": 2,
       "note": "v16: Kan 2026-12-12: shallow beam along the left wall from the pier to the bedroom wall, 5 cm proud, 30 cm deep (y 1.95–2.25); no collider (above head height)",
       "parts": [
-        { "t": "box", "x": [0, 0.05], "y": [1.95, 2.25], "z": [0.4, 3.53], "mat": "wallIn", "plan": "none" }
+        { "t": "box", "x": [0, 0.05], "y": [1.95, 2.25], "z": [0.4, 3.55], "mat": "wallIn", "plan": "none" }
     ] },
     { "id": "corridor-pillar", "name": "2F 走廊柱 + 横梁", "level": 2,
       "note": "v16: Kan 2026-12-12 (photo 3236838): pillar on the left corridor wall 20 × 30 cm, ~1.5 m past the bedroom door frame (z 3.67), right above the 1F kitchen pipe chase (x 0–0.35, z 5.15–5.8; probably the same riser). Cross-beam over the corridor and stairwell void (estimate Kan accepted); clears the brass chandelier (plate edge z 4.82)",
@@ -696,7 +696,7 @@
     "bedview":   { "x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1 },
     "dining":    { "x": 1.15, "z": 3.4, "level": 1, "yaw": -2.45, "pitch": -0.28 },
     "mirror":    { "x": 0.75, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12 },
-    "bedwindow": { "x": 1.15, "z": 3.3, "level": 2, "yaw": 0.36, "pitch": 0.0 },
+    "bedwindow": { "x": 1.1, "z": 3.3, "level": 2, "yaw": 0.33, "pitch": 0.0 },
     "pillar":    { "x": 1.25, "z": 6.95, "level": 2, "yaw": 0.62, "pitch": 0.12 }
   }
 }
