@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kan 的西安 Loft · 3D 方案 v17",
+    "title": "Kan 的西安 Loft · 3D 方案 v18",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -617,20 +617,31 @@
         { "t": "cyl", "at": [0.07, 8.17], "y": [0, 0.22], "r": 0.012, "mat": "white", "note": "return pipe" },
         { "t": "cyl", "at": [0.07, 8.11], "y": [0.12, 0.17], "r": 0.022, "mat": "white", "note": "valve" }
     ] },
-    { "id": "recess", "name": "衣帽区台阶 + 梁 + 布帘", "ikea": ["VIDGA 轨道", "布帘", "NISSEDAL 镜子"], "level": 2,
-      "label": { "text": "衣帽区 · PAX ×2", "sub": "台阶凹位 · 布帘防尘 · 净高待实测", "at": [1.6, 2.45, 10.7] },
+    { "id": "corridor-beam-2f", "name": "2F 走廊梁（台阶口）", "level": 2,
+      "note": "v18: Kan 2026-12-12 (photo 3236847): beam across the corridor from the left wall to the shaft (x 1.9), 30 cm thick, 40 cm drop (y 1.85–2.25), recess-side face flush with the step riser (z 9.47), above radiator-2f; no collider (above head height)",
+      "parts": [
+        { "t": "box", "x": [0, 1.9], "y": [1.85, 2.25], "z": [9.17, 9.47], "mat": "wallIn", "plan": "none" }
+    ] },
+    { "id": "storage-beam-2f", "name": "2F 储藏室梁", "level": 2,
+      "note": "v18: Kan 2026-12-12 (photo 3236847): beam from the shaft back (z 9.47) to the outer wall (z 11.07), 20 cm thick, left face 15 cm right of the shaft left edge (x 1.9), 40 cm drop (y 1.85–2.25); replaces the v12 storage-side recess beam, which does not exist; no collider (walk eye on the step is 1.78)",
+      "parts": [
+        { "t": "box", "x": [2.05, 2.25], "y": [1.85, 2.25], "z": [9.47, 11.07], "mat": "wallIn", "plan": "none" }
+    ] },
+    { "id": "recess", "name": "衣帽区台阶 + 布帘", "ikea": ["VIDGA 轨道", "布帘", "NISSEDAL 镜子 40×150"], "level": 2,
+      "note": "v18: curtain rail runs from the left wall to the storage partition (x 0.02–2.6), under the storage beam (bottom y 1.85), so it also hides the ~58 cm pocket right of pax-2 (x 2.02–2.6); NISSEDAL 40×150 on the left wall moved toward the step (z 9.5–9.9), clear of pax-1’s left door swing (z 9.99–10.49)",
+      "label": { "text": "衣帽区 · PAX ×2", "sub": "台阶凹位 · 布帘防尘 · 净高待实测", "at": [1.0, 2.45, 10.7] },
       "parts": [
         { "t": "box", "x": [0, 2.6], "y": [0, 0.18], "z": [9.47, 11.07], "mat": "woodFloor", "note": "raised step" },
         { "t": "seams", "x": [0, 2.6], "z": [9.47, 11.07], "y": 0.181, "planks": { "w": 0.19, "len": 1.21 }, "mat": "plankSeam" },
-        { "t": "box", "x": [2.6, 3.4], "y": [1.8, 2.25], "z": [9.47, 9.77], "mat": "white", "note": "beam (storage side only)" },
-        { "t": "box", "x": [0.6, 2.6], "y": [1.78, 1.8], "z": [10.38, 10.42], "mat": "white", "note": "curtain rail" },
-        { "t": "box", "x": [0.6, 1.35], "y": [0.2, 1.78], "z": [10.39, 10.41], "mat": "curtain" },
-        { "t": "box", "x": [0.02, 0.04], "y": [0.48, 1.98], "z": [9.85, 10.5], "mat": "mirror", "note": "NISSEDAL mirror" }
+        { "t": "box", "x": [0.02, 2.6], "y": [1.78, 1.8], "z": [10.38, 10.42], "mat": "white", "note": "curtain rail" },
+        { "t": "box", "x": [0.02, 0.77], "y": [0.2, 1.78], "z": [10.39, 10.41], "mat": "curtain" },
+        { "t": "box", "x": [0.02, 0.04], "y": [0.3, 1.8], "z": [9.5, 9.9], "mat": "mirror", "note": "NISSEDAL mirror 40×150" }
     ] },
-    { "id": "pax-1", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [0.6, 10.49] },
-    { "id": "pax-2", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [1.6, 10.49] },
+    { "id": "pax-1", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [0.02, 10.49] },
+    { "id": "pax-2", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [1.02, 10.49],
+      "note": "v18: right edge x 2.02, 3 cm left of the storage beam (x 2.05–2.25): its right door only opens ~90°" },
     { "id": "storage", "name": "储藏室", "ikea": ["IVAR", "SAMLA 收纳箱"], "level": 2,
-      "label": { "text": "储藏室", "sub": "IVAR + SAMLA 收纳箱（梁下，需弯腰进）", "at": [2.95, 1.75, 9.9], "always": true },
+      "label": { "text": "储藏室", "sub": "IVAR + SAMLA 收纳箱", "at": [2.95, 1.75, 9.9], "always": true },
       "parts": [
         { "t": "box", "x": [2.6, 2.7], "y": [0, 2.25], "z": [9.47, 9.6], "mat": "wallIn", "collide": true },
         { "t": "box", "x": [2.6, 2.7], "y": [1.4, 2.25], "z": [9.6, 10.3], "mat": "wallIn" },
@@ -674,7 +685,8 @@
         { "axis": "x", "at": 5.0, "side": -1, "ticks": [0, 1.5], "color": "#7a4fb3" },
         { "axis": "x", "at": 8.4, "side": -1, "ticks": [0, 1.9, 3.4], "color": "#7a4fb3" },
         { "axis": "z", "at": 2.0, "side": 1, "ticks": [7.1, 7.625, 7.78, 8.46, 8.57], "color": "#7a4fb3" },
-        { "axis": "z", "at": 0.45, "side": 1, "ticks": [8.07, 9.07, 9.47], "color": "#7a4fb3" }
+        { "axis": "z", "at": 0.45, "side": 1, "ticks": [8.07, 9.07, 9.47], "color": "#7a4fb3" },
+        { "axis": "x", "at": 10.8, "side": 1, "ticks": [0, 0.02, 2.02, 2.05, 2.25, 2.6, 3.4], "color": "#7a4fb3" }
       ],
       "doors": [
         { "hinge": [0.4, 3.55], "closed": [1.2, 3.55], "open": [0.4, 2.75] }
