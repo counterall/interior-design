@@ -18,8 +18,8 @@ export interface Snapshot extends Readonly<Omit<UiState, 'sel'>> { soft: boolean
 
 // meshes hidden in 2D because they hang above the plan cut (wall cabinets, ACs, chandelier, curtain rails …)
 const PLAN_HIDE_ABOVE = 1.4;
-// item ids that cannot be picked in the 2D plan (shell, rooms, fixed parts); phase 1b replaces this with `locked`
-export const PICK_SKIP = /^(floor-1f|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|recess$|nook-wall)/;
+/** can the item be clicked in the 2D plan? Items with `pick: false` (shell, rooms, fixed parts) cannot */
+export const pickable = (item: { pick?: boolean }) => item.pick !== false;
 
 export class Viewer {
   readonly layout: Layout;
@@ -59,7 +59,7 @@ export class Viewer {
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
     sun.shadow.bias = -0.0005;
     scene.add(sun, sun.target);
-    // ---------- scene from layout.json ----------
+    // ---------- scene from the composed project (src/project.ts) ----------
     this.built = buildLayout(layout, scene, { makeLabel, makePoster });
     const { G, colliders, heightAt, bounds: { W, D, D1 } } = this.built;
     this.world = { W, D, D1, colliders, heightAt };
@@ -276,7 +276,7 @@ export class Viewer {
     for (const h of this.ray.intersectObjects([this.lv2() === 2 ? G.f2 : G.f1], true)) {
       if (!h.object.visible) continue;
       let o: THREE.Object3D | null = h.object; while (o && !o.userData.item) o = o.parent;
-      if (o && !PICK_SKIP.test(o.userData.item.id)) return o;
+      if (o && pickable(o.userData.item)) return o;
     }
     return null;
   }

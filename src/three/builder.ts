@@ -1,4 +1,4 @@
-// Turns layout.json into a three.js scene (runs in the browser and in Node: check.ts, unit tests).
+// Turns the composed Layout (src/project.ts) into a three.js scene (runs in the browser and in Node: check.ts, unit tests).
 // Every item becomes a THREE.Group placed at (pos.x, level floor, pos.z) and rotated by rotY (degrees);
 // its parts are in the item's local coordinates (items without pos use absolute x/z).
 import * as THREE from 'three';

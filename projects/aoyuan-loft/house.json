@@ -1,0 +1,733 @@
+{
+  "$schema": "../../schema/house.schema.json",
+  "schemaVersion": 1,
+  "meta": {
+    "title": "Kan 的西安 Loft · 3D 方案 v21",
+    "units": "metres",
+    "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
+    "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
+  },
+  "dims": {"W": 3.4, "D": 11.07, "D1": 9.27, "F2": 2.8, "CEIL1": 2.65, "TOP": 5.05},
+  "floors": {
+    "2": {
+      "holes": [{"x": [1.5, 3.4], "z": [3.6, 7.1], "note": "stairwell void"}],
+      "raised": [
+        {
+          "x": [0, 3.4],
+          "z": [9.47, 11.07],
+          "h": 0.18,
+          "note": "recess step (v20: full width, storage floor at the same height)"
+        }
+      ]
+    }
+  },
+  "stairs": {
+    "id": "stairs",
+    "kind": "steps",
+    "note": "v11: block moved to z 5.5–7.1 to match the plan (stairs start at z 5.5 on both floors, 1600 deep); the 1F bathroom runs under the upper flight (open soffit). Read from site photos 3236771 (2026-12-10) + 3236720: U-stair whose flights run ACROSS the flat. Lower flight on the window side starts flush with the bathroom wall line (x 1.9) and rises toward the right wall; 3 straight steps, then 4 winders turn at the right wall; upper flight (5 steps) behind it (bathroom side) rises back toward the corridor and lands on the 2F corridor at x 1.5. 13 risers (~21.5 cm) estimated from the photo; real size/step count to be measured. Open soffit over the 1F corridor for x < 1.9. Treads white stone as in the photos.",
+    "risers": 13,
+    "materials": {"body": "white", "tread": "stone"},
+    "steps": [
+      {"poly": [[1.9, 5.5], [2.1167, 5.5], [2.1167, 6.3], [1.9, 6.3]], "riser": 1},
+      {"poly": [[2.1167, 5.5], [2.3333, 5.5], [2.3333, 6.3], [2.1167, 6.3]], "riser": 2},
+      {"poly": [[2.3333, 5.5], [2.55, 5.5], [2.55, 6.3], [2.3333, 6.3]], "riser": 3},
+      {"poly": [[2.55, 6.3], [2.55, 5.5], [3.4, 5.5]], "riser": 4},
+      {"poly": [[2.55, 6.3], [3.4, 5.5], [3.4, 6.3]], "riser": 5},
+      {"poly": [[2.55, 6.3], [3.4, 6.3], [3.4, 7.1]], "riser": 6, "under": 0.25},
+      {"poly": [[2.55, 6.3], [3.4, 7.1], [2.55, 7.1]], "riser": 7, "under": 0.25},
+      {"poly": [[2.34, 6.3], [2.55, 6.3], [2.55, 7.1], [2.34, 7.1]], "riser": 8, "under": 0.25},
+      {"poly": [[2.13, 6.3], [2.34, 6.3], [2.34, 7.1], [2.13, 7.1]], "riser": 9, "under": 0.25},
+      {"poly": [[1.92, 6.3], [2.13, 6.3], [2.13, 7.1], [1.92, 7.1]], "riser": 10, "under": 0.25},
+      {"poly": [[1.9, 6.3], [1.92, 6.3], [1.92, 7.1], [1.9, 7.1]], "riser": 11},
+      {"poly": [[1.71, 6.3], [1.9, 6.3], [1.9, 7.1], [1.71, 7.1]], "riser": 11, "under": 0.4},
+      {"poly": [[1.5, 6.3], [1.71, 6.3], [1.71, 7.1], [1.5, 7.1]], "riser": 12, "under": 0.4}
+    ]
+  },
+  "views": {
+    "all": {"p": [9.5, 10.5, 14.5], "t": [1.7, 1.6, 5.5]},
+    "f1": {"p": [8.5, 9, 11.5], "t": [1.7, 0.4, 4.7]},
+    "f2": {"p": [8.5, 11.5, 12.5], "t": [1.7, 3.2, 5.5]}
+  },
+  "plan2d": {
+    "1": {
+      "chains": [
+        {"axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1, 5.5, 6.42, 8.57, 9.27]},
+        {"axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.5, 0.8, 4.5, 5.15, 5.8, 8.39, 9.27]},
+        {"axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4]},
+        {"axis": "x", "at": 9.72, "side": 1, "ticks": [0, 0.81, 1.8, 3.4]},
+        {"axis": "x", "at": 7.55, "side": -1, "ticks": [0.6, 1.9], "color": "#7a4fb3"},
+        {"axis": "x", "at": 4.9, "side": -1, "ticks": [0.68, 1.93], "color": "#7a4fb3"},
+        {"axis": "z", "at": 2.7, "side": 1, "ticks": [3.38, 4.67], "color": "#7a4fb3"}
+      ],
+      "doors": [
+        {"hinge": [1.8, 9.27], "closed": [0.83, 9.27], "open": [1.8, 8.3]},
+        {"hinge": [1.9, 7.9], "closed": [1.9, 7.2], "open": [2.6, 7.9]}
+      ]
+    },
+    "2": {
+      "chains": [
+        {"axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1, 3.55, 7.1, 8.57, 9.47, 9.73, 11.07]},
+        {"axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.4, 0.5, 0.8, 3.55, 5.15, 5.6, 9.47, 11.07]},
+        {"axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4]},
+        {"axis": "x", "at": 5, "side": -1, "ticks": [0, 1.5], "color": "#7a4fb3"},
+        {"axis": "x", "at": 8.4, "side": -1, "ticks": [0, 1.9, 3.4], "color": "#7a4fb3"},
+        {"axis": "z", "at": 2, "side": 1, "ticks": [7.1, 7.625, 7.78, 8.46, 8.57], "color": "#7a4fb3"},
+        {"axis": "z", "at": 0.45, "side": 1, "ticks": [8.07, 9.07, 9.47], "color": "#7a4fb3"},
+        {"axis": "x", "at": 10.8, "side": 1, "ticks": [0, 0.02, 2.02, 2.05, 2.25, 2.9, 3.4], "color": "#7a4fb3"}
+      ],
+      "doors": [{"hinge": [0.4, 3.55], "closed": [1.2, 3.55], "open": [0.4, 2.75]}]
+    },
+    "note": "2D plan mode: dimension chains (axis = direction of the chain, at = its offset line, ticks in metres), door swings and notes per floor; numbers are drawn in mm"
+  },
+  "walkSpots": {
+    "entry": {"x": 1.3, "z": 8.8, "level": 1, "yaw": 0, "pitch": -0.05},
+    "living": {"x": 1.2, "z": 6, "level": 1, "yaw": 0.12, "pitch": -0.1},
+    "nook": {"x": 0.6, "z": 7.2, "level": 2, "yaw": -1.95, "pitch": -0.2},
+    "seat": {"x": 3, "z": 8.12, "level": 2, "yaw": 1.5708, "pitch": -0.05, "eye": 1.1},
+    "bedroom": {"x": 0.8, "z": 3.2, "level": 2, "yaw": -0.45, "pitch": -0.15},
+    "corridor": {"x": 0.8, "z": 9.2, "level": 2, "yaw": 0.05, "pitch": -0.08},
+    "radview": {"x": 1.5, "z": 6.6, "level": 2, "yaw": 2.95, "pitch": -0.12},
+    "stairfoot": {"x": 0.9, "z": 4.6, "level": 1, "yaw": -2.3, "pitch": 0.12},
+    "sofawall": {"x": 0.6, "z": 2.6, "level": 1, "yaw": -1.45, "pitch": 0.02},
+    "bedview": {"x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1},
+    "dining": {"x": 1.15, "z": 3.4, "level": 1, "yaw": -2.45, "pitch": -0.28},
+    "mirror": {"x": 0.85, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12},
+    "bedwindow": {"x": 1.1, "z": 3.3, "level": 2, "yaw": 0.33, "pitch": 0},
+    "pillar": {"x": 1.25, "z": 6.95, "level": 2, "yaw": 0.62, "pitch": 0.12},
+    "shoes": {"x": 1.55, "z": 6.6, "level": 1, "yaw": 2.78, "pitch": -0.3},
+    "wardrobe": {"x": 0.6, "z": 8.9, "level": 2, "yaw": -2.7, "pitch": -0.12}
+  },
+  "items": [
+    {
+      "id": "floor-1f",
+      "name": "1F 地面（大块瓷砖 800×800）",
+      "level": 1,
+      "pick": false,
+      "note": "glossy light grey porcelain tiles as in the site photos; 800×800 confirmed by Kan 2026-12-11",
+      "parts": [
+        {"t": "box", "x": [0, 3.4], "y": [-0.1, 0], "z": [0, 9.27], "mat": "tile", "cast": false},
+        {"t": "seams", "x": [0, 3.4], "z": [0, 9.27], "grid": [0.8, 0.8], "origin": [0.1, 0], "w": 0.003, "mat": "grout"}
+      ]
+    },
+    {
+      "id": "slab-2f",
+      "name": "2F 楼板 + 实木地板（留出楼梯井）",
+      "level": 2,
+      "pick": false,
+      "note": "2F runs 1.8 m further than 1F (z 9.27–11.07 sits over the outside); medium warm oak planks running along the corridor (z), as in photo 3236718",
+      "parts": [
+        {"t": "box", "x": [0, 3.4], "y": [-0.15, -0.012], "z": [0, 3.6], "mat": "white"},
+        {"t": "box", "x": [0, 3.4], "y": [-0.012, 0], "z": [0, 3.6], "mat": "woodFloor", "cast": false},
+        {"t": "seams", "x": [0, 3.4], "z": [0, 3.6], "planks": {"w": 0.19, "len": 1.21}, "mat": "plankSeam"},
+        {"t": "box", "x": [0, 1.5], "y": [-0.15, -0.012], "z": [3.6, 7.1], "mat": "white"},
+        {"t": "box", "x": [0, 1.5], "y": [-0.012, 0], "z": [3.6, 7.1], "mat": "woodFloor", "cast": false},
+        {"t": "seams", "x": [0, 1.5], "z": [3.6, 7.1], "planks": {"w": 0.19, "len": 1.21}, "mat": "plankSeam"},
+        {"t": "box", "x": [0, 3.4], "y": [-0.15, -0.012], "z": [7.1, 11.07], "mat": "white"},
+        {"t": "box", "x": [0, 3.4], "y": [-0.012, 0], "z": [7.1, 11.07], "mat": "woodFloor", "cast": false},
+        {"t": "seams", "x": [0, 3.4], "z": [7.1, 9.47], "planks": {"w": 0.19, "len": 1.21}, "mat": "plankSeam"}
+      ]
+    },
+    {
+      "id": "roof",
+      "name": "屋顶（只在漫游时显示）",
+      "level": 1,
+      "group": "roof",
+      "pick": false,
+      "parts": [{"t": "box", "x": [0, 3.4], "y": [5.05, 5.15], "z": [0, 11.07], "mat": "white", "cast": false}]
+    },
+    {
+      "id": "shell-1f",
+      "name": "1F 外墙 + 大窗 + 入户门",
+      "level": 1,
+      "pick": false,
+      "note": "v19: the entry door leaf is not modelled (the opening x 0.81–1.8 stays) so the entry hall can be seen into; the 2D plan swing (plan2d.1.doors[0]) still marks the real door",
+      "parts": [
+        {"t": "wall", "x": [-0.12, 0], "y": [0, 2.8], "z": [0, 9.27], "n": [-1, 0, 0]},
+        {"t": "wall", "x": [3.4, 3.52], "y": [0, 2.8], "z": [0, 9.27], "n": [1, 0, 0]},
+        {"t": "wall", "x": [2.4, 3.4], "y": [0, 2.8], "z": [-0.12, 0], "n": [0, 0, -1]},
+        {"t": "wall", "x": [0, 2.4], "y": [0, 0.08], "z": [-0.12, 0], "n": [0, 0, -1]},
+        {"t": "wall", "x": [0, 2.4], "y": [2.55, 2.8], "z": [-0.12, 0], "n": [0, 0, -1]},
+        {"t": "box", "x": [0, 2.4], "y": [0.08, 2.55], "z": [-0.06, -0.04], "mat": "window", "cast": false},
+        {"t": "box", "x": [0, 0.06], "y": [0.08, 2.55], "z": [-0.08, -0.02], "mat": "dark"},
+        {"t": "box", "x": [1.17, 1.23], "y": [0.08, 2.55], "z": [-0.08, -0.02], "mat": "dark"},
+        {"t": "box", "x": [2.34, 2.4], "y": [0.08, 2.55], "z": [-0.08, -0.02], "mat": "dark"},
+        {"t": "wall", "x": [0, 0.81], "y": [0, 2.8], "z": [9.27, 9.39], "n": [0, 0, 1]},
+        {"t": "wall", "x": [1.8, 3.4], "y": [0, 2.8], "z": [9.27, 9.39], "n": [0, 0, 1]},
+        {"t": "wall", "x": [0.81, 1.8], "y": [2.1, 2.8], "z": [9.27, 9.39], "n": [0, 0, 1]}
+      ]
+    },
+    {
+      "id": "shell-2f",
+      "name": "2F 外墙 + 卧室大窗",
+      "level": 2,
+      "pick": false,
+      "parts": [
+        {"t": "wall", "x": [-0.12, 0], "y": [0, 2.25], "z": [0, 11.07], "n": [-1, 0, 0]},
+        {"t": "wall", "x": [3.4, 3.52], "y": [0, 2.25], "z": [0, 11.07], "n": [1, 0, 0]},
+        {"t": "wall", "x": [2.4, 3.4], "y": [0, 2.25], "z": [-0.12, 0], "n": [0, 0, -1]},
+        {
+          "t": "wall",
+          "x": [0, 0.15],
+          "y": [0, 2.25],
+          "z": [-0.12, 0],
+          "n": [0, 0, -1],
+          "note": "v16: outer wall behind the window-corner pier"
+        },
+        {"t": "wall", "x": [0.15, 2.4], "y": [0, 0.08], "z": [-0.12, 0], "n": [0, 0, -1]},
+        {"t": "wall", "x": [0.15, 2.4], "y": [2, 2.25], "z": [-0.12, 0], "n": [0, 0, -1]},
+        {"t": "box", "x": [0.15, 2.4], "y": [0.08, 2], "z": [-0.06, -0.04], "mat": "window", "cast": false},
+        {"t": "box", "x": [0.15, 0.21], "y": [0.08, 2], "z": [-0.08, -0.02], "mat": "dark"},
+        {"t": "box", "x": [1.17, 1.23], "y": [0.08, 2], "z": [-0.08, -0.02], "mat": "dark"},
+        {"t": "box", "x": [2.34, 2.4], "y": [0.08, 2], "z": [-0.08, -0.02], "mat": "dark"},
+        {"t": "wall", "x": [0, 3.4], "y": [0, 2.25], "z": [11.07, 11.19], "n": [0, 0, 1]}
+      ]
+    },
+    {
+      "id": "ac-room-1f",
+      "name": "空调机房",
+      "level": 1,
+      "pick": false,
+      "label": {"text": "空调机房", "at": [2.9, 2.2, 0.5], "always": true},
+      "parts": [
+        {"t": "box", "x": [2.4, 2.5], "y": [0, 2.65], "z": [0, 1], "mat": "wallIn", "collide": true},
+        {"t": "box", "x": [2.4, 3.4], "y": [0, 2.65], "z": [0.9, 1], "mat": "wallIn", "collide": true}
+      ]
+    },
+    {
+      "id": "ac-room-2f",
+      "name": "空调机房（2F）",
+      "level": 2,
+      "pick": false,
+      "parts": [
+        {"t": "box", "x": [2.4, 2.5], "y": [0, 2.25], "z": [0, 1], "mat": "wallIn", "collide": true},
+        {"t": "box", "x": [2.4, 3.4], "y": [0, 2.25], "z": [0.9, 1], "mat": "wallIn", "collide": true}
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "一字型厨房",
+      "level": 1,
+      "note": "positions from the plan's left-wall chain (fridge to z 5.15, 650 pipe chase, base/wall cabinet run with hob/sink/washer to z 8.39, shoe cabinet to the entry wall). v19: Kan 2026-12-12 (site photos of the shoe cabinet and the kitchen run): there is no 600 tall unit; base cabinets, worktop and wall cabinets (now up to the ceiling) run to the shoe cabinet; shoe cabinet modelled from the photos (sizes estimated): floats 10 cm with a warm LED strip under it, 2 doors, 2 drawers, a warm-lit open niche with a switch plate, 2 upper doors",
+      "label": {"text": "一字型厨房", "sub": "冰箱 · 灶台 · 水槽 · 洗衣机 · 鞋柜", "at": [0.8, 2.55, 7]},
+      "parts": [
+        {"t": "box", "x": [0, 0.68], "y": [0, 1.85], "z": [4.5, 5.13], "mat": "steel", "collide": true, "note": "fridge"},
+        {
+          "t": "box",
+          "x": [0, 0.6],
+          "y": [0, 2.65],
+          "z": [5.15, 5.8],
+          "mat": "wallIn",
+          "collide": true,
+          "plan": "wall",
+          "note": "pipe chase (red in the plan); v21: Kan 2026-12-12: 60 cm deep like the shoe cabinet (was 35), front 8 cm behind the fridge front"
+        },
+        {
+          "t": "box",
+          "x": [0, 0.6],
+          "y": [0.1, 0.86],
+          "z": [5.8, 8.39],
+          "mat": "greige",
+          "collide": true,
+          "note": "base cabinets"
+        },
+        {"t": "box", "x": [0, 0.62], "y": [0.86, 0.9], "z": [5.8, 8.39], "mat": "white", "note": "worktop"},
+        {"t": "box", "x": [0.05, 0.55], "y": [0.9, 0.91], "z": [5.95, 6.55], "mat": "black", "note": "hob"},
+        {"t": "box", "x": [0.08, 0.5], "y": [0.86, 0.905], "z": [6.8, 7.25], "mat": "steel", "note": "sink"},
+        {"t": "cyl", "at": [0.12, 7.02], "y": [0.9, 1.2], "r": 0.012, "mat": "black", "note": "tap"},
+        {
+          "t": "cyl",
+          "at": [0.6, 7.48],
+          "y": [0.3, 0.7],
+          "r": 0.17,
+          "seg": 24,
+          "mat": "steel",
+          "cast": false,
+          "note": "washing machine door (front)"
+        },
+        {
+          "t": "box",
+          "x": [0, 0.35],
+          "y": [1.5, 2.64],
+          "z": [5.8, 8.39],
+          "mat": "greige",
+          "note": "wall cabinets (to the ceiling; 2.64 avoids z-fighting with CEIL1 2.65)"
+        },
+        {"t": "collider", "x": [0, 0.6], "z": [8.39, 9.27], "note": "shoe cabinet (one collider for all its boxes)"},
+        {
+          "t": "box",
+          "x": [0, 0.52],
+          "y": [0, 0.09],
+          "z": [8.41, 9.25],
+          "mat": "dark",
+          "note": "shoe cabinet: recessed toe-kick"
+        },
+        {
+          "t": "box",
+          "x": [0.55, 0.6],
+          "y": [0.09, 0.1],
+          "z": [8.42, 9.24],
+          "mat": "bulb",
+          "cast": false,
+          "note": "shoe cabinet: warm LED strip under the cabinet, front flush with the doors so it shows (not on the floor: z-fighting with the tiles)"
+        },
+        {
+          "t": "box",
+          "x": [0, 0.6],
+          "y": [0.1, 1.2],
+          "z": [8.39, 9.27],
+          "mat": "greige",
+          "note": "shoe cabinet: lower body (doors to 0.95, drawers to 1.2)"
+        },
+        {
+          "t": "box",
+          "x": [0, 0.3],
+          "y": [1.2, 1.85],
+          "z": [8.39, 9.27],
+          "mat": "greige",
+          "note": "shoe cabinet: back block behind the niche"
+        },
+        {
+          "t": "box",
+          "x": [0.3, 0.6],
+          "y": [1.2, 1.85],
+          "z": [8.39, 8.41],
+          "mat": "greige",
+          "note": "shoe cabinet: niche cheek (window side)"
+        },
+        {
+          "t": "box",
+          "x": [0.3, 0.6],
+          "y": [1.2, 1.85],
+          "z": [9.25, 9.27],
+          "mat": "greige",
+          "note": "shoe cabinet: niche cheek (entry side)"
+        },
+        {
+          "t": "box",
+          "x": [0.3, 0.31],
+          "y": [1.2, 1.85],
+          "z": [8.41, 9.25],
+          "mat": "nicheGlow",
+          "cast": false,
+          "note": "shoe cabinet: warm-lit niche back panel"
+        },
+        {
+          "t": "box",
+          "x": [0.31, 0.32],
+          "y": [1.45, 1.53],
+          "z": [9.06, 9.14],
+          "mat": "white",
+          "note": "shoe cabinet: switch plate on the niche back"
+        },
+        {
+          "t": "box",
+          "x": [0, 0.6],
+          "y": [1.85, 2.64],
+          "z": [8.39, 9.27],
+          "mat": "greige",
+          "note": "shoe cabinet: upper body (2 doors)"
+        },
+        {
+          "t": "box",
+          "x": [0.6, 0.61],
+          "y": [0.1, 0.95],
+          "z": [8.826, 8.834],
+          "mat": "dark",
+          "note": "shoe cabinet: gap between the 2 lower doors (proud of the face for the far cameras)"
+        },
+        {
+          "t": "box",
+          "x": [0.6, 0.61],
+          "y": [0.946, 0.954],
+          "z": [8.39, 9.27],
+          "mat": "dark",
+          "note": "shoe cabinet: gap doors / drawers"
+        },
+        {
+          "t": "box",
+          "x": [0.6, 0.61],
+          "y": [0.95, 1.2],
+          "z": [8.826, 8.834],
+          "mat": "dark",
+          "note": "shoe cabinet: gap between the 2 drawers"
+        },
+        {
+          "t": "box",
+          "x": [0.6, 0.61],
+          "y": [1.85, 2.64],
+          "z": [8.826, 8.834],
+          "mat": "dark",
+          "note": "shoe cabinet: gap between the 2 upper doors"
+        }
+      ]
+    },
+    {
+      "id": "bathroom",
+      "name": "卫生间",
+      "level": 1,
+      "pick": false,
+      "note": "from the plan: vanity basin at the window end under the upper flight (low soffit; only the basin is under it, you stand at z > 6.96), door on the corridor wall z 7.2–7.9 hinged at the entry side, toilet on the right wall (centre z 7.61), shower in the corner by the shaft wall",
+      "label": {"text": "卫生间", "sub": "磨砂玻璃门", "at": [2.7, 2, 7.6], "always": true},
+      "parts": [
+        {
+          "t": "panelXY",
+          "poly": [
+            [1.9, 0],
+            [3.4, 0],
+            [3.4, 0.99],
+            [2.55, 0.99],
+            [2.55, 1.42],
+            [2.34, 1.42],
+            [2.34, 1.64],
+            [2.13, 1.64],
+            [2.13, 1.85],
+            [1.9, 1.85]
+          ],
+          "z": [6.3, 6.42],
+          "mat": "wallIn",
+          "note": "wall under the stair between the cupboard and the bathroom"
+        },
+        {
+          "t": "box",
+          "x": [1.9, 3.4],
+          "y": [0, 0.01],
+          "z": [6.3, 6.42],
+          "mat": "wallIn",
+          "plan": "wall",
+          "note": "plan footprint of the wall above"
+        },
+        {"t": "box", "x": [1.9, 2], "y": [0, 2.65], "z": [7.1, 7.2], "mat": "wallIn", "collide": true},
+        {"t": "box", "x": [1.9, 2], "y": [0, 2.65], "z": [7.9, 8.57], "mat": "wallIn", "collide": true},
+        {"t": "box", "x": [1.9, 2], "y": [2.1, 2.65], "z": [7.2, 7.9], "mat": "wallIn"},
+        {
+          "t": "box",
+          "x": [1.92, 1.98],
+          "y": [0, 2.1],
+          "z": [7.2, 7.9],
+          "mat": "frosted",
+          "plan": "door",
+          "note": "frosted glass door (closed)"
+        },
+        {"t": "box", "x": [1.91, 1.99], "y": [0, 2.1], "z": [7.2, 7.23], "mat": "steel", "note": "door frame"},
+        {"t": "box", "x": [1.91, 1.99], "y": [0, 2.1], "z": [7.87, 7.9], "mat": "steel"},
+        {"t": "box", "x": [1.91, 1.99], "y": [2.07, 2.1], "z": [7.2, 7.9], "mat": "steel"},
+        {"t": "box", "x": [1.9, 1.92], "y": [0.98, 1], "z": [7.3, 7.42], "mat": "black", "note": "handle"},
+        {
+          "t": "collider",
+          "x": [2, 3.4],
+          "z": [6.42, 6.95],
+          "maxH": 0.5,
+          "note": "vanity + low soffit under the stair (stair walkers above pass)"
+        },
+        {"t": "collider", "x": [2.62, 3.4], "z": [6.42, 7.1], "maxH": 0.5, "note": "under the winders, ~1 m headroom"},
+        {"t": "collider", "x": [2.73, 3.4], "z": [7.41, 7.82], "note": "toilet"},
+        {"t": "collider", "x": [2, 2.66], "z": [7.93, 7.97], "note": "shower screen"},
+        {"t": "box", "x": [2, 2.62], "y": [0.12, 0.82], "z": [6.42, 6.9], "mat": "white", "note": "vanity cabinet"},
+        {"t": "box", "x": [2, 2.62], "y": [0.82, 0.86], "z": [6.42, 6.92], "mat": "porcelain", "note": "basin top"},
+        {"t": "box", "x": [2.1, 2.52], "y": [0.86, 0.87], "z": [6.52, 6.84], "mat": "steel", "note": "basin bowl"},
+        {"t": "cyl", "at": [2.31, 6.48], "y": [0.86, 1.08], "r": 0.012, "mat": "black", "note": "tap"},
+        {
+          "t": "box",
+          "x": [2.08, 2.54],
+          "y": [0.98, 1.36],
+          "z": [6.42, 6.43],
+          "mat": "mirror",
+          "note": "mirror (low soffit above)"
+        },
+        {"t": "box", "x": [3.22, 3.4], "y": [0.38, 0.8], "z": [7.41, 7.81], "mat": "porcelain", "note": "toilet tank"},
+        {"t": "box", "x": [2.73, 3.22], "y": [0, 0.42], "z": [7.43, 7.79], "mat": "porcelain", "note": "toilet bowl"},
+        {"t": "box", "x": [2, 2.66], "y": [0, 0.03], "z": [7.95, 8.57], "mat": "greige", "note": "shower floor"},
+        {"t": "box", "x": [2, 2.66], "y": [0, 1.95], "z": [7.94, 7.955], "mat": "glass", "note": "shower glass screen"},
+        {"t": "cyl", "at": [2.33, 8.5], "y": [1, 2], "r": 0.012, "mat": "black", "note": "shower riser"},
+        {"t": "cyl", "at": [2.33, 8.42], "y": [1.98, 2], "r": 0.1, "seg": 20, "mat": "black", "note": "shower head"},
+        {
+          "t": "box",
+          "x": [2.9, 3.25],
+          "y": [0.2, 0.75],
+          "z": [6.62, 6.66],
+          "mat": "white",
+          "note": "towel radiator (green bar in the plan)"
+        }
+      ]
+    },
+    {
+      "id": "shaft-1f",
+      "name": "水井",
+      "level": 1,
+      "pick": false,
+      "label": {"text": "水井", "at": [2.65, 2.4, 8.92], "always": true},
+      "parts": [{"t": "box", "x": [1.9, 3.4], "y": [0, 2.65], "z": [8.57, 9.27], "mat": "wallIn", "collide": true}]
+    },
+    {
+      "id": "shaft-2f",
+      "name": "水井（2F）· 读书角后面的白墙",
+      "level": 2,
+      "pick": false,
+      "note": "2F shaft x 1.9–3.4, z 8.57–9.47 (plan 900); its front face is the ~1.5 m white wall behind the reading chair",
+      "parts": [{"t": "box", "x": [1.9, 3.4], "y": [0, 2.25], "z": [8.57, 9.47], "mat": "wallIn", "collide": true}]
+    },
+    {
+      "id": "ac-1f",
+      "name": "客厅空调（挂机）",
+      "level": 1,
+      "pos": [3.4, 1.5],
+      "elev": 2.2,
+      "prefab": "ac-split",
+      "note": "on the wall behind the sofa at its window end (short pipe into the AC room), 15 cm under the 2.65 m ceiling for air intake",
+      "label": {"text": "空调挂机", "sub": "沙发后墙上方", "at": [-0.3, 0.55, 0]},
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.04, 0],
+          "y": [0.1, 0.14],
+          "z": [-0.5, -0.43],
+          "mat": "acUnit",
+          "note": "pipe into the AC-room wall"
+        }
+      ]
+    },
+    {
+      "id": "stair-extras",
+      "name": "楼梯栏杆 + 梯下柜门",
+      "level": 1,
+      "group": "stair",
+      "pick": false,
+      "note": "rail heights follow the stairs block (13 risers, R = 2.8/13); update them if the stairs change",
+      "label": {"text": "U 形楼梯（横跨）", "sub": "z 5.5–7.1 按平面图；下跑朝右墙上，转角踏步，上跑回到 2F 走廊；步数待实测", "at": [2.5, 2.2, 6.3]},
+      "parts": [
+        {
+          "t": "panelXY",
+          "poly": [[1.9, 0], [3.4, 0], [3.4, 0.9215], [2.55, 0.9215], [1.9, 0.2754]],
+          "z": [5.47, 5.5],
+          "mat": "white",
+          "note": "smooth white side face of the lower flight (window side)"
+        },
+        {
+          "t": "box",
+          "x": [2.65, 3.25],
+          "y": [0.08, 0.78],
+          "z": [5.465, 5.472],
+          "mat": "greige",
+          "note": "under-stair cupboard door (faces the window)"
+        },
+        {"t": "rail", "from": [1.9, 0.2454, 5.5], "to": [2.55, 0.8615, 5.5], "note": "lower flight, window side"},
+        {"t": "rail", "from": [2.55, 0.8615, 5.5], "to": [3.4, 0.9615, 5.5], "note": "winder, window side"},
+        {
+          "t": "rail",
+          "from": [2.55, 1.7531, 6.3],
+          "to": [1.56, 2.77, 6.3],
+          "note": "upper flight, open side above the lower flight"
+        },
+        {
+          "t": "panelXY",
+          "poly": [[1.9, 0], [2.55, 0], [2.55, 1.7831], [1.5, 2.86], [1.5, 2.1846], [1.9, 1.9692]],
+          "z": [6.28, 6.32],
+          "mat": "white",
+          "note": "smooth white side face of the upper flight (photo 3236771), soffit over the corridor for x < 1.9"
+        }
+      ]
+    },
+    {
+      "id": "void-railing-2f",
+      "name": "2F 楼梯井玻璃栏杆",
+      "level": 2,
+      "pick": false,
+      "parts": [
+        {"t": "glassPanel", "x": [1.5, 1.5], "z": [3.62, 6.3], "y": 0},
+        {"t": "glassPanel", "x": [1.5, 3.4], "z": [7.1, 7.1], "y": 0, "note": "nook edge"}
+      ]
+    },
+    {
+      "id": "chandelier",
+      "name": "原有黄铜吊灯",
+      "level": 1,
+      "group": "stair",
+      "pick": false,
+      "label": {"text": "原有黄铜吊灯", "level": 2, "at": [1.95, 3.6, 4.5]},
+      "parts": [
+        {
+          "t": "spiralChandelier",
+          "at": [2.45, 4.5],
+          "top": 5.05,
+          "plateR": 0.32,
+          "count": 25,
+          "angleStep": 0.78,
+          "radius": 0.24,
+          "yStart": 4.75,
+          "yStep": 0.092
+        },
+        {"t": "light", "at": [2.45, 3.2, 4.5], "color": "#ffd9a0", "intensity": 6, "distance": 7, "decay": 1.6}
+      ]
+    },
+    {
+      "id": "bedroom-wall",
+      "name": "卧室隔墙（门 + 拱形玻璃窗）",
+      "level": 2,
+      "pick": false,
+      "label": {"text": "拱形玻璃窗", "sub": "朝楼梯井，内侧加遮光帘", "at": [2.35, 2.15, 3.75]},
+      "parts": [
+        {
+          "t": "shapeWall",
+          "x": [0, 3.4],
+          "h": 2.25,
+          "z": 3.55,
+          "depth": 0.1,
+          "n": [0, 0, -1],
+          "fadeCenter": [1.7, 1.1, 3.6],
+          "holes": [{"rect": {"x": [0.4, 1.2], "y": [0, 2.05]}}, {"arch": {"x": [1.65, 3.05], "y": [0.55, 1.5]}}]
+        },
+        {"t": "archWindow", "x": [1.65, 3.05], "y": [0.55, 1.5], "z": 3.6, "bars": 3, "rails": [0.9, 1.25]},
+        {"t": "collider", "x": [0, 0.4], "z": [3.53, 3.67]},
+        {"t": "collider", "x": [1.2, 3.4], "z": [3.53, 3.67]},
+        {
+          "t": "box",
+          "x": [0.4, 0.44],
+          "y": [0, 2.03],
+          "z": [2.75, 3.53],
+          "mat": "doorWhite",
+          "note": "white door leaf (open into the bedroom)"
+        },
+        {"t": "box", "x": [0.36, 0.4], "y": [0, 2.09], "z": [3.53, 3.67], "mat": "doorWhite", "note": "frame"},
+        {"t": "box", "x": [1.2, 1.24], "y": [0, 2.09], "z": [3.53, 3.67], "mat": "doorWhite", "note": "frame"},
+        {"t": "box", "x": [0.36, 1.24], "y": [2.05, 2.09], "z": [3.53, 3.67], "mat": "doorWhite", "note": "frame"},
+        {"t": "cyl", "at": [0.47, 2.85], "y": [0.98, 1], "r": 0.012, "mat": "black", "note": "handle"}
+      ]
+    },
+    {
+      "id": "ac-2f",
+      "name": "卧室空调（挂机）",
+      "level": 2,
+      "pos": [3.4, 1.5],
+      "elev": 1.81,
+      "prefab": "ac-split",
+      "note": "on the headboard wall at the window end (short pipe into the AC room), 15 cm under the 2.25 m ceiling for air intake; pick a model with an anti-direct-airflow mode",
+      "label": {"text": "空调挂机", "sub": "床头墙上方", "at": [-0.3, 0.4, 0]},
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.04, 0],
+          "y": [0.1, 0.14],
+          "z": [-0.5, -0.43],
+          "mat": "acUnit",
+          "note": "pipe into the AC-room wall"
+        }
+      ]
+    },
+    {
+      "id": "bedroom-pier",
+      "name": "卧室窗角墙垛",
+      "level": 2,
+      "note": "v16: Kan measured 2026-12-12: wall pier in the window corner on the left wall, 15 cm wide (x), 40 cm deep (z); the 2F window opening starts at x 0.15",
+      "parts": [{"t": "box", "x": [0, 0.15], "y": [0, 2.25], "z": [0, 0.4], "mat": "wallIn", "collide": true, "plan": "wall"}]
+    },
+    {
+      "id": "radiator-1f",
+      "name": "客厅暖气片（左墙，窗边）",
+      "level": 1,
+      "note": "v21: Kan 2026-12-12 (site check): the living room has the same radiator as the bedroom at the same position: vertical white column radiator 30 W × 130 H on the left wall, 50 cm from the window wall; feed pipe + valve at both bottom ends. The big plant moved to the right window corner",
+      "label": {"text": "客厅暖气片", "sub": "30×130 · 离窗 50 cm", "at": [0.3, 1.85, 0.65]},
+      "parts": [
+        {"t": "box", "x": [0, 0.1], "y": [0.2, 1.5], "z": [0.5, 0.8], "mat": "white", "collide": true},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.545, 0.555], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.595, 0.605], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.645, 0.655], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.695, 0.705], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.745, 0.755], "mat": "wallIn", "plan": "none"},
+        {"t": "cyl", "at": [0.06, 0.53], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (window end)"},
+        {"t": "cyl", "at": [0.06, 0.53], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve"},
+        {"t": "cyl", "at": [0.06, 0.77], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (door end)"},
+        {"t": "cyl", "at": [0.06, 0.77], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve"}
+      ]
+    },
+    {
+      "id": "radiator-bedroom",
+      "name": "卧室暖气片（左墙，床对面）",
+      "level": 2,
+      "note": "v16: Kan 2026-12-12 (photo 3236836): vertical white column radiator 30 W × 130 H on the left wall opposite the bed, 50 cm from the window wall (10 cm past the pier); feed pipe + valve at both bottom ends",
+      "label": {"text": "卧室暖气片", "sub": "30×130 · 离窗 50 cm", "at": [0.3, 1.85, 0.65]},
+      "parts": [
+        {"t": "box", "x": [0, 0.1], "y": [0.2, 1.5], "z": [0.5, 0.8], "mat": "white", "collide": true},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.545, 0.555], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.595, 0.605], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.645, 0.655], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.695, 0.705], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.1, 0.105], "y": [0.24, 1.46], "z": [0.745, 0.755], "mat": "wallIn", "plan": "none"},
+        {"t": "cyl", "at": [0.06, 0.53], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (window end)"},
+        {"t": "cyl", "at": [0.06, 0.53], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve"},
+        {"t": "cyl", "at": [0.06, 0.77], "y": [0, 0.24], "r": 0.012, "mat": "white", "note": "pipe (door end)"},
+        {"t": "cyl", "at": [0.06, 0.77], "y": [0.13, 0.18], "r": 0.022, "mat": "white", "note": "valve"}
+      ]
+    },
+    {
+      "id": "bedroom-beam",
+      "name": "卧室左墙梁",
+      "level": 2,
+      "note": "v16: Kan 2026-12-12: shallow beam along the left wall from the pier to the bedroom wall, 5 cm proud, 30 cm deep (y 1.95–2.25); no collider (above head height)",
+      "parts": [{"t": "box", "x": [0, 0.05], "y": [1.95, 2.25], "z": [0.4, 3.55], "mat": "wallIn", "plan": "none"}]
+    },
+    {
+      "id": "corridor-pillar",
+      "name": "2F 走廊柱",
+      "level": 2,
+      "note": "v16: Kan 2026-12-12 (photo 3236838): pillar on the left corridor wall, ~1.5 m past the bedroom door frame (z 3.67), right above the 1F kitchen pipe chase (z 5.15–5.8; probably the same riser; v21: the 1F chase is 60 cm deep, x 0–0.6, the pillar stays 20 cm). v17: Kan 2026-12-12 (photo 3236843): no cross-beam over the corridor/stairwell (removed); pillar 20 × 45 cm (was 30), grows toward the reading nook, z 5.15–5.6",
+      "label": {"text": "走廊柱", "sub": "柱 20×45", "at": [0.55, 1.6, 5.375]},
+      "parts": [{"t": "box", "x": [0, 0.2], "y": [0, 2.25], "z": [5.15, 5.6], "mat": "wallIn", "collide": true, "plan": "wall"}]
+    },
+    {
+      "id": "radiator-2f",
+      "name": "暖气片（走廊墙，读书椅对面）",
+      "level": 2,
+      "note": "v15: Kan 2026-12-12 (photo 3236828): vertical column radiator ~1.0 W × 1.2 H (Kan corrected from 1.5) on the corridor wall (x 0) opposite the reading chair, 40 cm before the recess step (z 9.47), bottom 15–20 cm off the floor; pipes + valve at the window-side end. ~2.4 m from the chair front. Keep the wall section bare (no cover, no frames: bulkhead above)",
+      "label": {"text": "暖气片", "sub": "约 100×120 · 离台阶 40 cm · 墙面留空", "at": [0.3, 1.6, 8.57]},
+      "parts": [
+        {"t": "box", "x": [0, 0.12], "y": [0.18, 1.38], "z": [8.07, 9.07], "mat": "white", "collide": true},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.115, 8.125], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.215, 8.225], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.315, 8.325], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.415, 8.425], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.515, 8.525], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.615, 8.625], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.715, 8.725], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.815, 8.825], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [8.915, 8.925], "mat": "wallIn", "plan": "none"},
+        {"t": "box", "x": [0.12, 0.125], "y": [0.22, 1.34], "z": [9.015, 9.025], "mat": "wallIn", "plan": "none"},
+        {"t": "cyl", "at": [0.07, 8.11], "y": [0, 0.22], "r": 0.012, "mat": "white", "note": "supply pipe"},
+        {"t": "cyl", "at": [0.07, 8.17], "y": [0, 0.22], "r": 0.012, "mat": "white", "note": "return pipe"},
+        {"t": "cyl", "at": [0.07, 8.11], "y": [0.12, 0.17], "r": 0.022, "mat": "white", "note": "valve"}
+      ]
+    },
+    {
+      "id": "corridor-beam-2f",
+      "name": "2F 走廊梁（台阶口）",
+      "level": 2,
+      "note": "v18: Kan 2026-12-12 (photo 3236847): beam across the corridor from the left wall to the shaft (x 1.9), 30 cm thick, 40 cm drop (y 1.85–2.25), recess-side face flush with the step riser (z 9.47), above radiator-2f; no collider (above head height)",
+      "parts": [{"t": "box", "x": [0, 1.9], "y": [1.85, 2.25], "z": [9.17, 9.47], "mat": "wallIn", "plan": "none"}]
+    },
+    {
+      "id": "storage-beam-2f",
+      "name": "2F 储藏室梁",
+      "level": 2,
+      "note": "v18: Kan 2026-12-12 (photo 3236847): beam from the shaft back (z 9.47) to the outer wall (z 11.07), 20 cm thick, left face 15 cm right of the shaft left edge (x 1.9), 40 cm drop (y 1.85–2.25); replaces the v12 storage-side recess beam, which does not exist; no collider (walk eye on the step is 1.78). v20: the walkway into the storage area passes under it: headroom over the step is 1.67 under the beam and 2.07 in front of the IVAR (walkway x 2.25–2.9, about 65 cm)",
+      "parts": [{"t": "box", "x": [2.05, 2.25], "y": [1.85, 2.25], "z": [9.47, 11.07], "mat": "wallIn", "plan": "none"}]
+    },
+    {
+      "id": "recess",
+      "name": "衣帽区台阶",
+      "level": 2,
+      "pick": false,
+      "note": "v20: Kan 2026-12-12: there is no curtain (rail and curtain removed); the step runs the full width (x 0–3.4), the storage floor is the same height; the area right of pax-2 (x 2.02–2.9) is now the cleaning corner (item storage). NISSEDAL 40×150 on the left wall moved toward the step (z 9.5–9.9), clear of pax-1’s left door swing (z 9.99–10.49)",
+      "label": {"text": "衣帽区 · PAX ×2", "sub": "台阶凹位 · 净高待实测", "at": [1, 2.45, 10.7]},
+      "parts": [
+        {
+          "t": "box",
+          "x": [0, 3.4],
+          "y": [0, 0.18],
+          "z": [9.47, 11.07],
+          "mat": "woodFloor",
+          "note": "raised step (v20: full width)"
+        },
+        {"t": "seams", "x": [0, 3.4], "z": [9.47, 11.07], "y": 0.181, "planks": {"w": 0.19, "len": 1.21}, "mat": "plankSeam"}
+      ]
+    }
+  ]
+}

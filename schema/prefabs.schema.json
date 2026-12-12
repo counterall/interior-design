@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {"type": "string"},
+    "schemaVersion": {"type": "number", "const": 1},
+    "prefabs": {
+      "type": "object",
+      "propertyNames": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "note": {"type": "string"},
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "string",
+                  "enum": [
+                    "box",
+                    "seams",
+                    "wall",
+                    "rbox",
+                    "cyl",
+                    "sphere",
+                    "rod",
+                    "light",
+                    "collider",
+                    "glassPanel",
+                    "slopedRail",
+                    "rail",
+                    "panelXY",
+                    "shapeWall",
+                    "archWindow",
+                    "poster",
+                    "spiralChandelier"
+                  ]
+                },
+                "note": {"type": "string"}
+              },
+              "required": ["t"],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": ["parts"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schemaVersion", "prefabs"],
+  "additionalProperties": false,
+  "title": "prefabs.json (schemaVersion 1)"
+}

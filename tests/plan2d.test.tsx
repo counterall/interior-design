@@ -11,7 +11,7 @@ const input = (over: Partial<PlanInput> = {}): PlanInput => ({
 const svg = (i: PlanInput) => renderToStaticMarkup(<PlanSvg input={i} />);
 
 describe('2D plan SVG', () => {
-  it('escapes every text from layout.json: notes, labels, item name and IKEA list', () => {
+  it('escapes every text from the project files: notes, labels, item name and IKEA list', () => {
     const evil = '<script>alert(1)</script> & "q"';
     const html = svg(input({
       level: { notes: [{ at: [1, 1], text: evil, color: '#555' }] },
@@ -44,7 +44,7 @@ describe('2D plan SVG', () => {
   });
   it('door swings: arc sweep flag follows the opening direction', () => {
     const html = svg(input({ level: { doors: [
-      { hinge: [1.8, 9.27], closed: [0.83, 9.27], open: [1.8, 8.3] }, // 1F entry door (layout.json)
+      { hinge: [1.8, 9.27], closed: [0.83, 9.27], open: [1.8, 8.3] }, // 1F entry door (house.json plan2d)
       { hinge: [1.9, 7.9], closed: [2.6, 7.9], open: [1.9, 7.2] },    // mirrored: opens the other way round
     ] } }));
     const arcs = [...html.matchAll(/d="M[\d.]+ [\d.]+ A([\d.]+) [\d.]+ 0 0 ([01]) /g)];

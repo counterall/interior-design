@@ -1,4 +1,6 @@
-// Types for layout.json (phase 1a: the file format is unchanged; see README "layout.json").
+// Types for the in-memory Layout that builder.ts, viewer.ts and Plan2D read. Since phase 1b it is not a file:
+// composeLayout() in src/project.ts builds it from projects/<id>/{house,furniture}.json + catalog/ (house items first),
+// regenerating `ikea` display strings from each item's `buy` lines. The file schemas are in src/schema.ts.
 // Part fields differ per part type ("t"), so parts stay loosely typed here.
 
 export type Range = [number, number];
@@ -13,7 +15,13 @@ export interface LabelDef { text: string; sub?: string; at: V3; always?: boolean
 export interface Item {
   id: string;
   name?: string;
+  /** display strings, generated from `buy` + catalog/ikea.json by composeLayout */
   ikea?: string[];
+  buy?: { product: string; qty?: number; status?: 'buy' | 'owned'; note?: string }[];
+  /** false: cannot be clicked in the 2D plan */
+  pick?: boolean;
+  locked?: boolean;
+  note?: string;
   level?: number;
   group?: string;
   pos?: XZ;

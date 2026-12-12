@@ -1,20 +1,61 @@
-// Validate layout.json without a browser: builds the scene in Node and prints a summary.
-// Fails (exit 1) on unknown materials, part types, prefabs or groups. Usage: node check.ts [layout.json]
+// Validate the catalog and every project without a browser, then build each project's scene in Node and print a summary.
+// Fails (exit 1) on schema errors (zod, src/schema.ts), unknown products / prefabs / materials, duplicate item ids, or anything
+// the builder rejects; warns about catalog entries nobody uses. Usage: node check.ts [projects/<id> ...] (default: every project)
 import fs from 'fs';
+import path from 'path';
 import * as THREE from 'three';
+import type { z } from 'zod';
 import { buildLayout } from './src/three/builder.ts';
-import type { Layout } from './src/layout.ts';
+import { composeLayout, type Catalog, type ProjectFiles } from './src/project.ts';
+import { SCHEMAS, type FileKind } from './src/schema.ts';
+import { crossCheck } from './src/validate.ts';
 
-const file = process.argv[2] || 'layout.json';
-const layout: Layout = JSON.parse(fs.readFileSync(file, 'utf8'));
-const scene = new THREE.Scene();
-try {
-  const r = buildLayout(layout, scene, { makeLabel: () => { const s = new THREE.Sprite(); s.userData.base = s.scale.clone(); return s; } });
-  let meshes = 0; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes++; });
-  const ids = layout.items.map(i => i.id), dup = ids.filter((id, i) => ids.indexOf(id) !== i);
-  if (dup.length) throw new Error('duplicate item ids: ' + [...new Set(dup)].join(', '));
-  console.log(`${file}: ${layout.items.length} items, ${meshes} meshes, ${r.labelSprites.length} labels, colliders 1F ${r.colliders[1].length} / 2F ${r.colliders[2].length}`);
-  const count = new Map<string, number>();
-  for (const i of layout.items) for (const n of i.ikea || []) { const k = `${i.level === 2 ? '2F' : '1F'}  ${n}`; count.set(k, (count.get(k) || 0) + 1); }
-  console.log('IKEA items:\n' + [...count].map(([k, n]) => `  ${k}${n > 1 ? `  ×${n}` : ''}`).join('\n'));
-} catch (e) { console.error('layout error:', (e as Error).message); process.exit(1); }
+const root = import.meta.dirname;
+const errors: string[] = [], warnings: string[] = [];
+
+function load<K extends FileKind>(rel: string, kind: K): z.infer<(typeof SCHEMAS)[K]> | null {
+  let raw: unknown;
+  try { raw = JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')); } catch (e) { errors.push(`${rel}: ${(e as Error).message}`); return null; }
+  const r = SCHEMAS[kind].safeParse(raw);
+  if (!r.success) { for (const i of r.error.issues.slice(0, 20)) errors.push(`${rel}: ${i.path.join('.') || '(root)'}: ${i.message}`); return null; }
+  return r.data as z.infer<(typeof SCHEMAS)[K]>;
+}
+
+const catalog = {
+  ikea: load('catalog/ikea.json', 'ikea'),
+  prefabs: load('catalog/prefabs.json', 'prefabs'),
+  materials: load('catalog/materials.json', 'materials'),
+};
+const dirs = process.argv.slice(2).length ? process.argv.slice(2)
+  : fs.readdirSync(path.join(root, 'projects')).filter(d => fs.statSync(path.join(root, 'projects', d)).isDirectory()).map(d => `projects/${d}`);
+const used = { materials: new Set<string>(), products: new Set<string>(), prefabs: new Set<string>() };
+
+for (const dir of dirs) {
+  const proj = { project: load(`${dir}/project.json`, 'project'), house: load(`${dir}/house.json`, 'house'), furniture: load(`${dir}/furniture.json`, 'furniture') };
+  if (!proj.project || !proj.house || !proj.furniture || !catalog.ikea || !catalog.prefabs || !catalog.materials) continue;
+  if (proj.project.id !== path.basename(dir)) errors.push(`${dir}/project.json: id "${proj.project.id}" does not match the folder name`);
+  const n0 = errors.length;
+  const u = crossCheck(proj as ProjectFiles, catalog as Catalog, dir, m => errors.push(m));
+  for (const k of ['materials', 'products', 'prefabs'] as const) u[k].forEach(v => used[k].add(v));
+  if (errors.length > n0) continue;
+  try {
+    const layout = composeLayout(proj as ProjectFiles, catalog as Catalog);
+    const scene = new THREE.Scene();
+    const r = buildLayout(layout, scene, { makeLabel: () => { const s = new THREE.Sprite(); s.userData.base = s.scale.clone(); return s; } });
+    let meshes = 0; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes++; });
+    console.log(`${dir}: ${proj.house.items.length} house + ${proj.furniture.items.length} furniture items, ${meshes} meshes, ${r.labelSprites.length} labels, colliders 1F ${r.colliders[1].length} / 2F ${r.colliders[2].length}`);
+    const count = new Map<string, number>();
+    for (const i of layout.items) for (const n of i.ikea || []) { const k = `${i.level === 2 ? '2F' : '1F'}  ${n}`; count.set(k, (count.get(k) || 0) + 1); }
+    console.log('IKEA items:\n' + [...count].map(([k, n]) => `  ${k}${n > 1 ? `  ×${n}` : ''}`).join('\n'));
+  } catch (e) { errors.push(`${dir}: ${(e as Error).message}`); }
+}
+
+// unused catalog entries are only reported when every project was checked
+if (!process.argv.slice(2).length && catalog.ikea && catalog.prefabs && catalog.materials) {
+  const unused = (kind: string, all: string[], u: Set<string>) => { const x = all.filter(n => !u.has(n)); if (x.length) warnings.push(`catalog/${kind}.json: unused: ${x.join(', ')}`); };
+  unused('ikea', catalog.ikea.products.map(p => p.id), used.products);
+  unused('prefabs', Object.keys(catalog.prefabs.prefabs), used.prefabs);
+  unused('materials', Object.keys(catalog.materials.materials), used.materials);
+}
+for (const w of warnings) console.warn('warning:', w);
+if (errors.length) { for (const e of errors) console.error('error:', e); process.exit(1); }

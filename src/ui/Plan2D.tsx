@@ -1,6 +1,6 @@
 // 2D plan overlay: SVG drawn over the top-down orthographic view (walls, stair treads, door swings, dimension chains in mm,
 // the other floor's outline, room labels, the selected item's size card). Built as React elements, so every text from
-// layout.json is escaped by React. planElements() is pure (no DOM) so it can be unit-tested with react-dom/server.
+// the project files is escaped by React. planElements() is pure (no DOM) so it can be unit-tested with react-dom/server.
 import type { ReactElement } from 'react';
 import type { PlanRect } from '../three/builder';
 import type { PlanLevel, XZ } from '../layout';

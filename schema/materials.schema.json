@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {"type": "string"},
+    "schemaVersion": {"type": "number", "const": 1},
+    "materials": {
+      "type": "object",
+      "propertyNames": {"type": "string"},
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "color": {"type": "string"},
+          "emissive": {"type": "string"},
+          "side": {"type": "string", "const": "double"},
+          "roughness": {"type": "number"},
+          "metalness": {"type": "number"}
+        },
+        "required": ["color"],
+        "additionalProperties": {}
+      }
+    }
+  },
+  "required": ["schemaVersion", "materials"],
+  "additionalProperties": false,
+  "title": "materials.json (schemaVersion 1)"
+}
