@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kan 的西安 Loft · 3D 方案 v18",
+    "title": "Kan 的西安 Loft · 3D 方案 v19",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -56,7 +56,8 @@
     "fadoGlow": { "color": "#fff0d8", "roughness": 0.3, "emissive": "#ffb35e", "emissiveIntensity": 0.9 },
     "mirror":   { "color": "#c9d0d4", "roughness": 0.15, "metalness": 0.2 },
     "lackOak":  { "color": "#e3d7c3", "roughness": 0.6 },
-    "rodflik":  { "color": "#e8dfcc", "roughness": 0.5 }
+    "rodflik":  { "color": "#e8dfcc", "roughness": 0.5 },
+    "nicheGlow":{ "color": "#f6e6cc", "roughness": 0.7, "emissive": "#ffc27a", "emissiveIntensity": 0.6 }
   },
 
   "floors": {
@@ -170,9 +171,8 @@
       { "t": "box", "x": [2.34, 2.4], "y": [0.08, 2.55], "z": [-0.08, -0.02], "mat": "dark" },
       { "t": "wall", "x": [0, 0.81], "y": [0, 2.8], "z": [9.27, 9.39], "n": [0, 0, 1] },
       { "t": "wall", "x": [1.8, 3.4], "y": [0, 2.8], "z": [9.27, 9.39], "n": [0, 0, 1] },
-      { "t": "wall", "x": [0.81, 1.8], "y": [2.1, 2.8], "z": [9.27, 9.39], "n": [0, 0, 1] },
-      { "t": "box", "x": [0.83, 1.78], "y": [0, 2.1], "z": [9.26, 9.33], "mat": "door", "plan": "door" }
-    ] },
+      { "t": "wall", "x": [0.81, 1.8], "y": [2.1, 2.8], "z": [9.27, 9.39], "n": [0, 0, 1] }
+    ], "note": "v19: the entry door leaf is not modelled (the opening x 0.81–1.8 stays) so the entry hall can be seen into; the 2D plan swing (plan2d.1.doors[0]) still marks the real door" },
     { "id": "shell-2f", "name": "2F 外墙 + 卧室大窗", "level": 2, "parts": [
       { "t": "wall", "x": [-0.12, 0], "y": [0, 2.25], "z": [0, 11.07], "n": [-1, 0, 0] },
       { "t": "wall", "x": [3.4, 3.52], "y": [0, 2.25], "z": [0, 11.07], "n": [1, 0, 0] },
@@ -198,21 +198,33 @@
     ] },
 
     { "id": "kitchen", "name": "一字型厨房", "level": 1,
-      "label": { "text": "一字型厨房", "sub": "冰箱 · 灶台 · 水槽 · 洗衣机 · 高柜 · 鞋柜", "at": [0.3, 2.55, 7.0] },
-      "note": "positions from the plan's left-wall chain (fridge to z 5.15, 650 pipe chase, 1970 run with hob/sink/washer, 600 tall unit, shoe cabinet to the entry wall)",
+      "label": { "text": "一字型厨房", "sub": "冰箱 · 灶台 · 水槽 · 洗衣机 · 鞋柜", "at": [0.8, 2.55, 7.0] },
+      "note": "positions from the plan's left-wall chain (fridge to z 5.15, 650 pipe chase, base/wall cabinet run with hob/sink/washer to z 8.39, shoe cabinet to the entry wall). v19: Kan 2026-12-12 (site photos of the shoe cabinet and the kitchen run): there is no 600 tall unit; base cabinets, worktop and wall cabinets (now up to the ceiling) run to the shoe cabinet; shoe cabinet modelled from the photos (sizes estimated): floats 10 cm with a warm LED strip under it, 2 doors, 2 drawers, a warm-lit open niche with a switch plate, 2 upper doors",
       "parts": [
         { "t": "box", "x": [0, 0.68], "y": [0, 1.85], "z": [4.5, 5.13], "mat": "steel", "collide": true, "note": "fridge" },
         { "t": "box", "x": [0, 0.35], "y": [0, 2.65], "z": [5.15, 5.8], "mat": "wallIn", "collide": true, "plan": "wall", "note": "pipe chase (red in the plan)" },
-        { "t": "box", "x": [0, 0.6], "y": [0.1, 0.86], "z": [5.8, 7.79], "mat": "greige", "collide": true, "note": "base cabinets" },
-        { "t": "box", "x": [0, 0.62], "y": [0.86, 0.9], "z": [5.8, 7.79], "mat": "white", "note": "worktop" },
+        { "t": "box", "x": [0, 0.6], "y": [0.1, 0.86], "z": [5.8, 8.39], "mat": "greige", "collide": true, "note": "base cabinets" },
+        { "t": "box", "x": [0, 0.62], "y": [0.86, 0.9], "z": [5.8, 8.39], "mat": "white", "note": "worktop" },
         { "t": "box", "x": [0.05, 0.55], "y": [0.9, 0.91], "z": [5.95, 6.55], "mat": "black", "note": "hob" },
         { "t": "box", "x": [0.08, 0.5], "y": [0.86, 0.905], "z": [6.8, 7.25], "mat": "steel", "note": "sink" },
         { "t": "cyl", "at": [0.12, 7.02], "y": [0.9, 1.2], "r": 0.012, "mat": "black", "note": "tap" },
         { "t": "cyl", "at": [0.6, 7.48], "y": [0.3, 0.7], "r": 0.17, "seg": 24, "mat": "steel", "cast": false, "note": "washing machine door (front)" },
-        { "t": "box", "x": [0, 0.35], "y": [1.5, 2.3], "z": [5.8, 7.79], "mat": "greige", "note": "wall cabinets" },
-        { "t": "box", "x": [0, 0.6], "y": [0, 2.3], "z": [7.79, 8.39], "mat": "greige", "collide": true, "note": "tall unit" },
-        { "t": "box", "x": [0.55, 0.6], "y": [0.95, 1.3], "z": [7.83, 8.35], "mat": "oakLight", "note": "lit niche" },
-        { "t": "box", "x": [0, 0.4], "y": [0, 2.3], "z": [8.39, 9.27], "mat": "greige", "collide": true, "note": "shoe cabinet" }
+        { "t": "box", "x": [0, 0.35], "y": [1.5, 2.64], "z": [5.8, 8.39], "mat": "greige", "note": "wall cabinets (to the ceiling; 2.64 avoids z-fighting with CEIL1 2.65)" },
+
+        { "t": "collider", "x": [0, 0.6], "z": [8.39, 9.27], "note": "shoe cabinet (one collider for all its boxes)" },
+        { "t": "box", "x": [0, 0.52], "y": [0, 0.09], "z": [8.41, 9.25], "mat": "dark", "note": "shoe cabinet: recessed toe-kick" },
+        { "t": "box", "x": [0.55, 0.6], "y": [0.09, 0.1], "z": [8.42, 9.24], "mat": "bulb", "cast": false, "note": "shoe cabinet: warm LED strip under the cabinet, front flush with the doors so it shows (not on the floor: z-fighting with the tiles)" },
+        { "t": "box", "x": [0, 0.6], "y": [0.1, 1.2], "z": [8.39, 9.27], "mat": "greige", "note": "shoe cabinet: lower body (doors to 0.95, drawers to 1.2)" },
+        { "t": "box", "x": [0, 0.3], "y": [1.2, 1.85], "z": [8.39, 9.27], "mat": "greige", "note": "shoe cabinet: back block behind the niche" },
+        { "t": "box", "x": [0.3, 0.6], "y": [1.2, 1.85], "z": [8.39, 8.41], "mat": "greige", "note": "shoe cabinet: niche cheek (window side)" },
+        { "t": "box", "x": [0.3, 0.6], "y": [1.2, 1.85], "z": [9.25, 9.27], "mat": "greige", "note": "shoe cabinet: niche cheek (entry side)" },
+        { "t": "box", "x": [0.3, 0.31], "y": [1.2, 1.85], "z": [8.41, 9.25], "mat": "nicheGlow", "cast": false, "note": "shoe cabinet: warm-lit niche back panel" },
+        { "t": "box", "x": [0.31, 0.32], "y": [1.45, 1.53], "z": [9.06, 9.14], "mat": "white", "note": "shoe cabinet: switch plate on the niche back" },
+        { "t": "box", "x": [0, 0.6], "y": [1.85, 2.64], "z": [8.39, 9.27], "mat": "greige", "note": "shoe cabinet: upper body (2 doors)" },
+        { "t": "box", "x": [0.6, 0.61], "y": [0.1, 0.95], "z": [8.826, 8.834], "mat": "dark", "note": "shoe cabinet: gap between the 2 lower doors (proud of the face for the far cameras)" },
+        { "t": "box", "x": [0.6, 0.61], "y": [0.946, 0.954], "z": [8.39, 9.27], "mat": "dark", "note": "shoe cabinet: gap doors / drawers" },
+        { "t": "box", "x": [0.6, 0.61], "y": [0.95, 1.2], "z": [8.826, 8.834], "mat": "dark", "note": "shoe cabinet: gap between the 2 drawers" },
+        { "t": "box", "x": [0.6, 0.61], "y": [1.85, 2.64], "z": [8.826, 8.834], "mat": "dark", "note": "shoe cabinet: gap between the 2 upper doors" }
     ] },
     { "id": "bathroom", "name": "卫生间", "level": 1,
       "label": { "text": "卫生间", "sub": "磨砂玻璃门", "at": [2.7, 2.0, 7.6], "always": true },
@@ -665,7 +677,7 @@
     "1": {
       "chains": [
         { "axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1.0, 5.5, 6.42, 8.57, 9.27] },
-        { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 4.5, 5.15, 5.8, 7.79, 8.39, 9.27] },
+        { "axis": "z", "at": -0.45, "side": -1, "ticks": [0, 4.5, 5.15, 5.8, 8.39, 9.27] },
         { "axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4] },
         { "axis": "x", "at": 9.72, "side": 1, "ticks": [0, 0.81, 1.8, 3.4] },
         { "axis": "x", "at": 7.55, "side": -1, "ticks": [0.6, 1.9], "color": "#7a4fb3" },
@@ -706,8 +718,9 @@
     "sofawall":  { "x": 0.6, "z": 2.6, "level": 1, "yaw": -1.45, "pitch": 0.02 },
     "bedview":   { "x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1 },
     "dining":    { "x": 1.15, "z": 3.4, "level": 1, "yaw": -2.45, "pitch": -0.28 },
-    "mirror":    { "x": 0.75, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12 },
+    "mirror":    { "x": 0.85, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12 },
     "bedwindow": { "x": 1.1, "z": 3.3, "level": 2, "yaw": 0.33, "pitch": 0.0 },
-    "pillar":    { "x": 1.25, "z": 6.95, "level": 2, "yaw": 0.62, "pitch": 0.12 }
+    "pillar":    { "x": 1.25, "z": 6.95, "level": 2, "yaw": 0.62, "pitch": 0.12 },
+    "shoes":     { "x": 1.55, "z": 6.6,  "level": 1, "yaw": 2.78,  "pitch": -0.3 }
   }
 }
