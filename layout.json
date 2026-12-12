@@ -649,7 +649,7 @@
     { "id": "pax-1", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [0.02, 10.49] },
     { "id": "pax-2", "name": "衣柜", "ikea": ["PAX 100×58×201"], "level": 2, "prefab": "pax-100", "pos": [1.02, 10.49],
       "note": "v18: right edge x 2.02, 3 cm left of the storage beam (x 2.05–2.25): its right door only opens ~90°" },
-    { "id": "storage", "name": "储藏区", "ikea": ["IVAR 2 节 83+42 ×179×50（侧板 ×3）", "SAMLA 收纳箱 39×28×28 ×4", "KUGGIS 收纳盒 26×35×15 ×8", "感应 LED（带感应电池款）"], "level": 2,
+    { "id": "storage", "name": "储藏区", "ikea": ["IVAR 83+42×179×50（侧板 ×3）", "SAMLA 收纳箱 39×28×28 ×4", "KUGGIS 收纳盒 26×35×15 ×8", "感应 LED（带感应电池款）"], "level": 2,
       "note": "v20: Kan 2026-12-12: the storage partition does not exist (post, header and sliver removed) and the storage floor is the step (full-width raised). IVAR run on the right wall, standing on the step (y 0.18): 83 bay at z 9.76–10.59 (big suitcase under the lowest shelf ~80 cm up, SAMLA ×2 per middle shelf), 42 bay at z 10.62–11.04 (KUGGIS), only a cabin case or bedding bag lying flat on top (28 cm to the ceiling); the IVAR must be fixed to the wall. The cleaning corner right of pax-2 is its own item (cleaning-corner)",
       "label": { "text": "储藏区", "sub": "IVAR + SAMLA / KUGGIS · SKÅDIS 清洁角", "at": [2.6, 2.1, 10.2], "always": true },
       "parts": [

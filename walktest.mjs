@@ -28,6 +28,9 @@ const res = await p.evaluate(() => {
   log.push('IVAR collider (v20: walk +z from x 1.0, z 9.2 onto the step to z 10.0, then +x; expect a stop at x ~2.72 at h ~2.98 (full-width step); the old partition stops at ~2.42)'); Object.assign(player, { x: 1.0, z: 9.2, h: window.__dbg.layout.dims.F2 });
   go(S, () => player.z >= 10.0, 300); player.yaw = E; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
   log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), player.x > 2.65 && player.x < 2.75 && Math.abs(player.h - window.__dbg.layout.dims.F2 - 0.18) < 0.02 ? 'blocked ok' : 'NOT AT IVAR FRONT']);
+  log.push('cleaning corner collider (v20: walk +z along the storage walkway at x 2.6 from z 9.7; expect a stop at z ~10.31 at h ~2.98, clear of pax-2\'s right door swing; the old build has no corner and walks to the back wall ~10.89)'); Object.assign(player, { x: 2.6, z: 9.7, h: window.__dbg.layout.dims.F2 });
+  player.yaw = S; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
+  log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), player.z > 10.25 && player.z < 10.35 && Math.abs(player.h - window.__dbg.layout.dims.F2 - 0.18) < 0.02 ? 'blocked ok' : 'NOT AT CLEANING CORNER FRONT']);
   return log;
 });
 console.log(JSON.stringify(res));

@@ -370,8 +370,18 @@ function draw2D() {
     dim(out, [s.x2, s.z1], [s.x2, s.z2], { side: -1, color: '#c26b00' });
     if (s.x1 > 0.02) dim(out, [0, zc], [s.x1, zc], { side: -1, color: '#7a4fb3' });
     if (W - s.x2 > 0.02) dim(out, [s.x2, zc], [W, zc], { side: -1, color: '#7a4fb3' });
+    // rough text width: CJK/fullwidth ≈ 1 em, others ≈ 0.6 em; long ikea lists get squeezed to fit the card
+    const textW = (t, fs) => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? fs : fs * 0.6), 0);
     const [a, b] = P(xc, s.z2), w = Math.min(300, innerWidth - 20), ax = Math.max(w / 2 + 10, Math.min(innerWidth - w / 2 - 10, a));
-    out.push(`<g transform="translate(${ax} ${b + 12})"><rect x="${-w / 2}" y="0" width="${w}" height="${s.sub ? 40 : 24}" rx="6" fill="rgba(38,40,43,.9)"/><text x="0" y="16" fill="#fff" font-size="12" text-anchor="middle">${esc(s.name)} · ${mm(s.x2 - s.x1)} × ${mm(s.z2 - s.z1)} mm</text>${s.sub ? `<text x="0" y="32" fill="#d8d8d8" font-size="11" text-anchor="middle">${esc(s.sub)}</text>` : ''}</g>`);
+    // long ikea lists: wrap onto two lines at a " · " join, then squeeze any line that is still too wide
+    let lines = s.sub ? [s.sub] : [];
+    if (s.sub && textW(s.sub, 11) > w - 16) {
+      const parts = s.sub.split(' · '), wide = k => Math.max(textW(parts.slice(0, k).join(' · '), 11), textW(parts.slice(k).join(' · '), 11));
+      let k = 1; for (let c = 2; c < parts.length; c++) if (wide(c) < wide(k)) k = c;
+      lines = [parts.slice(0, k).join(' · '), parts.slice(k).join(' · ')].filter(Boolean);
+    }
+    const sub = lines.map((t, n) => `<text x="0" y="${32 + n * 15}" fill="#d8d8d8" font-size="11" text-anchor="middle"${textW(t, 11) > w - 16 ? ` textLength="${w - 16}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(t)}</text>`).join('');
+    out.push(`<g transform="translate(${ax} ${b + 12})"><rect x="${-w / 2}" y="0" width="${w}" height="${24 + lines.length * 15 + (lines.length ? 1 : 0)}" rx="6" fill="rgba(38,40,43,.9)"/><text x="0" y="16" fill="#fff" font-size="12" text-anchor="middle">${esc(s.name)} · ${mm(s.x2 - s.x1)} × ${mm(s.z2 - s.z1)} mm</text>${sub}</g>`);
   }
   svg.innerHTML = out.join('');
 }
