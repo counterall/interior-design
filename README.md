@@ -88,7 +88,8 @@ Every file has `"$schema"` (its JSON Schema in `schema/`) and `"schemaVersion": 
   "dims": { "W": 3.4, "D": 11.07, "D1": 9.27, "F2": 2.8, "CEIL1": 2.65, "TOP": 5.05 },   // D = 2F depth, D1 = 1F depth
   "materials"?: { "oak": { ... } },                                        // optional overrides / additions to the catalog
   "floors": { "2": { "holes": [{x,z}], "raised": [{x,z,h}] } },          // walkable 2F floor: void + raised step
-  "stairs": { "kind": "steps", "risers": 13, "materials": { "tread": "stone" }, "steps": [...] },
+  "stairs": { "kind": "steps", "risers": 13, "materials": { "tread": "stone" }, "steps": [{ "poly": [[x, z], ...], "riser": 1, "under"? }] },
+                              // or "kind": "dogleg" with "lower": { x, zStart, treads, tread }, "winder": { zEnd, steps: [{ x, riser }] }, "upper": { x, zEnd, treads }
   "views": { "all": { "p": [...], "t": [...] } },                         // orbit camera position + target
   "plan2d": { "1": { "chains": [{ "axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1.0, 5.5] }], "doors": [{ "hinge", "closed", "open" }] } },  // 2D mode
   "walkSpots": { "entry": { "x", "z", "level", "yaw", "pitch", "eye"? } },

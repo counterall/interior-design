@@ -1,6 +1,7 @@
 // Deterministic JSON formatter for the data files (catalog/, projects/, schema/).
 // 2-space indent; any object or array whose one-line form is at most 120 UTF-16 chars stays on one line.
-// The output depends only on the value (key order kept), so format(JSON.parse(format(v))) === format(v).
+// The limit is on the one-line form of the value itself, not the whole line (indent + key may add to it): keep it that way,
+// changing it reformats every file. The output depends only on the value (key order kept), so format(JSON.parse(format(v))) === format(v).
 // Used by the migration now and by the app's save later. Erasable TS only: runs under plain `node`.
 
 export const MAX_LINE = 120;

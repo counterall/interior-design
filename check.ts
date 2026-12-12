@@ -50,8 +50,8 @@ for (const dir of dirs) {
   } catch (e) { errors.push(`${dir}: ${(e as Error).message}`); }
 }
 
-// unused catalog entries are only reported when every project was checked
-if (!process.argv.slice(2).length && catalog.ikea && catalog.prefabs && catalog.materials) {
+// unused catalog entries are only reported when every project was checked and loaded without errors
+if (!process.argv.slice(2).length && !errors.length && catalog.ikea && catalog.prefabs && catalog.materials) {
   const unused = (kind: string, all: string[], u: Set<string>) => { const x = all.filter(n => !u.has(n)); if (x.length) warnings.push(`catalog/${kind}.json: unused: ${x.join(', ')}`); };
   unused('ikea', catalog.ikea.products.map(p => p.id), used.products);
   unused('prefabs', Object.keys(catalog.prefabs.prefabs), used.prefabs);

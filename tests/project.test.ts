@@ -10,7 +10,8 @@ import { files, catalog, layout } from '../src/currentProject';
 const root = path.resolve(import.meta.dirname, '..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
-const DATA_FILES = ['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', 'projects/aoyuan-loft/project.json', 'projects/aoyuan-loft/house.json', 'projects/aoyuan-loft/furniture.json'];
+const DATA_FILES = [...fs.readdirSync(path.join(root, 'catalog')).map(f => `catalog/${f}`),
+  ...fs.readdirSync(path.join(root, 'projects')).flatMap(d => fs.readdirSync(path.join(root, 'projects', d)).map(f => `projects/${d}/${f}`))];
 const KIND: Record<string, keyof typeof SCHEMAS> = { 'ikea.json': 'ikea', 'prefabs.json': 'prefabs', 'materials.json': 'materials', 'project.json': 'project', 'house.json': 'house', 'furniture.json': 'furniture' };
 
 const HOUSE_IDS = ['floor-1f', 'slab-2f', 'roof', 'shell-1f', 'shell-2f', 'ac-room-1f', 'ac-room-2f', 'kitchen', 'bathroom', 'shaft-1f', 'shaft-2f', 'ac-1f', 'ac-2f',
@@ -77,7 +78,7 @@ describe('project files (aoyuan-loft)', () => {
   });
   it('pick:false on exactly the items the old PICK_SKIP regex matched (incl. bedroom-wall-lamps)', () => {
     const OLD = /^(floor-1f|slab|shell|roof|ac-room|void-railing|stair-extras|chandelier|bedroom-wall|bathroom$|shaft|recess$|nook-wall)/;
-    for (const it of layout.items) expect(it.pick === false, it.id).toBe(OLD.test(it.id) && it.id !== 'recess-mirror');
+    for (const it of layout.items) expect(it.pick === false, it.id).toBe(OLD.test(it.id)); // recess-mirror is new and pickable (recess$ never matched it)
     expect(layout.items.find(i => i.id === 'bedroom-wall-lamps')?.pick).toBe(false);
     expect(layout.items.find(i => i.id === 'kitchen')?.pick).toBeUndefined();
   });

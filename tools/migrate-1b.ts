@@ -235,7 +235,8 @@ function snapshot(layout: Layout, rename: (key: string) => string = k => k): Sna
 
 function verify(proj: ProjectFiles, catalog: Catalog): string[] {
   const problems: string[] = [];
-  // recess mesh #2 (the mirror) is recess-mirror #0 in the new layout; recess's labels/plan rects stay with recess
+  // recess mesh #2 (the mirror, the last of recess's three parts in the old file) is recess-mirror #0 in the new layout;
+  // recess's labels/plan rects stay with recess. Re-check this index if recess's parts change before a re-run
   const a = snapshot(old, k => (k === 'recess#2' ? 'recess-mirror#0' : k));
   const b = snapshot(composeLayout(proj, catalog));
   for (const [kind, A, Bm] of [['mesh', a.meshes, b.meshes], ['light', a.lights, b.lights]] as const) {
