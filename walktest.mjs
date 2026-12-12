@@ -23,7 +23,7 @@ const res = await p.evaluate(() => {
   log.push('PAX collider (walk +z at x 0.35 onto the step, which only the v18 pax-1 at x 0.02 blocks; expect a stop at z ~10.31)'); Object.assign(player, { x: 0.35, z: 9.0, h: window.__dbg.layout.dims.F2 }); player.yaw = S; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
   log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), player.z > 9.6 && player.z < 10.4 ? 'blocked ok' : 'NOT AT PAX FRONT']);
   log.push('entry to the mirror spot (walk -x from the entry spot to x 0.85)'); reset(); go(Wd, () => player.x <= 0.85, 300);
-  log.push('shoe cabinet collider (v19: 60 cm deep; walk -x at z 8.8 from the entry spot; expect a stop at x ~0.78, the old 40 cm cabinet stopped at ~0.58)'); reset(); player.yaw = Wd; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
+  log.push('shoe cabinet collider (v19: 60 cm deep; walk -x at z 8.8 from the entry spot; expect a stop at x ~0.78, the old 40 cm cabinet stops at ~0.6)'); reset(); player.yaw = Wd; keys.KeyW = true; for (let i = 0; i < 300; i++) stepWalk(0.02); keys.KeyW = false;
   log.push([+player.x.toFixed(2), +player.z.toFixed(2), player.x > 0.7 && player.x < 0.9 ? 'blocked ok' : 'NOT AT SHOE CABINET FRONT']);
   return log;
 });

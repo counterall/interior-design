@@ -213,7 +213,7 @@
 
         { "t": "collider", "x": [0, 0.6], "z": [8.39, 9.27], "note": "shoe cabinet (one collider for all its boxes)" },
         { "t": "box", "x": [0, 0.52], "y": [0, 0.09], "z": [8.41, 9.25], "mat": "dark", "note": "shoe cabinet: recessed toe-kick" },
-        { "t": "box", "x": [0.52, 0.57], "y": [0.09, 0.1], "z": [8.42, 9.24], "mat": "bulb", "cast": false, "note": "shoe cabinet: warm LED strip under the cabinet (not on the floor: z-fighting with the tiles)" },
+        { "t": "box", "x": [0.55, 0.6], "y": [0.09, 0.1], "z": [8.42, 9.24], "mat": "bulb", "cast": false, "note": "shoe cabinet: warm LED strip under the cabinet, front flush with the doors so it shows (not on the floor: z-fighting with the tiles)" },
         { "t": "box", "x": [0, 0.6], "y": [0.1, 1.2], "z": [8.39, 9.27], "mat": "greige", "note": "shoe cabinet: lower body (doors to 0.95, drawers to 1.2)" },
         { "t": "box", "x": [0, 0.3], "y": [1.2, 1.85], "z": [8.39, 9.27], "mat": "greige", "note": "shoe cabinet: back block behind the niche" },
         { "t": "box", "x": [0.3, 0.6], "y": [1.2, 1.85], "z": [8.39, 8.41], "mat": "greige", "note": "shoe cabinet: niche cheek (window side)" },
