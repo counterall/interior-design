@@ -17,9 +17,25 @@ export interface BuildHooks {
   makePoster?: (p: Part) => THREE.Texture | null;
 }
 export type Built = ReturnType<typeof buildLayout>;
+/** local axis-aligned box of one mesh in its item's frame (y from the item origin) */
+export type MeshBox = { min: V3; max: V3 };
+/** what the editor needs to move an item after the build (placeItem) */
+export interface ItemRecord {
+  item: Item; level: number; g: THREE.Group;
+  /** floor height of the item's level + elev */
+  base: number;
+  /** walk colliders / plan footprints of this item: the objects in colliders[level] / plan[level] and their local ranges */
+  colliders: { c: Collider; x: Range; z: Range }[];
+  plans: { r: PlanRect; x: Range; z: Range }[];
+  labels: { sp: THREE.Sprite; at: V3 }[];
+  /** one local box per mesh (part), in the item's frame */
+  boxes: MeshBox[];
+  /** has fading walls (house shell): cannot be moved */
+  fixed: boolean;
+}
 
 type Ctx = {
-  item: Item; level: number; g: THREE.Group;
+  item: Item; level: number; g: THREE.Group; rec: ItemRecord;
   toWorld: (x: number, y: number, z: number) => V3;
   rotDir: (d: V3) => V3;
   mat: (name: string) => THREE.MeshStandardMaterial;
@@ -32,6 +48,20 @@ type MeshOpts = { cast?: boolean; receive?: boolean; seg?: number; open?: boolea
 export function localToWorld(px: number, base: number, pz: number, rotY: number) {
   const cs = Math.cos(rotY), sn = Math.sin(rotY);
   return (x: number, y: number, z: number): V3 => [px + x * cs + z * sn, base + y, pz - x * sn + z * cs];
+}
+
+/** local box of every mesh that is a direct child of an item group, in the group's frame */
+function meshBoxes(g: THREE.Group): MeshBox[] {
+  const out: MeshBox[] = [], bb = new THREE.Box3();
+  for (const o of g.children) {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) continue;
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    m.updateMatrix();
+    bb.copy(m.geometry.boundingBox!).applyMatrix4(m.matrix);
+    out.push({ min: bb.min.toArray() as V3, max: bb.max.toArray() as V3 });
+  }
+  return out;
 }
 
 // fallback poster colours (Node / check.ts, where there is no canvas to draw the picture)
@@ -61,6 +91,17 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
   const fadeWalls: FadeWall[] = [];
   const labelSprites: THREE.Sprite[] = [];
   const itemGroups: Record<string, THREE.Group> = {};
+  const records: Record<string, ItemRecord> = {};
+  // world AABB of a local rectangle (x, z ranges) under a transform
+  const rectOf = (toWorld: (x: number, y: number, z: number) => V3, x: Range, z: Range) => {
+    const pts = ([[x[0], z[0]], [x[1], z[0]], [x[0], z[1]], [x[1], z[1]]] as Range[]).map(([a, b]) => toWorld(a, 0, b));
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[2]);
+    return { x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs) };
+  };
+  const planRectOf = (toWorld: (x: number, y: number, z: number) => V3, x: Range, z: Range) => {
+    const pts = ([[x[0], z[0]], [x[1], z[1]]] as Range[]).map(([a, b]) => toWorld(a, 0, b));
+    return { x1: Math.min(pts[0][0], pts[1][0]), x2: Math.max(pts[0][0], pts[1][0]), z1: Math.min(pts[0][2], pts[1][2]), z2: Math.max(pts[0][2], pts[1][2]) };
+  };
 
   // ---------- per-item context ----------
   function itemCtx(item: Item): Ctx {
@@ -75,6 +116,8 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
     g.position.set(px, base, pz); g.rotation.y = rot;
     G[groupKey].add(g);
     itemGroups[item.id] = g;
+    const rec: ItemRecord = { item, level, g, base, colliders: [], plans: [], labels: [], boxes: [], fixed: false };
+    records[item.id] = rec;
     const toWorld = localToWorld(px, base, pz, rot);
     const rotDir = ([x, y, z]: V3): V3 => [x * cs + z * sn, y, -x * sn + z * cs];
     const mat = (name: string) => {
@@ -84,17 +127,18 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
     };
     // walk-mode obstacle: world AABB of the (rotated) rectangle, so non-90° rotations are conservative
     const addCollider = (x: Range, z: Range, maxH?: number) => {
-      const pts = ([[x[0], z[0]], [x[1], z[0]], [x[0], z[1]], [x[1], z[1]]] as Range[]).map(([a, b]) => toWorld(a, 0, b));
-      const xs = pts.map(p => p[0]), zs = pts.map(p => p[2]);
-      colliders[level].push({ x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs), maxH });
+      const c: Collider = { ...rectOf(toWorld, x, z), maxH };
+      colliders[level].push(c);
+      rec.colliders.push({ c, x, z });
     };
     // 2D plan footprint of a vertical element that crosses the plan cut height
     const addPlan = (kind: string, x: Range, y: Range | null, z: Range) => {
       if (y && !(Math.min(...y) + elev <= PLAN_CUT && Math.max(...y) + elev >= PLAN_CUT)) return;
-      const pts = ([[x[0], z[0]], [x[1], z[1]]] as Range[]).map(([a, b]) => toWorld(a, 0, b));
-      plan[level].push({ kind, item: item.id, x1: Math.min(pts[0][0], pts[1][0]), x2: Math.max(pts[0][0], pts[1][0]), z1: Math.min(pts[0][2], pts[1][2]), z2: Math.max(pts[0][2], pts[1][2]) });
+      const r: PlanRect = { kind, item: item.id, ...planRectOf(toWorld, x, z) };
+      plan[level].push(r);
+      rec.plans.push({ r, x, z });
     };
-    return { item, level, g, toWorld, rotDir, mat, addCollider, addPlan };
+    return { item, level, g, rec, toWorld, rotDir, mat, addCollider, addPlan };
   }
 
   // ---------- part builders ----------
@@ -160,7 +204,7 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
       const material = ctx.mat(p.mat || 'wall').clone(); material.transparent = true;
       const m = boxRange(ctx, p.x, p.y, p.z, material, p) as FadeWall['mesh'];
       const c = ctx.toWorld(m.position.x, m.position.y, m.position.z);
-      fadeWalls.push({ mesh: m, n: new THREE.Vector3(...ctx.rotDir(p.n)), c: new THREE.Vector3(...c) });
+      fadeWalls.push({ mesh: m, n: new THREE.Vector3(...ctx.rotDir(p.n)), c: new THREE.Vector3(...c) }); ctx.rec.fixed = true;
       if (p.collide) ctx.addCollider(p.x, p.z);
       ctx.addPlan('wall', p.x, p.y, p.z);
     },
@@ -231,6 +275,7 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
       const cuts = ((p.holes || []) as Part[]).filter(h => h.rect && h.rect.y[0] <= PLAN_CUT && h.rect.y[1] >= PLAN_CUT).map(h => h.rect.x as Range).sort((a, b) => a[0] - b[0]);
       let from = x1;
       for (const [a, b] of [...cuts, [x2, x2] as Range]) { if (a > from) ctx.addPlan('wall', [from, a], null, [p.z, p.z + (p.depth || 0.1)]); from = Math.max(from, b); }
+      if (p.n) ctx.rec.fixed = true;
       if (p.n) fadeWalls.push({ mesh: m, n: new THREE.Vector3(...ctx.rotDir(p.n)), c: new THREE.Vector3(...ctx.toWorld(...((p.fadeCenter || [(x1 + x2) / 2, p.h / 2, p.z]) as V3))) });
     },
     // arched glass window with a white grid (bars = vertical bars, rails = horizontal bar heights)
@@ -314,7 +359,9 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
       Object.assign(sp.userData, { text: l.text, level: lv });
       (lv === 2 ? G.labels2 : G.labels1).add(sp);
       labelSprites.push(sp);
+      ctx.rec.labels.push({ sp, at: l.at });
     }
+    ctx.rec.boxes = meshBoxes(ctx.g);
   }
 
   // ---------- stairs ----------
@@ -383,5 +430,22 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
     return 0;
   }
 
-  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2 };
+  /**
+   * Move an item to a new origin / rotation after the build (2D editor): group transform (and its world matrices, which
+   * raycasts and select2D read), its walk colliders and plan footprints (the same objects, mutated in place), its labels.
+   * Meshes are not rebuilt. Items with fading walls (the house shell) cannot be moved.
+   */
+  function placeItem(id: string, { pos, rotY }: { pos: XZ; rotY: number }) {
+    const rec = records[id];
+    if (!rec) throw new Error(`placeItem: unknown item "${id}"`);
+    if (rec.fixed) throw new Error(`placeItem: item "${id}" has fading walls and cannot be moved`);
+    const rot = rotY * DEG, toWorld = localToWorld(pos[0], rec.base, pos[1], rot);
+    rec.g.position.set(pos[0], rec.base, pos[1]); rec.g.rotation.y = rot;
+    rec.g.updateMatrixWorld(true);
+    for (const { c, x, z } of rec.colliders) Object.assign(c, rectOf(toWorld, x, z));
+    for (const { r, x, z } of rec.plans) Object.assign(r, planRectOf(toWorld, x, z));
+    for (const { sp, at } of rec.labels) sp.position.set(...toWorld(...at));
+  }
+
+  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, records, placeItem, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2 };
 }

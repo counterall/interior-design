@@ -5,7 +5,17 @@ import type { ReactElement } from 'react';
 import type { PlanRect } from '../three/builder';
 import type { PlanLevel, XZ } from '../layout';
 
-export interface PlanSel { id: string; name: string; sub: string; x1: number; x2: number; z1: number; z2: number }
+export interface PlanSel {
+  id: string; name: string; sub: string;
+  /** footprint AABB of the visible meshes (size card, distances) */
+  x1: number; x2: number; z1: number; z2: number;
+  /** furniture only: can be moved in the editor (not locked) */
+  movable?: boolean;
+  /** furniture only: rotation in degrees, outline polygon of the (rotated) footprint, overlaps something */
+  rotY?: number;
+  poly?: XZ[];
+  collides?: boolean;
+}
 export interface PlanInput {
   lv: 1 | 2;
   W: number; D: number; D1: number;
@@ -19,6 +29,10 @@ export interface PlanInput {
   /** label texts on this floor (only when labels are on) */
   labels: { x: number; z: number; text: string }[];
   sel: PlanSel | null;
+  /** 2D edit mode: the selection is drawn as its rotated outline (red when it collides) */
+  edit?: boolean;
+  /** px at the bottom of the screen taken by the edit toolbar: the size card stays above it */
+  inset?: number;
 }
 
 const mm = (v: number) => Math.round(v * 1000);
@@ -88,12 +102,15 @@ export function planElements(o: PlanInput): ReactElement[] {
   // selected item: footprint, size, distances to the side walls
   if (o.sel) {
     const s = o.sel, zc = (s.z1 + s.z2) / 2, xc = (s.x1 + s.x2) / 2;
-    rect(s, { fill: 'rgba(255,170,0,.18)', stroke: '#e08a00', strokeWidth: '2' });
+    if (o.edit && s.poly) {
+      const bad = !!s.collides;
+      out.push(<polygon key={k()} points={s.poly.map(([x, z]) => P(x, z).join(',')).join(' ')} fill={bad ? 'rgba(220,40,40,.2)' : 'rgba(255,170,0,.18)'} stroke={bad ? '#d42a2a' : '#e08a00'} strokeWidth="2" {...(s.movable ? {} : { strokeDasharray: '5 3' })} data-sel={bad ? 'collides' : 'ok'} />);
+    } else rect(s, { fill: 'rgba(255,170,0,.18)', stroke: '#e08a00', strokeWidth: '2' });
     dim([s.x1, s.z1], [s.x2, s.z1], { side: -1, color: '#c26b00' });
     dim([s.x2, s.z1], [s.x2, s.z2], { side: -1, color: '#c26b00' });
     if (s.x1 > 0.02) dim([0, zc], [s.x1, zc], { side: -1, color: '#7a4fb3' });
     if (W - s.x2 > 0.02) dim([s.x2, zc], [W, zc], { side: -1, color: '#7a4fb3' });
-    const [a, b] = P(xc, s.z2), w = Math.min(300, vw - 20), ax = Math.max(w / 2 + 10, Math.min(vw - w / 2 - 10, a));
+    const [a, b0] = P(xc, s.z2), w = Math.min(300, vw - 20), ax = Math.max(w / 2 + 10, Math.min(vw - w / 2 - 10, a));
     // long ikea lists: wrap onto two lines at a " · " join, then squeeze any line that is still too wide
     let lines = s.sub ? [s.sub] : [];
     if (s.sub && textW(s.sub, 11) > w - 16) {
@@ -101,9 +118,13 @@ export function planElements(o: PlanInput): ReactElement[] {
       let n = 1; for (let c = 2; c < parts.length; c++) if (wide(c) < wide(n)) n = c;
       lines = [parts.slice(0, n).join(' · '), parts.slice(n).join(' · ')].filter(Boolean);
     }
+    const cardH = 24 + lines.length * 15 + (lines.length ? 1 : 0);
+    // the card sits below the item; with the edit toolbar it flips above the item when it would run under the toolbar
+    let b = b0;
+    if (o.inset && b0 + 12 + cardH > o.vh - o.inset) b = Math.min(P(xc, s.z1)[1], b0) - 24 - cardH;
     out.push(
       <g key={k()} transform={`translate(${ax} ${b + 12})`}>
-        <rect x={-w / 2} y="0" width={w} height={24 + lines.length * 15 + (lines.length ? 1 : 0)} rx="6" fill="rgba(38,40,43,.9)" />
+        <rect x={-w / 2} y="0" width={w} height={cardH} rx="6" fill="rgba(38,40,43,.9)" />
         <text x="0" y="16" fill="#fff" fontSize="12" textAnchor="middle">{`${s.name} · ${mm(s.x2 - s.x1)} × ${mm(s.z2 - s.z1)} mm`}</text>
         {lines.map((t, n) => <text key={n} x="0" y={32 + n * 15} fill="#d8d8d8" fontSize="11" textAnchor="middle" {...(textW(t, 11) > w - 16 ? { textLength: w - 16, lengthAdjust: 'spacingAndGlyphs' } : {})}>{t}</text>)}
       </g>,

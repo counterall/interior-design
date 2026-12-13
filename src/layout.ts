@@ -20,7 +20,10 @@ export interface Item {
   buy?: { product: string; qty?: number; status?: 'buy' | 'owned'; note?: string }[];
   /** false: cannot be clicked in the 2D plan */
   pick?: boolean;
+  /** furniture only: fixed in the 2D editor (wall-hung things, curtains) */
   locked?: boolean;
+  /** which project file the item came from (set by composeLayout); only furniture can be moved */
+  source?: 'house' | 'furniture';
   note?: string;
   level?: number;
   group?: string;
