@@ -353,14 +353,17 @@ export class Viewer {
     this.ui.sel = { id: it.id, name: it.name || it.id, sub: (it.ikea || []).join(' · '), x1: Math.max(0, bb.min.x), x2: Math.min(W, bb.max.x), z1: bb.min.z, z2: bb.max.z };
     const rec = this.built.records[it.id];
     if (it.source === 'furniture' && rec?.boxes.length) {
-      const pose = this.store.pose(it.id);
+      const pose = this.livePose(it.id);
       Object.assign(this.ui.sel, {
         movable: movable(it), rotY: normRot(pose.rotY), poly: footprint(rec, pose).poly,
-        collides: collides(this.built, it.id, pose, id => this.store.pose(id), this.houseObs[rec.level] ??= houseObstacles(this.built, rec.level)),
+        collides: collides(this.built, it.id, pose, id => this.livePose(id), this.houseObs[rec.level] ??= houseObstacles(this.built, rec.level)),
       });
     }
     this.emit();
   }
+
+  /** an item's pose now: the drag's current pose while it is dragged (not committed yet), else the store's */
+  private livePose(id: string): Pose { return this.drag2?.id === id ? this.drag2.cur : this.store.pose(id); }
 
   // ---------- 2D editor (src/edit/): drag, nudge, rotate, distances, undo/redo, revert, discard ----------
   setEdit(on: boolean) {
