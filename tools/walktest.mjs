@@ -1,14 +1,16 @@
 // Scripted first-person walks through the built site (smoke test of the walk physics and colliders, via window.__dbg).
-//   node tools/walktest.mjs <dist dir | site URL>   (a dist dir is served with vite preview in this process)
+//   node tools/walktest.mjs <dist dir | site URL> [--project <id>]   (a dist dir is served with vite preview in this process)
+// The default project (aoyuan-loft) runs its scripted legs; any other project runs a generic smoke walk from its start spot.
 // Prints the log; read it: every leg should end with a step count (not STUCK) and every probe with "blocked ok" / "moved ok".
 import { firefox } from 'playwright-core';
-import { withSite } from './preview.mjs';
-await withSite(process.argv[2] || 'dist', async site => {
+import { projectArg, withSite } from './preview.mjs';
+const { args, project, query } = projectArg(process.argv.slice(2));
+await withSite(args[0] || 'dist', async site => {
 const b = await firefox.launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
-await p.goto(site + '?soft#walk-entry'); await p.reload();
+await p.goto(site + query + '#walk-' + (project === 'aoyuan-loft' ? 'entry' : '')); await p.reload();
 await p.waitForFunction(() => window.__rendered, null, { timeout: 30000 });
-const res = await p.evaluate(() => {
+const res = project !== 'aoyuan-loft' ? await p.evaluate(genericWalk) : await p.evaluate(() => {
   const { player, keys, stepWalk } = window.__dbg; const log = [];
   const reset = () => Object.assign(player, { x: 1.3, z: 8.8, h: 0, yaw: 0 });
   const go = (yaw, cond, max = 1500) => { player.yaw = yaw; keys.KeyW = true; let n = 0; while (!cond() && n++ < max) stepWalk(0.02); keys.KeyW = false; log.push([+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), n > max ? 'STUCK' : n]); };
@@ -48,3 +50,18 @@ const res = await p.evaluate(() => {
 console.log(JSON.stringify(res));
 await b.close();
 });
+
+/** any house (runs in the page): from the start spot, walk each way until something stops the walker or 6 s pass; every leg
+ *  must move and stay inside the house (0..W, 0..D) on its floor. Prints the legs and "ok" / "STUCK" / "LEFT THE HOUSE" */
+function genericWalk() {
+  const { player, keys, stepWalk, viewer } = window.__dbg, { W, D } = viewer.built.bounds, log = [];
+  const start = { ...player }, h0 = player.h;
+  for (const [name, yaw] of [['-z', 0], ['+x', -Math.PI / 2], ['+z', Math.PI], ['-x', Math.PI / 2]]) {
+    Object.assign(player, start, { yaw }); keys.KeyW = true;
+    let n = 0; for (; n < 300; n++) { const x = player.x, z = player.z; stepWalk(0.02); if (Math.hypot(player.x - x, player.z - z) < 1e-4) break; }
+    keys.KeyW = false;
+    const moved = Math.hypot(player.x - start.x, player.z - start.z), inside = player.x > 0 && player.x < W && player.z > 0 && player.z < D && Math.abs(player.h - h0) < 0.5;
+    log.push([name, +player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2), !inside ? 'LEFT THE HOUSE' : moved > 0.2 ? 'ok' : 'STUCK']);
+  }
+  return log;
+}

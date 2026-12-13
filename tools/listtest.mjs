@@ -9,16 +9,18 @@ import { firefox } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { withSite } from './preview.mjs';
+import { projectArg, withSite } from './preview.mjs';
 import { shoppingList, money, toCsv, CSV_HEADER } from '../src/shopping.ts';
 
+// the checks use the default project's furniture (aoyuan-loft); --project only changes the URL and the files the totals come from
+const { args, project: projectId, query } = projectArg(process.argv.slice(2));
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const json = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
-const ikea = json('catalog/ikea.json'), furniture = json('projects/aoyuan-loft/furniture.json'), project = json('projects/aoyuan-loft/project.json');
+const ikea = json('catalog/ikea.json'), furniture = json(`projects/${projectId}/furniture.json`), project = json(`projects/${projectId}/project.json`);
 const expected = shoppingList(furniture.items, { ikea });
 const price = id => ikea.products.find(p => p.id === id)?.price;
 
-const [target = 'dist', out] = process.argv.slice(2);
+const [target = 'dist', out] = args;
 if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };
@@ -30,7 +32,7 @@ await withSite(target, async site => {
   const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   p.on('dialog', d => d.accept());
   const load = async hash => {
-    await p.goto(site + '?soft#' + hash); await p.reload();
+    await p.goto(site + query + '#' + hash); await p.reload();
     await p.waitForFunction(() => window.__rendered, null, { timeout: 30000 });
   };
   const shot = async name => { if (out) await p.screenshot({ path: `${out}/${name}.png` }); };

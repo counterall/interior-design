@@ -58,7 +58,8 @@ export interface Stairs {
 
 export interface View { p: V3; t: V3 }
 
-export interface WalkSpot { x: number; z: number; level: number; yaw: number; pitch: number; eye?: number }
+/** label: text of the spot's 漫游起点 button (spots without one have no button) */
+export interface WalkSpot { x: number; z: number; level: number; yaw: number; pitch: number; eye?: number; label?: string }
 
 export interface PlanChain { axis: 'x' | 'z'; at: number; side?: number; ticks: number[]; color?: string }
 export interface PlanDoor { hinge: XZ; closed: XZ; open: XZ }
@@ -66,8 +67,10 @@ export interface PlanNote { at: XZ; text: string; color?: string }
 export interface PlanLevel { chains?: PlanChain[]; doors?: PlanDoor[]; notes?: PlanNote[] }
 
 export interface Layout {
-  meta?: { title?: string; [field: string]: unknown };
-  dims: { W: number; D: number; D1?: number; F2: number; CEIL1?: number; CEIL2?: number; TOP?: number };
+  meta?: { title?: string; description?: string; [field: string]: unknown };
+  /** number of floors (default 2); a one-floor house has no F2 and no level-2 content (src/validate.ts) */
+  levels?: 1 | 2;
+  dims: { W: number; D: number; D1?: number; F2?: number; CEIL1?: number; CEIL2?: number; TOP?: number };
   materials: Record<string, MaterialDef>;
   floors?: Record<string, { holes?: { x: Range; z: Range }[]; raised?: { x: Range; z: Range; h: number }[] }>;
   stairs?: Stairs;

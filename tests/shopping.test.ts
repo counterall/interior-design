@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { files, catalog } from '../src/currentProject';
+import { files, catalog } from './loft';
 import { shoppingList, toCsv, csvCell, money, datesText, usesText, CSV_HEADER, type ShopItem } from '../src/shopping';
 import { IkeaCatalog, ProjectFile } from '../src/schema';
 import { crossCheck } from '../src/validate';

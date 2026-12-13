@@ -21,6 +21,7 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
   const store = viewer.store;
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [mode, setMode] = useState<Mode>('product');
+  const byFloor = viewer.built.levels === 2; // a one-floor house has no 按楼层
   // while the list is open, keys don't reach the plan / walk behind it (the viewer listens on window, bubble phase); Esc closes it
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { e.stopPropagation(); if (e.key === 'Escape') onClose(); };
@@ -60,10 +61,10 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
     <div id="shoplist" role="dialog" aria-label="IKEA 清单">
       <div className="shead">
         <h2>IKEA 清单</h2>
-        <div className="seg">
+        {byFloor && <div className="seg">
           <button className={mode === 'product' ? 'on' : undefined} data-shop-mode="product" onClick={() => setMode('product')}>按商品</button>
           <button className={mode === 'floor' ? 'on' : undefined} data-shop-mode="floor" onClick={() => setMode('floor')}>按楼层</button>
-        </div>
+        </div>}
         <button id="shop-close" aria-label="关闭" onClick={onClose}>✕</button>
       </div>
       {snap.count > 0 && <div className="sedits">含未保存的改动（{snap.count} 处）</div>}

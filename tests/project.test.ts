@@ -5,7 +5,7 @@ import { SCHEMAS, PART_TYPES, jsonSchemas, FurnitureFile, HouseFile, IkeaCatalog
 import { buyText, composeLayout, type Catalog, type ProjectFiles } from '../src/project';
 import { crossCheck, BUILDER_MATERIALS } from '../src/validate';
 import { formatJson } from '../src/format';
-import { files, catalog, layout } from '../src/currentProject';
+import { files, catalog, layout } from './loft';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');

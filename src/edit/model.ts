@@ -112,19 +112,19 @@ export function groupRotate(recs: Record<string, ItemRecord>, poses: Record<stri
 }
 
 /** floor geometry the editor checks a footprint against: 2F voids (house.floors["2"].holes) and where each floor ends */
-export interface FloorInfo { W: number; D: number; D1: number; holes2: Rect[] }
+export interface FloorInfo { W: number; D: number; D1: number; holes2: Rect[]; levels: 1 | 2 }
 export const floorInfo = (built: Built, floors?: Record<string, { holes?: { x: [number, number]; z: [number, number] }[] }>): FloorInfo =>
-  ({ ...built.bounds, holes2: (floors?.['2']?.holes ?? []).map(h => ({ x1: h.x[0], x2: h.x[1], z1: h.z[0], z2: h.z[1] })) });
+  ({ ...built.bounds, levels: built.levels, holes2: (floors?.['2']?.holes ?? []).map(h => ({ x1: h.x[0], x2: h.x[1], z1: h.z[0], z2: h.z[1] })) });
 
 /**
  * Does the item at `pose` stand where its floor has no floor? 2F: its footprint overlaps a void (the stairwell) by more than
- * 1 cm; 1F: it reaches past the 1F depth D1 (the entry wall; 2F runs on over the closet / storage). Returns the note to show,
+ * 1 cm; 1F: it reaches past the 1F depth D1 (in the loft 2F runs on past the 1F entry wall). Returns the note to show,
  * or null. Rugs count too (they would hang in the air).
  */
 export function floorProblem(rec: ItemRecord, pose: Pose, f: FloorInfo): string | null {
   const { obb, rect } = footprint(rec, pose), lv = pose.level ?? rec.level, flat = { ...obb, y1: 0, y2: 1 };
-  if (lv === 2 && f.holes2.some(h => obbOverlap(flat, rectObb(h, 0, 1)))) return '落在楼梯井上方（2F 这里没有楼板）';
-  if (lv === 1 && rect.z2 > f.D1 + COLLIDE_TOL) return '超出 1F（入户墙以外是 2F 才有的部分）';
+  if (lv === 2 && f.holes2.some(h => obbOverlap(flat, rectObb(h, 0, 1)))) return '落在楼梯井 / 楼板开洞上方（这里没有楼板）';
+  if (lv === 1 && rect.z2 > f.D1 + COLLIDE_TOL) return f.levels === 2 ? '超出 1F 楼板范围' : '超出楼板范围';
   return null;
 }
 

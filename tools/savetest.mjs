@@ -12,16 +12,18 @@ import { firefox } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { withSite } from './preview.mjs';
+import { projectArg, withSite } from './preview.mjs';
 import { formatJson } from '../src/format.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FILES = ['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', 'projects/aoyuan-loft/project.json', 'projects/aoyuan-loft/house.json', 'projects/aoyuan-loft/furniture.json'];
-const FUR = 'projects/aoyuan-loft/furniture.json';
+// the checks use the default project's furniture (aoyuan-loft); --project only changes the URL, paths and storage keys
+const { args, project, query } = projectArg(process.argv.slice(2));
+const FILES = ['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', ...['project', 'house', 'furniture'].map(k => `projects/${project}/${k}.json`)];
+const FUR = `projects/${project}/furniture.json`;
 const GOOD = 'github_pat_good', BAD = 'github_pat_bad';
 const b64 = s => Buffer.from(s, 'utf8').toString('base64');
 
-const [target = 'dist', out] = process.argv.slice(2);
+const [target = 'dist', out] = args;
 if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };
@@ -63,7 +65,7 @@ await withSite(target, async site => {
   const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   p.on('dialog', d => d.accept());
   const ready = () => p.waitForFunction(() => window.__rendered && window.__dbg?.viewer, null, { timeout: 30000 });
-  const load = async hash => { await p.goto(site + '?soft#' + hash); await p.reload(); await ready(); };
+  const load = async hash => { await p.goto(site + query + '#' + hash); await p.reload(); await ready(); };
   const shot = async name => { if (out) await p.screenshot({ path: `${out}/${name}.png` }); };
   const text = async sel => (await p.textContent(sel))?.trim() ?? null;
   const pose = id => p.evaluate(id => window.__dbg.viewer.store.pose(id), id);
@@ -105,7 +107,7 @@ await withSite(target, async site => {
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download-changes')]);
   const file = fs.readFileSync(await dl.path(), 'utf8');
   const edits = await p.evaluate(() => JSON.parse(JSON.stringify({ version: 2, ...window.__dbg.viewer.store.edits })));
-  check('download: file name', /^aoyuan-loft-改动-\d{8}-\d{4}\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  check('download: file name', new RegExp(`^${project}-改动-\\d{8}-\\d{4}\\.json$`).test(dl.suggestedFilename()), dl.suggestedFilename());
   check('download: content = the Edits v2 JSON', file === formatJson(edits), file.slice(0, 80));
 
   // ---- an error: 403 on the PUT ----
@@ -133,8 +135,8 @@ await withSite(target, async site => {
   const saved = JSON.parse(repo.get(FUR).text), ct = saved.items.find(i => i.id === 'coffee-table');
   check('PUT: content has the move (UTF-8 names intact)', near(ct.pos[0], t1.pos[0]) && ct.name === repoItem('coffee-table').name && repo.get(FUR).text === formatJson(saved));
   check('reload: the table is at the saved place', near((await pose('coffee-table')).pos[0], t1.pos[0]) && near(await p.evaluate(() => window.__dbg.itemGroups['coffee-table'].position.x), t1.pos[0]));
-  check('reload: 0 unsaved edits', (await count()) === 0 && (await p.evaluate(() => localStorage.getItem('interior-design:v2:aoyuan-loft:edits'))) === null);
-  check('reload: saved base stored', (await p.evaluate(() => JSON.parse(localStorage.getItem('interior-design:v2:aoyuan-loft:saved') || 'null')?.commitSha)) === lastCommit.sha);
+  check('reload: 0 unsaved edits', (await count()) === 0 && (await p.evaluate(() => localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:edits`))) === null);
+  check('reload: saved base stored', (await p.evaluate(() => JSON.parse(localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:saved`) || 'null')?.commitSha)) === lastCommit.sha);
   await p.waitForSelector('#deploy-status');
   check('deploy banner: 网站更新中…', (await text('#deploy-status span')) === '已保存 · 网站更新中…', await text('#deploy-status span'));
   await shot('deploy-pending');
@@ -207,10 +209,10 @@ await withSite(target, async site => {
   const savedWith = (fn, o) => { const f = JSON.parse(JSON.stringify(bundled)); fn(f); return { furniture: f, commitSha: 'seeded', committerDate: new Date(Date.now() + 3600e3).toISOString(), savedAt: Date.now(), ...o }; };
   const moveCt = f => { f.items.find(i => i.id === 'coffee-table').pos[0] = bundledCt.pos[0] + 0.25; };
   const seed = async saved => {
-    await p.evaluate(([s, tok]) => { localStorage.clear(); localStorage.setItem('interior-design:github-token', tok); localStorage.setItem('interior-design:v2:aoyuan-loft:saved', JSON.stringify(s)); }, [saved, GOOD]);
+    await p.evaluate(([s, tok]) => { localStorage.clear(); localStorage.setItem('interior-design:github-token', tok); localStorage.setItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:saved`, JSON.stringify(s)); }, [saved, GOOD]);
     await p.reload(); await ready();
   };
-  const savedKeyVal = () => p.evaluate(() => localStorage.getItem('interior-design:v2:aoyuan-loft:saved'));
+  const savedKeyVal = () => p.evaluate(() => localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:saved`));
   const notesText = async () => (await p.$('#editnotes')) ? await text('#editnotes') : '';
   live = false;
 

@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schema/project.schema.json",
+  "schemaVersion": 1,
+  "id": "demo-studio",
+  "name": "示例：单层小户型",
+  "currency": "CNY",
+  "hidden": true
+}

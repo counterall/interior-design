@@ -7,6 +7,24 @@ import type { Part } from './layout.ts';
  *  spiralChandelier bulb, wall/shapeWall default wall, panelXY + stair body default white, stair tread default oak) */
 export const BUILDER_MATERIALS = ['glass', 'brass', 'white', 'window', 'bulb', 'wall', 'oak'];
 
+/** floors: the views each level needs (views.all + views.f<level>), and nothing on a 2F that a one-floor house does not have
+ *  (items, labels, walk spots, house groups, 2F floor holes, stairs) */
+export function checkLevels({ house, furniture }: Pick<ProjectFiles, 'house' | 'furniture'>, where: string, err: (m: string) => void) {
+  const levels = house.levels === 1 ? 1 : 2;
+  for (const v of ['all', 'f1', ...(levels === 2 ? ['f2'] : [])]) if (!house.views[v]) err(`${where}: views.${v} is missing (needed: all${levels === 2 ? ', f1 and f2' : ' and f1'})`);
+  if (levels === 2) return;
+  const one = `${where}: a one-floor house (levels 1)`;
+  for (const it of [...house.items, ...furniture.items]) {
+    if (it.level === 2) err(`${one} has a level-2 item "${it.id}"`);
+    if ('group' in it && it.group === 'f2') err(`${one} has item "${it.id}" in group f2`);
+    for (const l of [it.label ?? []].flat()) if (l.level === 2) err(`${one} has a level-2 label on "${it.id}"`);
+  }
+  for (const [k, s] of Object.entries(house.walkSpots)) if (s.level === 2) err(`${one} has a level-2 walk spot "${k}"`);
+  if (house.floors?.['2']) err(`${one} has floors["2"]`);
+  if (house.stairs) err(`${one} has stairs`);
+  if (house.views.f2) err(`${one} has views.f2`);
+}
+
 /** cross-file checks that zod cannot do; returns the material / product / prefab names used. warn: things that do not stop the
  *  build (the catalog currency differs from the project's; products in buy lines without a price, as one line) */
 export function crossCheck(proj: ProjectFiles, catalog: Catalog, where: string, err: (m: string) => void, warn: (m: string) => void = () => {}) {
@@ -42,5 +60,6 @@ export function crossCheck(proj: ProjectFiles, catalog: Catalog, where: string, 
   const unpriced = [...used.products].filter(id => byId.has(id) && byId.get(id)!.price === undefined).sort();
   if (unpriced.length) warn(`${where}: ${unpriced.length} product${unpriced.length > 1 ? 's' : ''} in buy lines without a price (未定价): ${unpriced.join(', ')}`);
   for (const n of BUILDER_MATERIALS) if (!mats[n]) err(`${where}: material "${n}" is used by the builder but missing from the catalog`);
+  checkLevels(proj, where, err);
   return used;
 }

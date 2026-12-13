@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildLayout } from '../src/three/builder';
 import type { Layout } from '../src/layout';
-import { layout as realLayout, files, catalog } from '../src/currentProject';
+import { layout as realLayout, files, catalog } from './loft';
 import { corners, distToPoly, normRot, obbOf, obbOverlap, rectObb, rotateAbout, snapDelta, wallSnap, type Pose } from '../src/edit/geom';
 import { collides, collisionList, dragPose, footprint, houseObstacles, movable, poseOf, wallRects } from '../src/edit/model';
 import { EditStore, MAX_HISTORY, changesText, legacyStorageKey, loadEdits, migrateV1, reconcile, storageKey, type StorageLike } from '../src/edit/store';

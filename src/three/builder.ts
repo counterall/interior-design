@@ -68,7 +68,8 @@ function meshBoxes(g: THREE.Group): MeshBox[] {
 export const POSTER_BG: Record<string, string> = { bluenote: '#f1ead8', bw: '#2b2b2b', lp: '#1d1d1f', landscape: '#9fb6c4' };
 
 export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, makePoster }: BuildHooks) {
-  const { W, D, F2 } = layout.dims;
+  const { W, D } = layout.dims, levels: 1 | 2 = layout.levels === 1 ? 1 : 2;
+  const F2 = layout.dims.F2 ?? 0; // one-floor houses have no 2F (src/validate.ts rejects level-2 content there)
   const levelY = (lv: number) => (lv === 2 ? F2 : 0);
 
   // ---------- materials ----------
@@ -425,7 +426,7 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
   function heightAt(x: number, z: number, cur: number) {
     const s = stairHeight(x, z, cur);
     if (s !== null) return s; // stair is solid underneath, so 1F walkers are stopped by the height difference
-    if (cur > 2.0) {
+    if (levels === 2 && cur > F2 - 0.8) { // within 0.8 m of the 2F floor: the walker is upstairs
       if ((fl2.holes || []).some(a => x > a.x[0] && x < a.x[1] + 1e-9 && z > a.z[0] && z < a.z[1])) return 0;
       const r = (fl2.raised || []).find(a => x >= a.x[0] && x < a.x[1] && z >= a.z[0] && z <= a.z[1]);
       return F2 + (r ? r.h : 0);
@@ -482,5 +483,5 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
     delete records[id]; delete itemGroups[id];
   }
 
-  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, records, placeItem, addItem, removeItem, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2 };
+  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, records, placeItem, addItem, removeItem, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2, levels };
 }

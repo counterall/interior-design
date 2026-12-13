@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildLayout } from '../src/three/builder';
 import type { Layout } from '../src/layout';
-import { layout as realLayout } from '../src/currentProject';
+import { layout as realLayout } from './loft';
 import { unionRect, type Pose } from '../src/edit/geom';
 import { collides, footprint, groupDragPoses, groupRect, groupRotate, poseOf, wallRects } from '../src/edit/model';
 import { EditStore } from '../src/edit/store';

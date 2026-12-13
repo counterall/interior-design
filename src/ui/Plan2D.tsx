@@ -106,11 +106,12 @@ export function planElements(o: PlanInput): ReactElement[] {
     out.push(<line key={k()} x1={hx} y1={hy} x2={ox} y2={oy} stroke="#555" strokeWidth="1.5" />);
     out.push(<path key={k()} d={`M${cx} ${cy} A${R} ${R} 0 0 ${sweep} ${ox} ${oy}`} fill="none" stroke="#888" strokeWidth="1" strokeDasharray="3 3" />);
   }
-  // ghost of the other floor's outline: 2F runs 1.8 m further than 1F
-  {
-    const other = lv === 1 ? D : D1, [a, b] = P(0, 0), [c, d] = P(W, other), [e, f] = P(W / 2, D + 0.4);
-    out.push(<rect key={k()} x={Math.min(a, c)} y={Math.min(b, d)} width={Math.abs(c - a)} height={Math.abs(d - b)} fill="none" stroke="#d0453a" strokeWidth="1.2" strokeDasharray="6 4" />);
-    out.push(<text key={k()} x={e} y={f} fill="#d0453a" fontSize="11" textAnchor="middle" dominantBaseline="middle">{lv === 1 ? '虚线 = 2F 外轮廓：比 1F 长 1800（衣帽区 + 储藏区）' : '虚线 = 1F 到此为止（入户门墙）'}</text>);
+  // ghost of the other floor's outline, when the floors differ in depth (1F ends at dims.D1, 2F at D)
+  if (D1 !== D) {
+    const other = lv === 1 ? D : D1, [a, b] = P(0, 0), [c, d] = P(W, other), [e, f] = P(W / 2, Math.max(D, D1) + 0.4);
+    const diff = Math.round(Math.abs(D - D1) * 1000), text = lv === 1 ? `虚线 = 2F 外轮廓：比 1F ${D > D1 ? '长' : '短'} ${diff}` : '虚线 = 1F 外轮廓';
+    out.push(<rect key={k()} x={Math.min(a, c)} y={Math.min(b, d)} width={Math.abs(c - a)} height={Math.abs(d - b)} fill="none" stroke="#d0453a" strokeWidth="1.2" strokeDasharray="6 4" data-ghost="" />);
+    out.push(<text key={k()} x={e} y={f} fill="#d0453a" fontSize="11" textAnchor="middle" dominantBaseline="middle">{text}</text>);
   }
   // 1 m scale bar
   {
