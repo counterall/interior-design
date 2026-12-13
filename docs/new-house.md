@@ -8,7 +8,7 @@ npm run new-project -- helsinki-flat --name "赫尔辛基公寓" --floors 1 --si
 npm run check                      # the placeholder passes as written
 ```
 
-(The `--` after `new-project` passes the options to the tool; without it npm keeps them, and the tool stops with an error.)
+(The `--` after `new-project` passes the options to the tool; without it npm takes them as its own options; the tool notices and stops with an error.)
 
 `new-project` refuses an id that is not kebab-case (`a-z`, `0-9`, `-`) or a folder that exists, before writing anything.
 It writes `project.json`, a placeholder `house.json` (a floor slab per level, four shell walls with a door gap in the

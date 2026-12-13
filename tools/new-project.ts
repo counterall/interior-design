@@ -75,6 +75,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   const OPTS = ['--name', '--floors', '--size', '--root'];
   const usage = 'usage: npm run new-project -- <id> [--name "…"] [--floors 1|2] [--size <W>x<D>] [--root <dir>]';
   try {
+    // npm without "--" takes these flags as its own config (npm_config_<flag>); --name even takes its value with it
+    const swallowed = ['name', 'floors', 'size', 'root'].filter(k => process.env[`npm_config_${k}`] !== undefined);
+    if (swallowed.length) throw new Error(`npm took --${swallowed.join(', --')} as its own option: run it as "npm run new-project -- <id> …"\n${usage}`);
     const unknown = args.filter(a => a.startsWith('--') && !OPTS.includes(a));
     if (unknown.length) throw new Error(`unknown option ${unknown.join(' ')}\n${usage}`);
     for (const o of OPTS) { const i = args.indexOf(o); if (i >= 0 && (i + 1 >= args.length || args[i + 1].startsWith('--'))) throw new Error(`${o} needs a value\n${usage}`); }
