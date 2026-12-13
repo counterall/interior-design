@@ -28,7 +28,7 @@ export interface SchemeEnv {
   go: (sid: string) => void;
 }
 /** autosaved edits of a ?s= that could not be opened */
-export interface Orphan { sid: string; edits: Edits; discard: () => void }
+export interface Orphan { sid: string; name?: string; edits: Edits; discard: () => void }
 
 type Box =
   | { t: 'name'; mode: 'create' | 'rename'; error?: string }
@@ -106,7 +106,7 @@ export function SchemeMenu({ viewer, env, s }: { viewer: Viewer; env: SaveEnv; s
       const id = storageId(env.projectId, s.current);
       for (const k of [storageKey(id), savedKey(id)]) try { env.storage?.removeItem(k); } catch { /* ignore */ }
       const { [s.current]: _gone, ...pending } = s.index.pending;
-      saveIndex({ pending, deleted: { ...s.index.deleted, [s.current]: { commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now() } } });
+      saveIndex({ pending, deleted: { ...s.index.deleted, [s.current]: { commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now(), name: cur.name } } });
       s.go(MAIN);
     } else fail('没有删除方案', [res.status === 'invalid' ? res.errors[0] : res.message]);
   };
@@ -189,7 +189,7 @@ export function OrphanEdits({ o, projectId }: { o: Orphan; projectId: string }) 
   if (gone) return null;
   return (
     <div id="orphan-edits">
-      这台设备上还有方案「{o.sid}」的 {editCount(o.edits)} 处未保存改动。可以下载下来发给设计师，或者丢弃。
+      这台设备上还有方案「{o.name ?? o.sid}」的 {editCount(o.edits)} 处未保存改动。可以下载下来发给设计师，或者丢弃。
       <div className="sbtns">
         <Btn id="orphan-download" onClick={() => void downloadEdits(o.edits, projectId, o.sid)}>下载改动</Btn>
         <Btn id="orphan-discard" onClick={() => { o.discard(); setGone(true); }}>丢弃</Btn>

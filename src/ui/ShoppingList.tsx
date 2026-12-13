@@ -40,7 +40,6 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
   const rows: Row[] = mode === 'product' ? list.byProduct : list.byFloor.flatMap(f => f.rows);
   const other = data.others?.find(o => o.sid === vs);
   const cmp = useMemo(() => (other ? compareLists(list, shoppingList(other.items, data.catalog), data.catalog) : null), [other, list, data.catalog]);
-  const signed = (v: number) => (v > 0 ? '+' : '') + money(v, sym);
   // 按楼层 / 按物件: a row opens the 2D plan with its item selected (the #plan-f<level>-<id> URL preset; the query, e.g. ?p, stays)
   const pick = (r: Row) => {
     const u = r.uses[0], hash = `plan-f${u.level}-${u.id}`;
@@ -83,7 +82,7 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
           </select></label>
           {cmp && other && (
             <div id="shop-compare-result">
-              <div>「{other.name}」仓库版本 要买合计 <b id="shop-compare-total">{money(cmp.otherBuy, sym)}</b> · 当前方案{cmp.diff === 0 ? '一样' : cmp.diff > 0 ? '多' : '少'} <b id="shop-compare-diff">{cmp.diff === 0 ? money(0, sym) : signed(cmp.diff)}</b></div>
+              <div>「{other.name}」仓库版本 要买合计 <b id="shop-compare-total">{money(cmp.otherBuy, sym)}</b> · 当前方案{cmp.diff === 0 ? '一样' : cmp.diff > 0 ? '多' : '少'} <b id="shop-compare-diff" data-diff={cmp.diff}>{money(Math.abs(cmp.diff), sym)}</b></div>
               {cmp.rows.length ? (
                 <ul id="shop-compare-rows">{cmp.rows.map(r => <li key={r.key} data-cmp={r.key}>{r.name}{r.size ? ' ' + r.size : ''}{r.status === 'owned' ? '（已有）' : ''}：当前 {r.qty} · 「{other.name}」 {r.other}</li>)}</ul>
               ) : <div className="muted">两个方案买的东西数量一样</div>}

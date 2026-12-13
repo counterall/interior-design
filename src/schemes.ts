@@ -57,8 +57,8 @@ export interface CommitInfo { commitSha: string; committerDate: string; savedAt:
 export interface SchemeIndex {
   /** created on this device, maybe not bundled yet: opens from its saved base */
   pending: Record<string, CommitInfo & { name: string }>;
-  /** deleted on this device, maybe still bundled: hidden */
-  deleted: Record<string, CommitInfo>;
+  /** deleted on this device, maybe still bundled: hidden (name: for the note when it is asked for again) */
+  deleted: Record<string, CommitInfo & { name?: string }>;
 }
 export const indexKey = (projectId: string) => `interior-design:v2:${projectId}:schemes`;
 export const emptyIndex = (): SchemeIndex => ({ pending: {}, deleted: {} });
@@ -76,7 +76,10 @@ export function readIndex(storage: StorageLike | null, projectId: string): Schem
   let o: Partial<SchemeIndex> | null = null;
   try { o = JSON.parse(raw); } catch { return idx; }
   for (const [sid, v] of Object.entries(o?.pending ?? {})) if (isSid(sid) && isInfo(v) && typeof v.name === 'string' && v.name) idx.pending[sid] = v;
-  for (const [sid, v] of Object.entries(o?.deleted ?? {})) if (isSid(sid) && isInfo(v)) idx.deleted[sid] = v;
+  for (const [sid, v] of Object.entries(o?.deleted ?? {})) if (isSid(sid) && isInfo(v)) {
+    const name = (v as { name?: unknown }).name;
+    idx.deleted[sid] = { commitSha: v.commitSha, committerDate: v.committerDate, savedAt: v.savedAt, ...(typeof name === 'string' && name ? { name } : {}) };
+  }
   return idx;
 }
 export function writeIndex(storage: StorageLike | null, projectId: string, idx: SchemeIndex): boolean {
@@ -104,6 +107,8 @@ export interface SchemeChoice {
   pending?: true;
   /** the ?s= that could not be opened (deleted or unknown): main opened instead */
   missing?: string;
+  /** its name, when known */
+  name?: string;
   note?: string;
 }
 /** the scheme from the page's query string: ?s=<sid> opens it (bundled or pending, not deleted on this device); no ?s (or
@@ -111,7 +116,7 @@ export interface SchemeChoice {
 export function pickScheme(search: string, schemes: Record<string, FurnitureFile>, idx: SchemeIndex): SchemeChoice {
   const want = new URLSearchParams(search).get('s');
   if (!want || want === MAIN) return { sid: MAIN };
-  if (idx.deleted[want]) return { sid: MAIN, missing: want, note: `方案「${idx.pending[want]?.name ?? schemes[want]?.name ?? want}」已删除，已打开主方案` };
+  if (idx.deleted[want]) return { sid: MAIN, missing: want, name: idx.deleted[want].name ?? schemes[want]?.name, note: `方案「${idx.deleted[want].name ?? schemes[want]?.name ?? want}」已删除，已打开主方案` };
   if (Object.hasOwn(schemes, want)) return { sid: want };
   if (idx.pending[want]) return { sid: want, pending: true };
   return { sid: MAIN, missing: want, note: `没有找到方案「${want}」（可能已被删除），已打开主方案` };

@@ -74,7 +74,7 @@ if (choice.missing && storage) {
   const id = storageId(projectId, choice.missing);
   try {
     const e = parseEdits(JSON.parse(storage.getItem(storageKey(id)) ?? 'null'));
-    if (e && editCount(e)) orphan = { sid: choice.missing, edits: e, discard: () => { for (const k of [storageKey(id), savedKey(id)]) try { storage!.removeItem(k); } catch { /* ignore */ } } };
+    if (e && editCount(e)) orphan = { sid: choice.missing, name: choice.name, edits: e, discard: () => { for (const k of [storageKey(id), savedKey(id)]) try { storage!.removeItem(k); } catch { /* ignore */ } } };
   } catch { /* unreadable: nothing to offer */ }
 }
 
