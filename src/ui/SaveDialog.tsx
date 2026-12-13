@@ -42,25 +42,40 @@ export function SaveButtons({ viewer, env, edit, dragging }: { viewer: Viewer; e
   const [busy, setBusy] = useState(false);
 
   const download = (e: Edits = viewer.store.edits) => { void downloadEdits(e, env.projectId); };
-  const save = async (skipConflicts = false) => {
+  // while a save runs, the page is covered (no drags, taps, undo or leaving the editor) and keys are swallowed: an edit made
+  // meanwhile would not be in the commit and the reload would wipe it
+  useEffect(() => {
+    if (!busy) return;
+    const stop = (e: KeyboardEvent) => { e.stopPropagation(); e.preventDefault(); };
+    window.addEventListener('keydown', stop, true);
+    return () => window.removeEventListener('keydown', stop, true);
+  }, [busy]);
+  const save = async (skipConflicts?: Conflict[]) => {
     const token = getToken(env.storage);
     if (!token) { setBox({ t: 'settings', msg: '先设置 GitHub token，才能保存到仓库（没有 token 可以用「下载改动」发给设计师）' }); return; }
     setBusy(true); setBox(null);
-    const res = await saveEdits({ client: github(token, env.fetchFn), projectId: env.projectId, edits: viewer.store.edits, names: viewer.nameMap(), skipConflicts });
+    const before = viewer.store.edits;
+    const res = await saveEdits({ client: github(token, env.fetchFn), projectId: env.projectId, edits: before, names: viewer.nameMap(), skipConflicts });
+    const changed = viewer.store.edits !== before; // edited during the save anyway (should not happen: the page is covered)
     setBusy(false);
     if (res.status === 'saved') {
       const ok = env.storage && writeSavedBase(env.storage, env.projectId, { furniture: res.furniture, commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now() });
       if (ok) {
-        // the edits are in the commit: clear them and load the page again from the saved base (same code path as a normal load)
-        try { env.storage!.removeItem(storageKey(env.projectId)); } catch { /* reconcile drops them on load anyway */ }
+        // the edits are in the commit: clear them and load the page again from the saved base (same code path as a normal load).
+        // Edits made during the save stay: reconcile keeps those that still fit the saved base and notes the rest
+        if (!changed) try { env.storage!.removeItem(storageKey(env.projectId)); } catch { /* reconcile drops them on load anyway */ }
         (env.reload ?? (() => location.reload()))();
         return;
       }
-      viewer.discardAll();
+      if (!changed) viewer.discardAll();
       setBox({ t: 'message', title: `已保存到 GitHub（${res.count} 处改动）`, lines: ['这个浏览器不能本地存储：网站更新后（约 1–2 分钟）刷新页面就能看到。'] });
+    } else if (res.status === 'nothing' && res.dropped) {
+      if (!changed) viewer.discardAll();
+      setBox({ t: 'message', title: '没有保存', lines: ['冲突的改动已按你的选择丢弃，没有其他可保存的改动。'] });
     } else if (res.status === 'nothing') {
-      viewer.discardAll();
-      setBox({ t: 'message', title: '没有需要保存的改动', lines: ['仓库里的家具位置已经和这些改动一样，本地改动已清空。'] });
+      // the repo already has them (e.g. saved before, deploy pending): keep them so the plan does not jump back; once the site
+      // has the commit they are dropped silently on load
+      setBox({ t: 'message', title: '仓库里已经有这些改动了', lines: ['不需要再保存。网站更新后（约 1–2 分钟）刷新页面，这些未保存改动会自动消失。'] });
     } else if (res.status === 'conflicts') setBox({ t: 'conflicts', conflicts: res.conflicts });
     else if (res.status === 'invalid') setBox({ t: 'message', bad: true, title: '改动没有通过检查，没有保存：', lines: [...res.errors.slice(0, 10), ...(res.errors.length > 10 ? [`…另 ${res.errors.length - 10} 条`] : [])] });
     else if (res.kind === 'token') setBox({ t: 'settings', msg: res.message, ok: false });
@@ -72,6 +87,7 @@ export function SaveButtons({ viewer, env, edit, dragging }: { viewer: Viewer; e
       {edit && st.count > 0 && <Btn id="save" disabled={dragging || busy} title="保存到 GitHub" onClick={() => void save()}>{busy ? '保存中…' : '保存'}</Btn>}
       {st.count > 0 && <Btn id="download-changes" disabled={dragging} title="下载改动文件，发给设计师" onClick={() => download()}>下载改动</Btn>}
       {edit && <Btn id="save-settings" disabled={busy} title="保存设置" onClick={() => setBox({ t: 'settings' })}>⚙ 设置</Btn>}
+      {busy && createPortal(<div id="save-busy" className="savebusy" role="status">正在保存到 GitHub…</div>, document.body)}
       {box && createPortal(<>
       {box?.t === 'settings' && <SettingsBox env={env} msg={box.msg} ok={box.ok} onClose={() => setBox(null)} />}
       {box?.t === 'conflicts' && (
@@ -81,7 +97,7 @@ export function SaveButtons({ viewer, env, edit, dragging }: { viewer: Viewer; e
           <div className="muted">只保存其余的改动后，这些冲突的改动会被丢弃。需要的话先「下载冲突的改动」发给设计师。</div>
           <div className="sbtns">
             <Btn id="conflict-download" onClick={() => download(splitEdits(viewer.store.edits, box.conflicts).only)}>下载冲突的改动</Btn>
-            <Btn id="conflict-save-rest" onClick={() => void save(true)}>只保存其余</Btn>
+            <Btn id="conflict-save-rest" onClick={() => void save(box.conflicts)}>只保存其余</Btn>
             <Btn id="conflict-cancel" onClick={() => setBox(null)}>取消</Btn>
           </div>
         </div>
@@ -111,7 +127,7 @@ function SettingsBox({ env, msg, ok, onClose }: { env: SaveEnv; msg?: string; ok
     try {
       await github(token, env.fetchFn).verify();
       if (!setToken(env.storage, token)) { setStatus({ msg: '浏览器不允许本地存储，token 存不下来', ok: false }); return; }
-      setHas(true); setText(''); setStatus({ msg: '✓ token 可用，已保存在这台设备上', ok: true });
+      setHas(true); setText(''); setStatus({ msg: '✓ token 有效，已保存在这台设备上（写权限在第一次保存时检查）', ok: true });
     } catch (e) { setStatus({ msg: (e as Error).message, ok: false }); } finally { setBusy(false); }
   };
   return (

@@ -88,6 +88,8 @@ describe('github client', () => {
     expect(httpError(res(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Date.UTC(2026, 11, 13, 20, 5) / 1000) }))).toMatchObject({ kind: 'ratelimit' });
     expect(httpError(res(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1' })).message).toMatch(/限流.*\d\d:\d\d 以后再试/);
     expect(httpError(res(429))).toMatchObject({ kind: 'ratelimit' });
+    expect(httpError(res(403, { 'retry-after': '60', 'x-ratelimit-remaining': '4000' }))).toMatchObject({ kind: 'ratelimit' }); // secondary limit
+    expect(httpError(res(403, { 'retry-after': '60' })).message).toContain('1 分钟后再试');
     expect(httpError(res(429)).message).toContain('过一会儿再试');
     expect(httpError(res(404))).toMatchObject({ kind: 'notfound' });
     expect(httpError(res(404)).message).toContain('token 没有授权这个仓库');
@@ -173,7 +175,7 @@ describe('saveEdits', () => {
     if (r.status !== 'conflicts') return;
     expect(r.conflicts).toEqual([{ kind: 'move', id: sofa.id, name: sofa.name, text: expect.stringContaining(sofa.name) }]);
     expect(gh.reqs.some(q => q.method === 'PUT')).toBe(false);
-    const r2 = await run(gh, edits, { skipConflicts: true });
+    const r2 = await run(gh, edits, { skipConflicts: r.conflicts });
     expect(r2).toMatchObject({ status: 'saved', count: 1 });
     const put = gh.reqs.find(q => q.method === 'PUT')!;
     expect(put.body!.message).toContain(`删除 ${other.name}`);
@@ -181,6 +183,22 @@ describe('saveEdits', () => {
     const out = JSON.parse(gh.files.get(FUR)!.text) as FurnitureFile;
     expect(out.items.some(i => i.id === other.id)).toBe(false);
     expect(out.items.find(i => i.id === sofa.id)!.pos[0]).toBeCloseTo(itemPose(sofa).pos[0] + 1); // the repo's move stays
+  });
+  it('skipConflicts only drops the conflicts the user saw: a new one returns the dialog again', async () => {
+    const gh = fakeGitHub();
+    const f = clone(furniture); f.items.find(i => i.id === sofa.id)!.pos[0] += 1; f.items.find(i => i.id === other.id)!.pos[0] += 1;
+    gh.files.set(FUR, { text: formatJson(f), sha: 'b' });
+    const edits: Edits = { moves: { ...moveOf(sofa.id, 0.1).moves, ...moveOf(other.id, 0.1).moves }, added: {}, deleted: {} };
+    const r = await run(gh, edits, { skipConflicts: [{ kind: 'move', id: sofa.id }] });
+    expect(r.status).toBe('conflicts');
+    if (r.status === 'conflicts') expect(r.conflicts.map(c => c.id).sort()).toEqual([sofa.id, other.id].sort());
+    expect(gh.reqs.some(q => q.method === 'PUT')).toBe(false);
+  });
+  it('every entry an accepted conflict -> nothing (dropped)', async () => {
+    const gh = fakeGitHub();
+    const f = clone(furniture); f.items.find(i => i.id === sofa.id)!.pos[0] += 1;
+    gh.files.set(FUR, { text: formatJson(f), sha: 'b' });
+    expect(await run(gh, moveOf(sofa.id, 0.1), { skipConflicts: [{ kind: 'move', id: sofa.id }] })).toEqual({ status: 'nothing', dropped: true });
   });
   it('splitEdits: keep = the rest, only = the conflicting entries', () => {
     const edits: Edits = { ...moveOf(sofa.id, 0.1), deleted: { [other.id]: { base: 'x' } } };

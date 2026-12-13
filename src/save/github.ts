@@ -36,11 +36,14 @@ const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.g
 /** a failed response -> GitHubError (rate limit is checked before 403 / 429: GitHub uses both for it) */
 export function httpError(res: { status: number; headers: { get(k: string): string | null } }): GitHubError {
   const s = res.status, remaining = res.headers.get('x-ratelimit-remaining'), reset = Number(res.headers.get('x-ratelimit-reset'));
-  if (s === 429 || (s === 403 && remaining === '0')) {
+  // secondary rate limit: 403 with retry-after (seconds) while x-ratelimit-remaining is not 0
+  const ra = res.headers.get('retry-after'), retry = ra === null ? NaN : Number(ra);
+  if (s === 429 || (s === 403 && (remaining === '0' || retry > 0))) {
+    if (retry > 0) return new GitHubError('ratelimit', s, `GitHub 限流：请求太多，${Math.ceil(retry / 60)} 分钟后再试`);
     const at = Number.isFinite(reset) && reset > 0 ? `，${hhmm(new Date(reset * 1000))} 以后再试` : '，过一会儿再试';
     return new GitHubError('ratelimit', s, `GitHub 限流：请求太多${at}`);
   }
-  if (s === 401) return new GitHubError('token', s, 'token 无效或已过期：请在「⚙ 保存设置」里换一个新的');
+  if (s === 401) return new GitHubError('token', s, 'token 无效或已过期：请在「⚙ 设置」里换一个新的');
   if (s === 403) return new GitHubError('forbidden', s, '没有写权限：token 需要这个仓库的 Contents 读写权限（Read and write）');
   if (s === 404) return new GitHubError('notfound', s, '找不到仓库或文件，或者 token 没有授权这个仓库');
   if (s === 409) return new GitHubError('conflict', s, '保存时 furniture.json 刚被别人改过');

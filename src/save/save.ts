@@ -22,7 +22,8 @@ export const loadSchemas = (): Promise<Schemas> => import('../schema.ts').then(m
 export interface Conflict extends ConflictId { name: string; text: string }
 export type SaveResult =
   | { status: 'saved'; count: number; commitSha: string; committerDate: string; furniture: FurnitureFile; message: string }
-  | { status: 'nothing' }
+  /** dropped: every remaining entry was an accepted conflict (nothing left to save), else the repo already has the edits */
+  | { status: 'nothing'; dropped?: true }
   | { status: 'conflicts'; conflicts: Conflict[] }
   | { status: 'invalid'; errors: string[] }
   | { status: 'error'; message: string; kind: GitHubError['kind'] | 'unknown' };
@@ -33,8 +34,9 @@ export interface SaveOpts {
   edits: Edits;
   /** item names by id (repo + added items), for the commit message and the conflict list */
   names: Record<string, string>;
-  /** save the entries that do not conflict (the user chose 只保存其余) */
-  skipConflicts?: boolean;
+  /** the conflicts the user saw and chose to drop (只保存其余): the rest is saved. A conflict not in this list (the repo changed
+   *  again meanwhile) returns 'conflicts' again, so nothing is dropped unseen */
+  skipConflicts?: ConflictId[];
   branch?: string;
   schemas?: () => Promise<Schemas>;
 }
@@ -85,7 +87,8 @@ async function attempt(o: SaveOpts): Promise<SaveResult> {
   // 2. apply
   const r = applyEdits(remoteJson, o.edits);
   // 3. conflicts
-  if (r.conflictIds.length && !o.skipConflicts) {
+  const accepted = new Set((o.skipConflicts ?? []).map(key));
+  if (r.conflictIds.some(c => !accepted.has(key(c)))) {
     return { status: 'conflicts', conflicts: r.conflictIds.map(c => ({ ...c, name: o.names[c.id] || c.id, text: `${KIND_TEXT[c.kind]}「${o.names[c.id] || c.id}」：${WHY[c.kind]}` })) };
   }
   // 4. validate against the remote catalog + house at the same branch
@@ -112,7 +115,7 @@ async function attempt(o: SaveOpts): Promise<SaveResult> {
   if (errors.length) return { status: 'invalid', errors };
   // 5. nothing to commit
   const text = formatJson(r.furniture);
-  if (text === remote.text) return { status: 'nothing' };
+  if (text === remote.text) return r.conflictIds.length && editCount(splitEdits(o.edits, r.conflictIds).keep) === 0 ? { status: 'nothing', dropped: true } : { status: 'nothing' };
   // 6. commit
   const saved = r.conflictIds.length ? splitEdits(o.edits, r.conflictIds).keep : o.edits;
   const message = commitMessage(saved, o.names);

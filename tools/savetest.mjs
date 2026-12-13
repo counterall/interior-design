@@ -27,7 +27,7 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} 
 // ---- the fake repo ----
 const repo = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
 const puts = [];
-let commits = 0, failNextPut = 0, lastCommit = null, live = false;
+let commits = 0, failNextPut = 0, delayPut = 0, lastCommit = null, live = false;
 const setFurniture = fn => { const f = JSON.parse(repo.get(FUR).text); fn(f); repo.set(FUR, { text: formatJson(f), sha: 'blob-other' + Date.now() }); };
 
 await withSite(target, async site => {
@@ -45,6 +45,7 @@ await withSite(target, async site => {
     if (req.method() === 'GET') return json(200, { type: 'file', encoding: 'base64', content: b64(f.text).replace(/(.{60})/g, '$1\n'), sha: f.sha });
     const body = JSON.parse(req.postData());
     puts.push({ path: p, body });
+    if (delayPut) { const ms = delayPut; delayPut = 0; await new Promise(r => setTimeout(r, ms)); }
     if (failNextPut) { const s = failNextPut; failNextPut = 0; return json(s, { message: 'Resource not accessible by personal access token' }); }
     if (body.sha !== f.sha) return json(409, { message: 'sha mismatch' });
     commits++;
@@ -104,8 +105,13 @@ await withSite(target, async site => {
   check('download: content = the Edits v2 JSON', file === formatJson(edits), file.slice(0, 80));
 
   // ---- an error: 403 on the PUT ----
-  failNextPut = 403;
+  failNextPut = 403; delayPut = 1500;
   await p.click('#save');
+  await p.waitForSelector('#save-busy');
+  await p.keyboard.press('ArrowRight').catch(() => {});
+  await p.mouse.click(640, 400).catch(() => {});
+  check('while saving: the page is covered, keys and taps change nothing', (await p.isVisible('#save-busy')) && (await count()) === 1 && near((await pose('coffee-table')).pos[0], t1.pos[0]));
+  await shot('save-busy');
   await p.waitForSelector('#save-msg');
   check('403: 没有保存 + 没有写权限', (await text('#save-msg')) === '没有保存' && (await text('#savebox'))?.includes('没有写权限'), await text('#savebox'));
   check('403: edits kept', (await count()) === 1 && commits === 0);

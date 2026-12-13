@@ -99,6 +99,7 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `src/edit/model.ts` | Editor rules on top of the builder's item records: which items move (`movable`), footprint, collisions (per-mesh boxes vs other furniture on the floor, house walk colliders and plan walls; meshes under 3 cm such as rugs never collide), drag pose, floor check (`floorProblem`: 2F void, past the 1F end), 多选 group drag (wall snap on the outer rect) and rotate |
 | `src/edit/edits.ts` | Edits v2 data helpers: types, item hash, next free id / name, parse / serialize, `migrateItem` (old KALLAX buy lines in saved added items) |
 | `src/edit/apply.ts` | `applyEdits(furniture, edits)`: pure, browser-safe; used by `npm run apply-edits` and the GitHub save (conflicts also as `conflictIds`) |
+| `src/edit/store.ts` | Unsaved edits (moves, added, deleted), undo/redo history (group steps for 多选: `commitMany` / `removeMany`), localStorage autosave (load, v1 migration, reconcile with the repo), 复制改动 text |
 | `src/save/github.ts` | GitHub REST client for the save (verify token, read / write one file via the Contents API, `cache: 'no-store'`), UTF-8 base64, Chinese error messages (401 / 403 / rate limit / 404 / network) |
 | `src/save/save.ts` | `saveEdits()`: read furniture.json + sha → `applyEdits` → conflicts → validate against the remote catalog + house (zod via a lazy import, `crossCheck`) → `formatJson` → PUT, 409 retried once; commit message |
 | `src/save/savedBase.ts` | The saved furniture.json kept after a save until the site's build has it (`pickBase`, 24 h), `watchDeploy` (polls `version.json`) |
@@ -106,7 +107,6 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `src/buildInfo.ts` | The commit sha + date the bundle was built from (vite `define`) |
 | `src/ui/SaveDialog.tsx` | 保存 / 下载改动 / ⚙ 设置 buttons, token settings, conflict and error dialogs, the deploy status banner |
 | `docs/editor.md` | User guide (Chinese): editing, 保存到 GitHub, creating the token, 下载改动, iOS storage note |
-| `src/edit/store.ts` | Unsaved edits (moves, added, deleted), undo/redo history (group steps for 多选: `commitMany` / `removeMany`), localStorage autosave (load, v1 migration, reconcile with the repo), 复制改动 text |
 | `src/three/builder.ts` | Builds three.js objects, colliders, fading walls, labels and the walking floor-height function from the layout; keeps a record per item; after the build `placeItem()` moves one (group, its colliders in place, labels), `addItem()` / `removeItem()` add or take out one (colliders / plan rects spliced in place, geometries and label textures disposed; shared materials kept) |
 | `src/three/canvasArt.ts` | Label sprites and poster pictures drawn on canvases (`makeLabel`, `makePoster`, `LANDSCAPES`, seeded PRNG) |
 | `src/three/walk.ts` | First-person walk physics (`blocked`, `stepPlayer`), pure functions |
