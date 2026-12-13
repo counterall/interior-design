@@ -102,7 +102,7 @@ describe('builder placeItem', () => {
     // labels
     const la = moved.records['coffee-table'].labels.map(l => l.sp.position.toArray()), lb = fresh.records['coffee-table'].labels.map(l => l.sp.position.toArray());
     la.forEach((v, i) => v.forEach((n, j) => expect(n).toBeCloseTo(lb[i][j], 9)));
-    expect(moved.itemGroups['coffee-table'].matrixWorld.elements[12]).toBeCloseTo(2.1, 9); // world matrix refreshed (raycasts, select2D)
+    expect(moved.itemGroups['coffee-table'].matrixWorld.elements[12]).toBeCloseTo(2.1, 9); // world matrix refreshed (raycasts, selectItem)
   });
   it('the house shell (fading walls) cannot be moved; unknown ids fail', () => {
     const r = build();

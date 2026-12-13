@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyn
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SoftRenderer } from '../three/soft';
-import { PlanSvg } from './Plan2D';
+import { PlanSvg, type PlanSel } from './Plan2D';
 import { EditBar, EditNotes } from './EditBar';
 import { ShoppingList, type ShopData } from './ShoppingList';
 import { DeployStatus, type SaveEnv } from './SaveDialog';
@@ -85,6 +85,20 @@ function Btn({ on, onClick, children, ...rest }: BtnProps) {
   return <button className={on ? 'on' : undefined} onClick={(e: MouseEvent<HTMLButtonElement>) => { onClick(); e.currentTarget.blur(); }} {...rest}>{children}</button>;
 }
 
+const mm = (v: number) => Math.round(v * 1000);
+/** the selected item's size card in the 3D view (the 2D plan draws its own in the SVG): name, plan size, IKEA lines, 离左墙 /
+ *  离窗墙 (the same bounds as the 2D card: PlanSel x1..z2), 离地 for wall items, the warning when it overlaps or stands off its floor */
+export function SizeCard({ sel, bottom }: { sel: PlanSel; bottom: number }) {
+  return (
+    <div id="selcard" style={{ bottom }} data-id={sel.id}>
+      <div className="t">{sel.name} · {mm(sel.x2 - sel.x1)} × {mm(sel.z2 - sel.z1)} mm</div>
+      {sel.sub && <div className="s">{sel.sub}</div>}
+      <div className="d" id="selcard-dist">离左墙 {mm(sel.x1)} mm · 离窗墙 {mm(sel.z1)} mm{sel.height !== undefined ? ` · 离地 ${mm(sel.height)} mm` : ''}</div>
+      {sel.floorWarn ? <div className="w">{sel.floorWarn}</div> : sel.collides ? <div className="w">与其他物体重叠</div> : null}
+    </div>
+  );
+}
+
 /** memoised: viewer state changes re-render the panel, not the R3F root */
 const Scene3D = memo(function Scene3D({ viewer }: { viewer: Viewer }) {
   return (
@@ -103,7 +117,22 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
   const [folded, setFolded] = useState(() => innerWidth < 600);
   const [shopOpen, setShopOpen] = useState(false);
   const closeShop = useCallback(() => setShopOpen(false), []);
-  const is2d = s.view === '2d' && !s.walk;
+  // the 3D size card sits just above the hint line, which wraps to several lines on narrow screens
+  const hintRef = useRef<HTMLDivElement>(null);
+  const [cardBottom, setCardBottom] = useState(44);
+  const placeCard = useCallback(() => {
+    const el = hintRef.current;
+    if (el) { const b = Math.round(innerHeight - el.getBoundingClientRect().top + 6); setCardBottom(c => (c === b ? c : b)); }
+  }, []);
+  useLayoutEffect(placeCard); // after every render (the hint text and its offset change with the view and the toolbar)
+  useEffect(() => {
+    const el = hintRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(placeCard); ro.observe(el);
+    addEventListener('resize', placeCard); // the hint also moves without changing size (the 600 px breakpoint)
+    return () => { ro.disconnect(); removeEventListener('resize', placeCard); };
+  }, [placeCard]);
+  const is2d = s.view === '2d' && !s.walk, is3d = s.view === '3d' && !s.walk;
   const { layout } = viewer, twoFloors = viewer.built.levels === 2, stairs = layout.stairs ? ' · 楼梯可以走上去' : '';
   const hint = is2d && s.edit && s.multi
     ? '多选：点家具加入或移出 · 拖动任一件一起移动（5 cm 一格，整体离墙 10 cm 内贴墙）· ' + (s.touch ? '拖空白处平移' : '方向键微调 · Esc 清空')
@@ -112,9 +141,12 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
       : '点家具选中 · 拖动选中的家具（5 cm 一格，离墙 10 cm 内贴墙，按住 Shift 不吸附）· 方向键微调（Shift = 5 cm）· Ctrl+Z 撤销 · 再点一下选下面那件')
     : is2d
     ? (s.touch ? '单指拖动平移 · 双指缩放 · 点家具看尺寸（单位 mm）' : '拖动平移 · 滚轮缩放 · 点家具看尺寸和离墙距离（单位 mm）')
+    : is3d && s.edit
+    ? (s.touch ? '点家具选中 · 按住选中的家具拖动（5 cm 一格，离墙 10 cm 内贴墙）· 挂墙的上下拖动改离地 · 再点一下选后面那件 · 拖空白处转视角 · 1F 家具请切到「只看 1F」'
+      : '点家具选中 · 拖动选中的家具（5 cm 一格，离墙 10 cm 内贴墙，按住 Shift 不吸附）· 挂墙的上下拖动改离地 · Esc 取消拖动 · 方向键微调 · Ctrl+Z 撤销 · 拖空白处转视角 · 1F 家具请切到「只看 1F」')
     : s.soft ? '未检测到 WebGL：请在浏览器设置里开启硬件加速后刷新'
     : s.walk ? (s.touch ? '单指拖动看四周 · 右下方向键前后走、转身' + stairs : 'W/S 或 ↑↓ 前后 · A/D 侧移 · ←→ 转身 · 按住鼠标拖动看四周' + stairs + ' · Esc 退出')
-    : (s.touch ? '单指旋转 · 双指缩放/平移' : '拖动旋转 · 滚轮缩放 · 右键拖动平移');
+    : (s.touch ? '单指旋转 · 双指缩放/平移 · 点家具看尺寸' : '拖动旋转 · 滚轮缩放 · 右键拖动平移 · 点家具看尺寸');
   const modeOn = (m: Mode) => (is2d ? m === (s.mode === 'f2' ? 'f2' : 'f1') : !s.walk && s.mode === m);
   const padBtn = (k: string, label: string) => (
     <button data-pad={k} onPointerDown={e => { viewer.setPad(k, true); e.preventDefault(); }}
@@ -145,11 +177,12 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
       <div id="walkpad" style={{ display: s.walk ? 'grid' : 'none' }}>
         <span />{padBtn('f', '▲')}<span />{padBtn('l', '◀')}{padBtn('b', '▼')}{padBtn('r', '▶')}
       </div>
-      {is2d && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.plan?.sel ?? null} multi={s.multi} group={s.plan?.group ?? null} note={s.note} save={save} />}
+      {!s.walk && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.sel} multi={s.multi} group={s.plan?.group ?? null} note={s.note} save={save} is3d={is3d} />}
+      {is3d && s.sel && <SizeCard sel={s.sel} bottom={cardBottom} />}
       <EditNotes viewer={viewer} notes={notes} />
       {save && <DeployStatus env={save} />}
       {shop && shopOpen && <ShoppingList viewer={viewer} data={shop} onClose={closeShop} />}
-      <div id="hint" style={is2d && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
+      <div id="hint" ref={hintRef} style={!s.walk && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
     </>
   );
 }

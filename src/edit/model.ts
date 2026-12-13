@@ -356,3 +356,33 @@ export function nearestWallPose(built: Built, probe: ItemRecord, level: 1 | 2, a
   const mm = (v: number) => Math.round(v * 1000) / 1000 || 0;
   return { ...best.pose, pos: [mm(best.pose.pos[0]), mm(best.pose.pos[1])] };
 }
+
+// ---------- drags of wall items, the live elev preview (phase 6: 3D drag) ----------
+
+/**
+ * Pose of a wall item while dragged: the start pose moved by the pointer delta along its wall (delta[x] or delta[z], whichever
+ * the wall runs along; the part across the wall is dropped) and `dy` up (3D drags on the wall face plane; 2D passes 0). Both in
+ * 5 cm steps from the start (free = Shift: no steps); kept on its wall stretch (constrainWall) and its elev clamped to the floor
+ * under it and the ceiling (clampElev).
+ */
+export function wallDragPose(built: Built, rec: ItemRecord, start: Pose, delta: XZ, dy: number, hi: HeightInfo, free = false): Pose {
+  const w = wallSegment(built, rec, start), ti = w?.axis === 'z' ? 0 : 1;
+  const pos: XZ = [start.pos[0], start.pos[1]];
+  pos[ti] += free ? delta[ti] : snapDelta(delta[ti]);
+  const de = free ? dy : snapDelta(dy);
+  const want: Pose = Math.abs(de) > 1e-9 ? { ...start, pos, elev: roundPos((start.elev ?? 0) + de) } : { ...start, pos };
+  return clampElev(rec, constrainWall(built, rec, start, want), hi);
+}
+
+/**
+ * Move an item to `pose` during a drag (not committed): placeItem, plus the live height of a wall item's group (its labels and
+ * walk colliders stay at the built height until the commit rebuilds it). The builder put the
+ * group at rec.base, which already holds the elev it was built with, so a different pose.elev only offsets the group's y by
+ * the difference. rec.base stays as built (syncScene compares it to decide on a rebuild; the plan cut uses it). Placing the
+ * start pose again (cancel) puts the group back at rec.base.
+ */
+export function previewPlace(built: Built, id: string, pose: Pose) {
+  built.placeItem(id, pose);
+  const rec = built.records[id], dy = (pose.elev ?? 0) - (rec.item.elev ?? 0);
+  if (Math.abs(dy) > 1e-9) { rec.g.position.y = rec.base + dy; rec.g.updateMatrixWorld(true); }
+}
