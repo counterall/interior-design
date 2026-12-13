@@ -22,6 +22,22 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .panel.folded #fold::after{content:"展开"} .panel:not(.folded) #fold::after{content:"收起"}
 #hint{white-space:normal;max-width:min(560px,calc(100vw - 24px));text-align:center;bottom:14px}
 @media (max-width:600px){#hint{bottom:136px}.panel{max-width:calc(100vw - 48px)}}
+button:disabled{opacity:.45;cursor:default}
+#editbar{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#26282b}
+#editbar.open{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:rgba(255,255,255,.94);border-radius:12px;padding:8px;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+#editbar .erow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+#editbar button{min-width:44px;min-height:44px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#editbar .badge{background:#fff3d6;color:#8a5a00;border-radius:8px;padding:4px 8px;font-size:12px}
+#editbar .selname{font-weight:600;max-width:100%}
+#editbar .warn{color:#d42a2a;font-weight:600}
+#editbar .muted{color:#6b6f75}
+#editbar .pad{display:inline-flex;gap:4px}
+#editbar label.num{display:inline-flex;align-items:center;gap:3px;font-size:12px}
+#editbar input{width:58px;min-height:36px;font:inherit;padding:2px 6px;border:1px solid #c9ccd1;border-radius:6px}
+#editnotes{position:fixed;right:12px;top:12px;max-width:min(360px,calc(100vw - 24px));background:#fff3d6;color:#5c3d00;border-radius:10px;padding:8px 12px;font-size:12px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+#editnotes button{margin-top:6px}
+#copybox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));background:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px;font-size:13px}
+#copybox textarea{width:100%;box-sizing:border-box;font:12px/1.4 monospace}
 </style></head><body>
 <div id="root"></div>
 <script type="module" src="/src/main.tsx"></script>

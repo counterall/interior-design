@@ -25,11 +25,13 @@ export function buyText(b: BuyLine, p: Product): string {
   return p.name + (p.size ? ' ' + p.size : '') + ((b.qty ?? 1) > 1 ? ' ×' + b.qty : '') + (b.note ? '（' + b.note + '）' : '');
 }
 
-/** project files + catalog -> Layout. Regenerates each item's `ikea` strings from `buy` (size card, check.ts list). */
+/** project files + catalog -> Layout. Regenerates each item's `ikea` strings from `buy` (size card, check.ts list) and tags
+ *  each item with the file it came from (`source`: only furniture can be moved in the editor). */
 export function composeLayout({ house, furniture }: ProjectFiles, catalog: Catalog): Layout {
   const products = new Map(catalog.ikea.products.map(p => [p.id, p]));
-  const toItem = (it: HouseItem | FurnitureItem): Item => {
-    const out: Item = { ...it } as Item;
+  // shallow copies: pos / parts stay the imported arrays, so never mutate them (the editor replaces pos, never edits it)
+  const toItem = (it: HouseItem | FurnitureItem, source: Item['source']): Item => {
+    const out: Item = { ...it, source } as Item;
     if (it.buy?.length) out.ikea = it.buy.map(b => {
       const p = products.get(b.product);
       if (!p) throw new Error(`item ${it.id}: unknown product "${b.product}"`);
@@ -42,6 +44,6 @@ export function composeLayout({ house, furniture }: ProjectFiles, catalog: Catal
     ...rest,
     materials: { ...catalog.materials.materials, ...materials },
     prefabs: catalog.prefabs.prefabs,
-    items: [...items.map(toItem), ...furniture.items.map(toItem)],
+    items: [...items.map(it => toItem(it, 'house')), ...furniture.items.map(it => toItem(it, 'furniture'))],
   } as Layout;
 }

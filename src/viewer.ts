@@ -9,12 +9,29 @@ import { stepPlayer, viewDir, type Player, type WalkWorld } from './three/walk';
 import type { SoftRenderer } from './three/soft';
 import type { PlanInput, PlanSel } from './ui/Plan2D';
 import type { Layout } from './layout';
+import { EditStore, changesText } from './edit/store';
+import { collides, dragPose, footprint, houseObstacles, movable, poseOf, wallRects } from './edit/model';
+import { distToPoly, normRot, roundPos, rotateAbout, type Obb, type Pose, type XZ } from './edit/geom';
 
 export type Mode = 'all' | 'f1' | 'f2';
 export type ViewKind = '3d' | '2d';
 export type AnyRenderer = THREE.WebGLRenderer | SoftRenderer;
-export interface UiState { mode: Mode; walk: boolean; labels: boolean; spot: string | null; view: ViewKind; sel: PlanSel | null }
+export interface UiState {
+  mode: Mode; walk: boolean; labels: boolean; spot: string | null; view: ViewKind; sel: PlanSel | null;
+  /** 2D edit mode (编辑) */
+  edit: boolean;
+  /** a furniture drag is in progress */
+  dragging: boolean;
+  /** nudge step in metres (1 cm / 5 cm) */
+  step: number;
+}
 export interface Snapshot extends Readonly<Omit<UiState, 'sel'>> { soft: boolean; touch: boolean; plan: PlanInput | null }
+
+/** hit slop around the selected item's outline for starting a drag, in screen px */
+export const DRAG_SLOP = 24;
+/** pointer travel (px) before a press counts as a drag (or a pan) rather than a tap */
+const TAP_PX = 6;
+
 
 // meshes hidden in 2D because they hang above the plan cut (wall cabinets, ACs, chandelier, curtain rails …)
 const PLAN_HIDE_ABOVE = 1.4;
@@ -27,7 +44,9 @@ export class Viewer {
   readonly camera: THREE.PerspectiveCamera;
   readonly ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   readonly built: Built;
-  readonly ui: UiState = { mode: 'all', walk: false, labels: true, spot: null, view: '3d', sel: null };
+  readonly ui: UiState = { mode: 'all', walk: false, labels: true, spot: null, view: '3d', sel: null, edit: false, dragging: false, step: 0.01 };
+  /** unsaved furniture poses + undo history (src/edit/store.ts) */
+  readonly store: EditStore;
   readonly touch: boolean;
   readonly keys: Record<string, boolean> = {};
   readonly pad: Record<string, boolean> = {};
@@ -42,9 +61,14 @@ export class Viewer {
   controls!: OrbitControls;
   controls2!: OrbitControls;
   private cleanup: (() => void)[] = [];
+  private down2: { x: number; y: number } | null = null;
+  private drag2: { id: string; pointerId: number; start: Pose; cur: Pose; p0: XZ; sx: number; sy: number; moved: boolean } | null = null;
+  private houseObs: Record<number, Obb[]> = {};
 
-  constructor(layout: Layout) {
+  /** store: the edit store (main.tsx passes one with the repo poses and the autosave); default = the layout's poses, no storage */
+  constructor(layout: Layout, store?: EditStore) {
     this.layout = layout;
+    this.store = store ?? new EditStore(Object.fromEntries(layout.items.filter(i => i.source === 'furniture').map(i => [i.id, poseOf(i)])));
     this.camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 200);
     this.touch = matchMedia('(pointer:coarse)').matches;
     const scene = this.scene;
@@ -115,15 +139,53 @@ export class Viewer {
       t.addEventListener(type, fn as EventListener); this.cleanup.push(() => t.removeEventListener(type, fn as EventListener));
     };
     on(window, 'blur', () => { for (const k in this.keys) this.keys[k] = false; });
-    on(window, 'keydown', e => { this.keys[e.code] = true; if (e.code === 'Escape') this.exitWalk(); });
+    on(window, 'keydown', e => { this.keys[e.code] = true; if (e.code === 'Escape') this.exitWalk(); this.editKey(e); });
     on(window, 'keyup', e => { this.keys[e.code] = false; });
+    // 2D edit: dragging the selected item. Capture-phase listeners on window run before OrbitControls' and the viewer's own
+    // listeners on the canvas, so a press that starts a drag never reaches them (no pan, no tap).
+    const cap = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void) => {
+      window.addEventListener(type, fn as EventListener, true); this.cleanup.push(() => window.removeEventListener(type, fn as EventListener, true));
+    };
+    const swallow = (e: Event) => { e.stopImmediatePropagation(); e.preventDefault(); };
+    cap('pointerdown', e => {
+      if (this.drag2) { swallow(e); this.endDrag(true); return; } // a second finger ends the drag
+      if (e.target !== el || !this.dragHit(e)) return;
+      swallow(e);
+      const id = this.ui.sel!.id, start = this.store.pose(id);
+      this.drag2 = { id, pointerId: e.pointerId, start, cur: start, p0: this.planPoint(e.clientX, e.clientY), sx: e.clientX, sy: e.clientY, moved: false };
+      this.down2 = null; this.controls2.enabled = false; this.ui.dragging = true;
+      try { el.setPointerCapture(e.pointerId); } catch { /* synthetic events / old browsers */ }
+      this.emit();
+    });
+    cap('pointermove', e => {
+      const d = this.drag2;
+      if (!d || e.pointerId !== d.pointerId) return;
+      swallow(e);
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= TAP_PX) return;
+      d.moved = true;
+      const p = this.planPoint(e.clientX, e.clientY), rec = this.built.records[d.id];
+      d.cur = dragPose(rec, d.start, [p[0] - d.p0[0], p[1] - d.p0[1]], wallRects(this.built, rec.level), e.shiftKey);
+      this.place(d.id, d.cur); this.select2D(d.id); this.render2D();
+    });
+    const up = (e: PointerEvent) => {
+      const d = this.drag2;
+      if (!d || e.pointerId !== d.pointerId) return;
+      swallow(e);
+      try { el.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
+      if (e.type === 'pointercancel') this.endDrag(false);
+      else if (d.moved) this.endDrag(true);
+      else { this.endDrag(false); this.tapEdit(e.clientX, e.clientY); } // press + release on the selected item: cycle
+    };
+    cap('pointerup', up); cap('pointercancel', up);
+
     // pick furniture in 2D: a tap/click without dragging
-    let down2: { x: number; y: number } | null = null;
     const pointers2 = new Set<number>();
-    on(el, 'pointerdown', e => { pointers2.add(e.pointerId); if (this.ui.view === '2d') down2 = e.isPrimary && pointers2.size === 1 ? { x: e.clientX, y: e.clientY } : null; });
+    on(el, 'pointerdown', e => { pointers2.add(e.pointerId); if (this.ui.view === '2d') this.down2 = e.isPrimary && pointers2.size === 1 ? { x: e.clientX, y: e.clientY } : null; });
     on(window, 'pointerup', e => pointers2.delete(e.pointerId)); on(window, 'pointercancel', e => pointers2.delete(e.pointerId));
     on(el, 'pointerup', e => {
-      if (this.ui.view !== '2d' || !down2 || Math.hypot(e.clientX - down2.x, e.clientY - down2.y) > 6) return;
+      const down2 = this.down2;
+      if (this.ui.view !== '2d' || !down2 || Math.hypot(e.clientX - down2.x, e.clientY - down2.y) > TAP_PX) return;
+      if (this.ui.edit) { this.tapEdit(e.clientX, e.clientY); return; }
       const g = this.itemAt(e.clientX, e.clientY);
       if (g && this.ui.sel?.id === g.userData.item.id) { this.ui.sel = null; this.emit(); } else this.select2D(g);
       if (this.soft) this.renderNow(this.ortho);
@@ -141,9 +203,9 @@ export class Viewer {
 
     this.applyUrl(location.hash.slice(1));
     window.__ready = true;
-    window.__dbg = { layout: this.layout, itemGroups: this.built.itemGroups, player: this.player, keys: this.keys, stepWalk: this.stepWalk, render: () => { this.updateWalls(); this.updateLabels(); this.renderNow(this.activeCam()); } };
+    window.__dbg = { layout: this.layout, itemGroups: this.built.itemGroups, player: this.player, keys: this.keys, stepWalk: this.stepWalk, render: () => { this.updateWalls(); this.updateLabels(); this.renderNow(this.activeCam()); }, viewer: this };
   }
-  detach() { for (const fn of this.cleanup.splice(0)) fn(); this.controls?.dispose(); this.controls2?.dispose(); this.renderer = null; }
+  detach() { this.endDrag(false); for (const fn of this.cleanup.splice(0)) fn(); this.controls?.dispose(); this.controls2?.dispose(); this.renderer = null; }
 
   /** viewport resized (R3F has already resized the renderer) */
   resize() {
@@ -175,13 +237,14 @@ export class Viewer {
   // ---------- actions (UI buttons) ----------
   setMode(mode: Mode) {
     if (!this.renderer) return; // UI clicks before the renderer exists
-    this.exitWalk(); this.ui.mode = mode;
+    this.endDrag(false); this.exitWalk(); this.ui.mode = mode;
     if (this.ui.view === '2d') { this.ui.sel = null; this.fit2D(); }
     this.applyVisibility();
     if (this.ui.view === '3d') this.flyTo(this.layout.views[this.ui.mode]);
   }
   setView(v: ViewKind) {
     if (!this.renderer) return;
+    this.endDrag(false);
     if (v === '2d' && this.ui.walk) this.exitWalk();
     this.ui.view = v; this.ui.sel = null;
     if (v === '2d') { if (this.ui.mode === 'all') this.ui.mode = 'f1'; this.fit2D(); }
@@ -194,7 +257,7 @@ export class Viewer {
   }
   toggleWalk() { if (this.ui.walk) this.exitWalk(); else this.enterWalk('entry'); }
   enterWalk(spot: string) {
-    if (!this.renderer) return;
+    if (!this.renderer || this.drag2) return; // walk is off during a drag
     if (this.ui.view === '2d') this.setView('3d');
     const preset = this.presets[spot];
     Object.assign(this.player, { eye: 1.6 }, preset || this.presets.entry); this.ui.spot = preset ? spot : 'entry';
@@ -266,27 +329,145 @@ export class Viewer {
       lv, W, D, D1, vw: innerWidth, vh: innerHeight, P: this.P, plan: plan[lv],
       stairSteps: this.layout.stairs?.steps, level: this.layout.plan2d?.[lv],
       labels: this.ui.labels ? labelSprites.filter(sp => sp.userData.level === lv && sp.userData.text).map(sp => ({ x: sp.position.x, z: sp.position.z, text: String(sp.userData.text) })) : [],
-      sel: this.ui.sel,
+      sel: this.ui.sel, edit: this.ui.edit, inset: this.ui.edit ? this.inset : 0,
     };
   }
   private ray = new THREE.Raycaster();
-  itemAt(clientX: number, clientY: number): THREE.Object3D | null {
-    const { G } = this.built;
+  /** every pickable item under a screen point, nearest first (each once) */
+  itemsAt(clientX: number, clientY: number): THREE.Object3D[] {
+    const { G } = this.built, out: THREE.Object3D[] = [];
     this.ray.setFromCamera(new THREE.Vector2(clientX / innerWidth * 2 - 1, -(clientY / innerHeight) * 2 + 1), this.ortho);
     for (const h of this.ray.intersectObjects([this.lv2() === 2 ? G.f2 : G.f1], true)) {
       if (!h.object.visible) continue;
       let o: THREE.Object3D | null = h.object; while (o && !o.userData.item) o = o.parent;
-      if (o && pickable(o.userData.item)) return o;
+      if (o && pickable(o.userData.item) && !out.includes(o)) out.push(o);
     }
-    return null;
+    return out;
   }
+  itemAt(clientX: number, clientY: number): THREE.Object3D | null { return this.itemsAt(clientX, clientY)[0] ?? null; }
   select2D(id: string | THREE.Object3D | null) {
     const g = typeof id === 'string' ? this.built.itemGroups[id] : id;
     if (!g) { this.ui.sel = null; this.emit(); return; }
     const it = g.userData.item, bb = new THREE.Box3(), W = this.built.bounds.W;
     g.traverse(o => { if ((o as THREE.Mesh).isMesh && o.visible) bb.expandByObject(o); });
     this.ui.sel = { id: it.id, name: it.name || it.id, sub: (it.ikea || []).join(' · '), x1: Math.max(0, bb.min.x), x2: Math.min(W, bb.max.x), z1: bb.min.z, z2: bb.max.z };
+    const rec = this.built.records[it.id];
+    if (it.source === 'furniture' && rec?.boxes.length) {
+      const pose = this.store.pose(it.id);
+      Object.assign(this.ui.sel, {
+        movable: movable(it), rotY: normRot(pose.rotY), poly: footprint(rec, pose).poly,
+        collides: collides(this.built, it.id, pose, id => this.store.pose(id), this.houseObs[rec.level] ??= houseObstacles(this.built, rec.level)),
+      });
+    }
     this.emit();
+  }
+
+  // ---------- 2D editor (src/edit/): drag, nudge, rotate, distances, undo/redo, revert, discard ----------
+  setEdit(on: boolean) {
+    if (!this.renderer || this.ui.edit === on) return;
+    this.endDrag(false);
+    this.ui.edit = on;
+    if (this.ui.sel) this.select2D(this.ui.sel.id); else this.emit();
+    this.render2D();
+  }
+  setStep(step: number) { this.ui.step = step; this.emit(); }
+  /** px the edit toolbar takes at the bottom of the screen (measured by App): the size card stays above it */
+  inset = 0;
+  setInset(px: number) { if (px !== this.inset) { this.inset = px; if (this.ui.view === '2d') this.emit(); } }
+  private render2D() { if (this.soft && this.ui.view === '2d') this.renderNow(this.ortho); }
+  /** plan point (x, z) under a screen point (orthographic top view: unproject and drop y) */
+  planPoint(clientX: number, clientY: number): XZ {
+    const v = new THREE.Vector3(clientX / innerWidth * 2 - 1, -(clientY / innerHeight) * 2 + 1, 0).unproject(this.ortho);
+    return [v.x, v.z];
+  }
+  /** does a press start dragging the selected item? (edit mode, movable, primary pointer, within DRAG_SLOP px of its outline
+   *  or on any of its meshes under the point) */
+  private dragHit(e: PointerEvent): boolean {
+    const sel = this.ui.sel;
+    if (this.ui.view !== '2d' || this.ui.walk || !this.ui.edit || !sel?.movable || !sel.poly || !e.isPrimary) return false;
+    if (e.pointerType === 'mouse' && e.button !== 0) return false;
+    const [ax] = this.P(0, 0), [bx] = this.P(1, 0), pxPerM = Math.abs(bx - ax) || 1;
+    if (distToPoly(this.planPoint(e.clientX, e.clientY), sel.poly) * pxPerM <= DRAG_SLOP) return true;
+    return this.itemsAt(e.clientX, e.clientY).some(g => g.userData.item.id === sel.id);
+  }
+  /** finish (commit: one undo step if it moved) or cancel (back to the start pose) a drag */
+  endDrag(commit: boolean) {
+    const d = this.drag2;
+    if (!d) return;
+    this.drag2 = null; this.ui.dragging = false;
+    if (this.controls2) this.controls2.enabled = this.ui.view === '2d' && !this.ui.walk;
+    if (commit && d.moved) this.store.commit(d.id, d.cur);
+    else if (d.moved) this.place(d.id, d.start);
+    if (this.ui.sel?.id === d.id) this.select2D(d.id); else this.emit();
+    this.render2D();
+  }
+  /** edit-mode tap: the selected item again -> the next item stacked under the point; empty floor -> deselect */
+  private tapEdit(clientX: number, clientY: number) {
+    const hits = this.itemsAt(clientX, clientY), cur = this.ui.sel?.id;
+    const i = hits.findIndex(g => g.userData.item.id === cur);
+    this.select2D(hits.length ? hits[(i + 1) % hits.length] : null);
+    this.render2D();
+  }
+  /** move an item's group, colliders, labels and keep the layout item in step (new arrays: never mutate the imported pos) */
+  private place(id: string, pose: Pose) {
+    this.built.placeItem(id, pose);
+    const it = this.built.records[id].item;
+    it.pos = [pose.pos[0], pose.pos[1]]; it.rotY = pose.rotY;
+  }
+  /** set the selected item's pose as one undo step (merge: key merging rapid repeats, e.g. nudges) */
+  private commitSel(f: (p: Pose, id: string) => Pose, merge?: string) {
+    const sel = this.ui.sel;
+    if (!sel?.movable || this.drag2) return;
+    const pose = f(this.store.pose(sel.id), sel.id);
+    pose.pos = [roundPos(pose.pos[0]), roundPos(pose.pos[1])];
+    if (!this.store.commit(sel.id, pose, merge)) return;
+    this.place(sel.id, this.store.pose(sel.id)); this.select2D(sel.id); this.render2D();
+  }
+  nudge(dx: number, dz: number) { this.commitSel(p => ({ pos: [p.pos[0] + dx * this.ui.step, p.pos[1] + dz * this.ui.step], rotY: p.rotY }), 'nudge'); }
+  /** rotate to rotY degrees about the footprint centre */
+  setRotation(deg: number) {
+    if (!Number.isFinite(deg)) return;
+    this.commitSel((p, id) => rotateAbout(p, footprint(this.built.records[id], p).centre, deg));
+  }
+  rotateBy(deg: number) { const sel = this.ui.sel; if (sel) this.setRotation(this.store.pose(sel.id).rotY + deg); }
+  /** set the footprint's distance (mm) to the x = 0 wall (axis x, 离左墙) or the z = 0 window wall (axis z, 离窗墙) */
+  setDistance(axis: 'x' | 'z', mm: number) {
+    const sel = this.ui.sel;
+    if (!sel || !Number.isFinite(mm)) return;
+    const d = mm / 1000 - (axis === 'x' ? sel.x1 : sel.z1);
+    this.commitSel(p => ({ pos: axis === 'x' ? [p.pos[0] + d, p.pos[1]] : [p.pos[0], p.pos[1] + d], rotY: p.rotY }));
+  }
+  /** move items to their store poses after undo / redo / discard; reselect when one item changed */
+  private applyStore(ids: string[]) {
+    for (const id of ids) this.place(id, this.store.pose(id));
+    if (ids.length === 1) {
+      const lv = this.built.records[ids[0]].level;
+      if (this.ui.view === '2d' && lv !== this.lv2()) { this.ui.mode = lv === 2 ? 'f2' : 'f1'; this.fit2D(); this.applyVisibility(); }
+      this.select2D(ids[0]);
+    } else if (this.ui.sel) this.select2D(this.ui.sel.id); else this.emit();
+    this.render2D();
+  }
+  undo() { if (!this.drag2) this.applyStore(this.store.undo()); }
+  redo() { if (!this.drag2) this.applyStore(this.store.redo()); }
+  revertSel() { const sel = this.ui.sel; if (sel && !this.drag2 && this.store.revert(sel.id)) this.applyStore([sel.id]); }
+  discardAll() { if (!this.drag2) this.applyStore(this.store.discardAll()); }
+  /** 复制改动 text */
+  changesText() { return changesText(this.store.overrides, Object.fromEntries(this.layout.items.map(i => [i.id, i.name || i.id]))); }
+  /** keyboard in 2D edit mode: undo / redo, arrow-key nudges (Shift = 5 cm); ignored while an input has focus */
+  private editKey(e: KeyboardEvent) {
+    if (this.ui.view !== '2d' || this.ui.walk || !this.ui.edit) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); return; }
+    if (mod && k === 'y') { e.preventDefault(); this.redo(); return; }
+    const dir: Record<string, XZ> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; // screen up = window end (−z)
+    const v = dir[e.key];
+    if (!v || mod || !this.ui.sel?.movable) return;
+    e.preventDefault();
+    const old = this.ui.step; this.ui.step = e.shiftKey ? 0.05 : 0.01;
+    this.nudge(v[0], v[1]);
+    this.ui.step = old;
   }
 
   // ---------- walk ----------
@@ -327,6 +508,6 @@ declare global {
   interface Window {
     __ready?: boolean;
     __rendered?: boolean;
-    __dbg?: { layout: Layout; itemGroups: Record<string, THREE.Group>; player: Player; keys: Record<string, boolean>; stepWalk: (dt: number) => void; render: () => void };
+    __dbg?: { layout: Layout; itemGroups: Record<string, THREE.Group>; player: Player; keys: Record<string, boolean>; stepWalk: (dt: number) => void; render: () => void; viewer: Viewer };
   }
 }

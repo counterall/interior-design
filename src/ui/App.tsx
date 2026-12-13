@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SoftRenderer } from '../three/soft';
 import { PlanSvg } from './Plan2D';
+import { EditBar, EditNotes } from './EditBar';
 import type { AnyRenderer, Mode, Viewer } from '../viewer';
 
 // walk start buttons (the key must exist in layout.walkSpots; other spots still work via #walk-<name>)
@@ -62,7 +63,7 @@ function Driver({ viewer }: { viewer: Viewer }) {
   return null;
 }
 
-type BtnProps = { on?: boolean; onClick: () => void; children?: ReactNode; id?: string; style?: CSSProperties; [data: `data-${string}`]: string };
+type BtnProps = { on?: boolean; onClick: () => void; children?: ReactNode; id?: string; style?: CSSProperties; disabled?: boolean; [data: `data-${string}`]: string };
 function Btn({ on, onClick, children, ...rest }: BtnProps) {
   // blur after a click so the arrow keys / WASD keep driving the walk instead of the focused button
   return <button className={on ? 'on' : undefined} onClick={(e: MouseEvent<HTMLButtonElement>) => { onClick(); e.currentTarget.blur(); }} {...rest}>{children}</button>;
@@ -79,11 +80,14 @@ const Scene3D = memo(function Scene3D({ viewer }: { viewer: Viewer }) {
   );
 });
 
-export function App({ viewer }: { viewer: Viewer }) {
+export function App({ viewer, notes = [] }: { viewer: Viewer; notes?: string[] }) {
   const s = useSyncExternalStore(viewer.subscribe, viewer.getSnapshot);
   const [folded, setFolded] = useState(() => innerWidth < 600);
   const is2d = s.view === '2d' && !s.walk;
-  const hint = is2d
+  const hint = is2d && s.edit
+    ? (s.touch ? '点家具选中 · 按住选中的家具拖动（5 cm 一格，离墙 10 cm 内自动贴墙）· 再点一下选下面那件 · 拖空白处平移 · 双指缩放'
+      : '点家具选中 · 拖动选中的家具（5 cm 一格，离墙 10 cm 内贴墙，按住 Shift 不吸附）· 方向键微调（Shift = 5 cm）· Ctrl+Z 撤销 · 再点一下选下面那件')
+    : is2d
     ? (s.touch ? '单指拖动平移 · 双指缩放 · 点家具看尺寸（单位 mm）' : '拖动平移 · 滚轮缩放 · 点家具看尺寸和离墙距离（单位 mm）')
     : s.soft ? '未检测到 WebGL：请在浏览器设置里开启硬件加速后刷新'
     : s.walk ? (s.touch ? '单指拖动看四周 · 右下方向键前后走、转身 · 楼梯可以走上去' : 'W/S 或 ↑↓ 前后 · A/D 侧移 · ←→ 转身 · 按住鼠标拖动看四周 · 楼梯可以走上去 · Esc 退出')
@@ -106,19 +110,21 @@ export function App({ viewer }: { viewer: Viewer }) {
           <Btn data-view="2d" on={s.view === '2d'} onClick={() => viewer.setView('2d')}>2D 平面图</Btn>
         </div>
         <div className="row">
-          {MODES.map(([m, label]) => <Btn key={m} data-mode={m} on={modeOn(m)} onClick={() => viewer.setMode(m)} style={is2d && m === 'all' ? { display: 'none' } : undefined}>{label}</Btn>)}
+          {MODES.map(([m, label]) => <Btn key={m} data-mode={m} on={modeOn(m)} disabled={s.dragging} onClick={() => viewer.setMode(m)} style={is2d && m === 'all' ? { display: 'none' } : undefined}>{label}</Btn>)}
           <Btn id="labels" on={s.labels} onClick={() => viewer.toggleLabels()}>标签</Btn>
         </div>
-        <div className="row"><Btn id="walk" on={s.walk} onClick={() => viewer.toggleWalk()}>第一人称漫游</Btn></div>
+        <div className="row"><Btn id="walk" on={s.walk} disabled={s.dragging} onClick={() => viewer.toggleWalk()}>第一人称漫游</Btn></div>
         <div className="sub">漫游起点：</div>
         <div className="row">
-          {SPOT_BUTTONS.map(([k, label]) => <Btn key={k} data-spot={k} on={s.walk && s.spot === k} onClick={() => viewer.enterWalk(k)}>{label}</Btn>)}
+          {SPOT_BUTTONS.map(([k, label]) => <Btn key={k} data-spot={k} on={s.walk && s.spot === k} disabled={s.dragging} onClick={() => viewer.enterWalk(k)}>{label}</Btn>)}
         </div>
       </div>
       <div id="walkpad" style={{ display: s.walk ? 'grid' : 'none' }}>
         <span />{padBtn('f', '▲')}<span />{padBtn('l', '◀')}{padBtn('b', '▼')}{padBtn('r', '▶')}
       </div>
-      <div id="hint">{hint}</div>
+      {is2d && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.plan?.sel ?? null} />}
+      <EditNotes viewer={viewer} notes={notes} />
+      <div id="hint" style={is2d && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
     </>
   );
 }
