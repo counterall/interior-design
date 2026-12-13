@@ -108,10 +108,12 @@ export const currencySymbol = (code?: string) => (!code || code === 'CNY' ? '¥'
 
 export const STATUS_TEXT: Record<Status, string> = { buy: '要买', owned: '已有' };
 const floorName = (l: number) => (l === 2 ? '2F' : '1F');
+/** "1F 窗帘", but a name that already starts with its floor ("1F 窗帘") is not prefixed again */
+const onFloor = (l: number, name: string, sep: string) => (name.startsWith(floorName(l)) ? name : floorName(l) + sep + name);
 /** 楼层/物件 text of a row: "1F 书架 1 ×1、…" by product (qty per item when there are several), "1F · 书架 1" by floor */
 export function usesText(r: Row): string {
-  if (r.level) return `${floorName(r.level)} · ${r.uses[0].name}`;
-  return r.uses.map(u => `${floorName(u.level)} ${u.name}${r.uses.length > 1 || u.qty > 1 ? ` ×${u.qty}` : ''}`).join('、');
+  if (r.level) return onFloor(r.level, r.uses[0].name, ' · ');
+  return r.uses.map(u => `${onFloor(u.level, u.name, ' ')}${r.uses.length > 1 || u.qty > 1 ? ` ×${u.qty}` : ''}`).join('、');
 }
 
 /**

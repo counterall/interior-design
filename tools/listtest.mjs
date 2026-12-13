@@ -10,7 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { withSite } from './preview.mjs';
-import { shoppingList, money, CSV_HEADER } from '../src/shopping.ts';
+import { shoppingList, money, toCsv, CSV_HEADER } from '../src/shopping.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const json = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
@@ -106,6 +106,72 @@ await withSite(target, async site => {
   check('Ctrl+Z ignored while the list is open', await p.evaluate(() => !window.__dbg.viewer.store.has('dining-chair-1')));
   await p.keyboard.press('Escape');
   check('Esc closes the list', !(await p.$('#shoplist')));
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
+
+  // ---- CSV content: every cell equals toCsv() of the expected rows (by product, then 按楼层) ----
+  await load('all');
+  await p.click('#shop');
+  const csvOf = async () => { const [d] = await Promise.all([p.waitForEvent('download'), p.click('#shop-csv')]); return fs.readFileSync(await d.path(), 'utf8'); };
+  const csvP = await csvOf();
+  check('CSV (按商品): every cell as computed from the JSON files', csvP === toCsv(expected.byProduct, expected.totals),
+    csvP.split('\r\n').find((l, i) => l !== toCsv(expected.byProduct, expected.totals).split('\r\n')[i]));
+  await p.click('[data-shop-mode="floor"]');
+  const floorRowsExp = expected.byFloor.flatMap(f => f.rows), csvF = await csvOf();
+  check('CSV (按楼层): one line per buy line, as computed', csvF === toCsv(floorRowsExp, expected.totals),
+    csvF.split('\r\n').find((l, i) => l !== toCsv(floorRowsExp, expected.totals).split('\r\n')[i]));
+  // 打印 calls window.print()
+  await p.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
+  await p.click('#shop-print');
+  check('打印 calls window.print()', (await p.evaluate(() => window.__printed)) === 1);
+  await p.keyboard.press('Escape');
+
+  // ---- 2D plan (no edit mode): the list opens over the plan ----
+  await load('plan-f1');
+  await p.click('#shop');
+  check('清单 opens in 2D', (await p.isVisible('#shoplist')) && (await p.evaluate(() => window.__dbg.viewer.ui.view === '2d')));
+  check('2D: the list is on top of the plan', await p.evaluate(() => {
+    const r = document.querySelector('#shoplist').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + 20);
+    return !!e?.closest('#shoplist');
+  }));
+  check('2D: same total as in 3D', (await text('#shop-total')) === money(expected.totals.buy));
+  await shot('list-2d');
+  await p.click('#shop-close');
+
+  // ---- an old localStorage draft (Edits v2) whose added KALLAX has the old buy lines, plus an added owned chair ----
+  const repoItem = id => JSON.parse(JSON.stringify(furniture.items.find(i => i.id === id)));
+  const oldKallax = { ...repoItem('kallax-1'), id: 'kallax-3', name: '音乐墙柜 2', pos: [0.5, 3], buy: [{ product: 'kallax-77x77' }, { product: 'kallax-door-insert', qty: 4 }] };
+  const ownedChair = { ...repoItem('dining-chair-1'), id: 'dining-chair-9', name: '旧餐椅', pos: [3.2, 3], buy: [{ product: 'lisabo-chair', status: 'owned' }] };
+  const seed = async added => {
+    await p.evaluate(([k, v]) => localStorage.setItem(k, v), [`interior-design:v2:${project.id}:edits`,
+      JSON.stringify({ version: 2, moves: {}, deleted: {}, added: Object.fromEntries(added.map(a => [a.item.id, a])) })]);
+    await load('all');
+  };
+  await seed([{ item: oldKallax, from: 'kallax-1' }, { item: ownedChair, from: 'dining-chair-1' }]);
+  const seededExp = shoppingList([...furniture.items, { ...oldKallax, buy: [{ product: 'kallax-77x77-doors' }] }, ownedChair], { ikea });
+  check('old KALLAX draft: loads without a note', !(await p.$('#editnotes')) && !errs.length, (await p.textContent('#editnotes').catch(() => '')) || errs[0]);
+  check('old KALLAX draft: the added item is in the scene, migrated', await p.evaluate(() => JSON.stringify(window.__dbg.viewer.store.item('kallax-3')?.buy) === '[{"product":"kallax-77x77-doors"}]'));
+  await p.click('#shop');
+  const kRow = await p.$('#shoplist tr[data-row="kallax-77x77-doors|buy"] td:nth-child(2)');
+  check('old KALLAX draft: the list counts 3 KALLAX 77×77 with doors', (await kRow?.textContent()) === '3', await kRow?.textContent());
+  check('old KALLAX draft: 要买合计 includes the migrated KALLAX', (await text('#shop-total')) === money(seededExp.totals.buy), `${await text('#shop-total')} vs ${money(seededExp.totals.buy)}`);
+  const ownedRow = '#shoplist tr[data-row="lisabo-chair|owned"]';
+  check('owned: a separate greyed 已有 row', await p.$eval(ownedRow, e => e.classList.contains('owned') && getComputedStyle(e.querySelector('td')).color === 'rgb(154, 158, 165)' && e.querySelector('.tag')?.textContent === '已有').catch(() => false));
+  check('owned: 已有 total = the chair\'s price', (await text('#shop-owned')) === money(seededExp.totals.owned) && seededExp.totals.owned === chair, await text('#shop-owned'));
+  check('owned: the unsaved note counts the 2 added items', (await text('#shoplist .sedits')) === '含未保存的改动（2 处）', await text('#shoplist .sedits'));
+  await p.$eval(ownedRow, e => e.scrollIntoView({ block: 'center' }));
+  await shot('list-owned-kallax-draft');
+  await p.click('#shop-close');
+
+  // ---- over budget: an added item buying enough chairs to pass the budget turns the bar red ----
+  const many = Math.ceil((project.budget - expected.totals.buy) / chair) + 5;
+  const bulk = { ...repoItem('dining-chair-1'), id: 'dining-chair-10', name: '一堆椅子', pos: [3.2, 3.5], buy: [{ product: 'lisabo-chair', qty: many }] };
+  await seed([{ item: bulk, from: 'dining-chair-1' }]);
+  await p.click('#shop');
+  const overExp = shoppingList([...furniture.items, bulk], { ikea }).totals.buy;
+  const over = await p.$eval('#shop-budget', e => ({ cls: e.classList.contains('over'), bar: getComputedStyle(e.querySelector('.bar div')).backgroundColor, w: e.querySelector('.bar div').style.width, txt: e.textContent }));
+  check('over budget: red bar, full width, 超出 amount', over.cls && over.bar === 'rgb(212, 42, 42)' && over.w === '100%' && over.txt.includes(`超出 ${money(overExp - project.budget)}`), JSON.stringify(over));
+  await shot('list-over-budget');
+  await p.click('#shop-close');
   await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ---- phone viewport: full-screen list, opens from the folded panel ----

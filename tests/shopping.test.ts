@@ -3,8 +3,8 @@ import { files, catalog } from '../src/currentProject';
 import { shoppingList, toCsv, csvCell, money, datesText, usesText, CSV_HEADER, type ShopItem } from '../src/shopping';
 import { IkeaCatalog, ProjectFile } from '../src/schema';
 import { crossCheck } from '../src/validate';
-import { EditStore, loadEdits, storageKey, type StorageLike } from '../src/edit/store';
-import { migrateItem, toFile } from '../src/edit/edits';
+import { EditStore, loadEdits, reconcile, storageKey, type StorageLike } from '../src/edit/store';
+import { itemHash, migrateItem, toFile } from '../src/edit/edits';
 import { applyEdits } from '../src/edit/apply';
 import { itemComposer, type Catalog, type FurnitureItem, type ProjectFiles } from '../src/project';
 
@@ -47,6 +47,8 @@ describe('shoppingList', () => {
     ]);
     expect(l.byFloor[0].rows[1].note).toBe('收起');
     expect(usesText(l.byFloor[0].rows[1])).toBe('1F · 餐桌');
+    const named = shoppingList([it_('c', 1, [{ product: 'led' }], '1F 窗帘')], cat);
+    expect([usesText(named.byProduct[0]), usesText(named.byFloor[0].rows[0])]).toEqual(['1F 窗帘', '1F 窗帘']);
   });
   it('totals: 要买 (priced buy lines, exact in cents), 已有 (owned), 未定价 pieces, price date range', () => {
     expect(l.totals).toEqual({ buy: 1197 + 1299 + 299.7, owned: 99.9, unpriced: 2, dates: { from: '2026-12-09', to: '2026-12-13' } });
@@ -191,5 +193,90 @@ describe('KALLAX: one product with doors (old drafts migrated)', () => {
     const r = applyEdits(clone(files.furniture), edits);
     expect(r.conflicts).toEqual([]);
     expect(r.furniture.items.find(i => i.id === 'kallax-3')!.buy).toEqual([{ product: 'kallax-77x77-doors' }]);
+  });
+});
+
+describe('test audit (issue #33): edge cases', () => {
+  it('未定价 counts pieces of both statuses; an owned priced product adds to 已有 and to the price date range', () => {
+    const l = shoppingList([
+      it_('a', 1, [{ product: 'led', qty: 3 }, { product: 'led', status: 'owned', qty: 2 }]),
+      it_('b', 2, [{ product: 'table', status: 'owned' }, { product: 'chair', qty: 2 }]),
+    ], cat);
+    expect(l.totals).toEqual({ buy: 798, owned: 1299, unpriced: 5, dates: { from: '2026-12-09', to: '2026-12-13' } });
+    // owned rows stay separate from the buy row of the same product and come last
+    expect(l.byProduct.map(r => `${r.product}|${r.status}`)).toEqual(['chair|buy', 'led|buy', 'table|owned', 'led|owned']);
+  });
+  it('an item level other than 2 is listed on 1F; a floor with no buy lines has no group', () => {
+    const l = shoppingList([it_('x', 0, [{ product: 'chair' }]), it_('y', 2, [])], cat);
+    expect(l.byFloor.map(f => f.level)).toEqual([1]);
+  });
+  it('by floor rows carry subtotals per line, which add up to the by-product totals', () => {
+    const items = [it_('a', 1, [{ product: 'frame', qty: 3 }]), it_('b', 2, [{ product: 'frame', qty: 7 }, { product: 'chair' }])];
+    const l = shoppingList(items, cat);
+    const floorSum = l.byFloor.flatMap(f => f.rows).reduce((n, r) => n + Math.round((r.subtotal ?? 0) * 100), 0) / 100;
+    expect(floorSum).toBe(l.totals.buy);
+    expect(l.totals.buy).toBe(999 + 399);
+  });
+  it('CSV in 按楼层 view: one line per buy line with the floor in 楼层/物件, owned shown as 已有', () => {
+    const l = shoppingList([it_('a', 1, [{ product: 'chair', status: 'owned' }], '旧椅'), it_('b', 2, [{ product: 'table' }], '桌')], cat);
+    const lines = toCsv(l.byFloor.flatMap(f => f.rows), l.totals).slice(1).split('\r\n');
+    expect(lines.slice(1, 3)).toEqual([
+      '"LISABO 椅","","1","399","399","已有","1F · 旧椅",""',
+      '"LISABO 桌","88×78","1","1299","1299","要买","2F · 桌","https://www.ikea.cn/cn/zh/p/x/"',
+    ]);
+    expect(lines[3]).toBe('"要买合计","","","","1299","","",""');
+    expect(lines[4]).toBe('"已有","","","","399","","",""');
+  });
+  it('csvCell: negative numbers stay numbers; inner CR/LF and "-" in the middle are left alone', () => {
+    expect(csvCell(-5)).toBe('"-5"');
+    expect(csvCell('a-b')).toBe('"a-b"');
+    expect(csvCell('a\nb')).toBe('"a\nb"');
+    expect(csvCell(' =x')).toBe('" =x"');
+  });
+  it('crossCheck: one unpriced product is worded in the singular', () => {
+    const c = clone(catalog);
+    for (const p of c.ikea.products) Object.assign(p, { price: 1, priceDate: '2026-12-13' });
+    delete c.ikea.products.find(p => p.id === 'lisabo-chair')!.price;
+    const w: string[] = [];
+    crossCheck(files, c, 'p', () => {}, m => w.push(m));
+    expect(w).toEqual(['p: 1 product in buy lines without a price (未定价): lisabo-chair']);
+  });
+  it('the real catalog: every product with a price has a priceDate and an ikea.cn url; the sets have their priceNote', () => {
+    for (const p of catalog.ikea.products) if (p.price !== undefined) {
+      expect(p.priceDate, p.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(p.url, p.id).toMatch(/^https:\/\/www\.ikea\.cn\//);
+    }
+    for (const id of ['ivar-83-42', 'pax-wardrobe-100x58x201', 'lill-net-curtain', 'majgull-blackout-curtain'])
+      expect(catalog.ikea.products.find(p => p.id === id)?.priceNote, id).toBeTruthy();
+    expect(catalog.ikea.products.find(p => p.id === 'ivar-83-42')!.priceNote).toContain('侧板 ×3');
+  });
+  it('check.ts prints the 清单 totals line computed by shoppingList', async () => {
+    const { execFileSync } = await import('child_process');
+    const out = execFileSync(process.execPath, ['check.ts'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const t = shoppingList(files.furniture.items, catalog).totals;
+    expect(out).toContain(`清单: 要买 ${money(t.buy)} / 预算 ${money(50000)} · 已有 ${money(t.owned)} · 未定价 ${t.unpriced} 件`);
+  }, 60000);
+});
+
+describe('test audit (issue #33): KALLAX migration edge cases', () => {
+  const k1 = files.furniture.items.find(i => i.id === 'kallax-1')!;
+  const repo = Object.fromEntries(files.furniture.items.map(i => [i.id, i]));
+  it('migrateItem: door inserts alone are dropped (empty buy); an item without buy is returned as it is', () => {
+    expect(migrateItem({ buy: [{ product: 'kallax-door-insert', qty: 4 }] }).buy).toEqual([]);
+    const none = { name: 'x' } as { name: string; buy?: { product: string }[] };
+    expect(migrateItem(none)).toBe(none);
+  });
+  it('an old pending delete of kallax-1 (hash over the old buy lines) is dropped with the usual note; the new hash keeps it', () => {
+    const oldK1 = { ...clone(k1), buy: [{ product: 'kallax-77x77' }, { product: 'kallax-door-insert', qty: 4 }] };
+    const r = reconcile({ version: 2, moves: {}, added: {}, deleted: { 'kallax-1': { base: itemHash(oldK1) } } }, repo);
+    expect(r.edits.deleted).toEqual({});
+    expect(r.notes).toEqual([`「${k1.name}」在仓库里已被修改，以仓库为准，没有删除它`]);
+    const ok = reconcile({ version: 2, moves: {}, added: {}, deleted: { 'kallax-1': { base: itemHash(k1) } } }, repo);
+    expect(Object.keys(ok.edits.deleted)).toEqual(['kallax-1']);
+  });
+  it('an old added KALLAX that was since committed under the same id is dropped silently (the migrated item equals the repo one)', () => {
+    const committed = { ...clone(k1), buy: [{ product: 'kallax-77x77' }, { product: 'kallax-door-insert', qty: 4 }] };
+    const r = reconcile({ version: 2, moves: {}, added: { 'kallax-1': { item: committed, from: 'kallax-1' } }, deleted: {} }, repo);
+    expect([r.edits.added, r.notes]).toEqual([{}, []]);
   });
 });
