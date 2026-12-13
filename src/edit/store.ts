@@ -303,10 +303,10 @@ export class EditStore {
 const mm = (v: number) => Math.round(v * 1000);
 /** one pose as text; elev (origin height, wall items) when it is not 0 or `elev` asks for it (it changed in this move) */
 const poseText = (p: Pose, elev = false) => `${p.level === 2 ? '2F' : '1F'} (${mm(p.pos[0])}, ${mm(p.pos[1])}) mm, ${normRot(p.rotY)}°${elev || p.elev ? `, elev ${mm(p.elev ?? 0)} mm` : ''}`;
-/** 复制改动 text: one line per moved / added / deleted item, then the Edits v2 JSON for the agent (npm run apply-edits) */
-export function changesText(e: Edits, names: Record<string, string>): string {
+/** one line per moved / added / deleted item (复制改动 text, the GitHub save's commit message) */
+export function changeLines(e: Edits, names: Record<string, string>): string[] {
   const nm = (id: string) => names[id] || id;
-  const lines = [
+  return [
     ...Object.keys(e.moves).sort().map(id => { const { base, value } = e.moves[id], el = (base.elev ?? 0) !== (value.elev ?? 0); return `移动 ${nm(id)}（${id}）：${poseText(base, el)} → ${poseText(value, el)}`; }),
     ...Object.keys(e.added).map(id => {
       const a = e.added[id], from = a.from?.startsWith('prefab:') ? `添加自 ${a.from.slice(7)}` : a.from ? `复制自 ${nm(a.from)}（${a.from}）` : '新增';
@@ -314,5 +314,10 @@ export function changesText(e: Edits, names: Record<string, string>): string {
     }),
     ...Object.keys(e.deleted).sort().map(id => `删除 ${nm(id)}（${id}）`),
   ];
+}
+
+/** 复制改动 text: one line per moved / added / deleted item, then the Edits v2 JSON for the agent (npm run apply-edits) */
+export function changesText(e: Edits, names: Record<string, string>): string {
+  const lines = changeLines(e, names);
   return [`家具改动 ${lines.length} 处（x = 离左墙，z = 离窗墙，原点 pos；elev = 原点抬高）：`, ...lines, '', formatJson(toFile(e)).trimEnd()].join('\n');
 }

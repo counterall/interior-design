@@ -6,6 +6,7 @@ import { SoftRenderer } from '../three/soft';
 import { PlanSvg } from './Plan2D';
 import { EditBar, EditNotes } from './EditBar';
 import { ShoppingList, type ShopData } from './ShoppingList';
+import { DeployStatus, type SaveEnv } from './SaveDialog';
 import type { AnyRenderer, Mode, Viewer } from '../viewer';
 
 // walk start buttons (the key must exist in layout.walkSpots; other spots still work via #walk-<name>)
@@ -81,8 +82,8 @@ const Scene3D = memo(function Scene3D({ viewer }: { viewer: Viewer }) {
   );
 });
 
-/** shop: catalog + project for the 清单 (no 清单 button without it) */
-export function App({ viewer, notes = [], shop }: { viewer: Viewer; notes?: string[]; shop?: ShopData }) {
+/** shop: catalog + project for the 清单 (no 清单 button without it); save: the GitHub save (no 保存 / 下载改动 without it) */
+export function App({ viewer, notes = [], shop, save }: { viewer: Viewer; notes?: string[]; shop?: ShopData; save?: SaveEnv }) {
   const s = useSyncExternalStore(viewer.subscribe, viewer.getSnapshot);
   const [folded, setFolded] = useState(() => innerWidth < 600);
   const [shopOpen, setShopOpen] = useState(false);
@@ -128,8 +129,9 @@ export function App({ viewer, notes = [], shop }: { viewer: Viewer; notes?: stri
       <div id="walkpad" style={{ display: s.walk ? 'grid' : 'none' }}>
         <span />{padBtn('f', '▲')}<span />{padBtn('l', '◀')}{padBtn('b', '▼')}{padBtn('r', '▶')}
       </div>
-      {is2d && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.plan?.sel ?? null} multi={s.multi} group={s.plan?.group ?? null} note={s.note} />}
+      {is2d && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.plan?.sel ?? null} multi={s.multi} group={s.plan?.group ?? null} note={s.note} save={save} />}
       <EditNotes viewer={viewer} notes={notes} />
+      {save && <DeployStatus env={save} />}
       {shop && shopOpen && <ShoppingList viewer={viewer} data={shop} onClose={closeShop} />}
       <div id="hint" style={is2d && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
     </>
