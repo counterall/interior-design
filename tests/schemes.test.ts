@@ -321,6 +321,96 @@ describe('review fixes', () => {
   });
 });
 
+describe('test audit: retries, exhausted sids, repo names, edge picks', () => {
+  const client = (gh: ReturnType<typeof fakeGitHub>) => github('tok', gh.fetchFn);
+  /** the first `method` request: another device changes the file (new sha, the bed moved) and the request gets a 409 */
+  const raceOnce = (method: string) => {
+    let done = false;
+    const gh: ReturnType<typeof fakeGitHub> = fakeGitHub({ [SCHEME_PATH]: schemeFile('甲') }, {
+      status: q => {
+        if (done || q.method !== method || q.path !== SCHEME_PATH) return null;
+        done = true;
+        const f = gh.json(SCHEME_PATH), bed = f.items.find(i => i.id === 'bed')!;
+        bed.pos = [bed.pos[0] + 0.1, bed.pos[1]];
+        gh.files.set(SCHEME_PATH, { text: formatJson(f), sha: 'blob-theirs' });
+        return 409;
+      },
+    });
+    return gh;
+  };
+  const bedX = furniture.items.find(i => i.id === 'bed')!.pos[0];
+
+  it('保存 on a scheme: a 409 reads the file again and PUTs with the new sha; both changes are kept', async () => {
+    const gh = raceOnce('PUT');
+    const r = await saveEdits({ client: client(gh), projectId: 'aoyuan-loft', schemeId: SID, schemeName: '甲', edits: moveOf(furniture, sofa.id, 0.1), names, schemas });
+    expect(r).toMatchObject({ status: 'saved', sid: SID, count: 1 });
+    expect(gh.reqs.filter(q => q.method === 'PUT').map(q => q.body!.sha)).toEqual(['blob6', 'blob-theirs']);
+    const f = gh.json(SCHEME_PATH);
+    expect(f.items.find(i => i.id === sofa.id)!.pos[0]).toBeCloseTo(sofa.pos[0] + 0.1);
+    expect(f.items.find(i => i.id === 'bed')!.pos[0]).toBeCloseTo(bedX + 0.1);
+    expect(f.name).toBe('甲');
+  });
+  it('改名: a 409 reads the file again; the other device\'s change survives the rename', async () => {
+    const gh = raceOnce('PUT');
+    const r = await renameScheme({ client: client(gh), projectId: 'aoyuan-loft', schemeId: SID, name: '乙', schemas });
+    expect(r).toMatchObject({ status: 'done', furniture: { name: '乙' } });
+    expect(gh.reqs.filter(q => q.method === 'PUT').map(q => q.body!.sha)).toEqual(['blob6', 'blob-theirs']);
+    expect(gh.json(SCHEME_PATH).name).toBe('乙');
+    expect(gh.json(SCHEME_PATH).items.find(i => i.id === 'bed')!.pos[0]).toBeCloseTo(bedX + 0.1);
+  });
+  it('删除: a 409 reads the sha again and deletes; 409 twice -> a conflict error naming the file', async () => {
+    const gh = raceOnce('DELETE');
+    expect(await deleteScheme({ client: client(gh), projectId: 'aoyuan-loft', schemeId: SID, name: '甲' })).toMatchObject({ status: 'done' });
+    expect(gh.reqs.filter(q => q.method === 'DELETE').map(q => q.body!.sha)).toEqual(['blob6', 'blob-theirs']);
+    expect(gh.files.has(SCHEME_PATH)).toBe(false);
+    const always = fakeGitHub({ [SCHEME_PATH]: schemeFile('甲') }, { status: q => (q.method === 'DELETE' ? 409 : null) });
+    const r = await deleteScheme({ client: client(always), projectId: 'aoyuan-loft', schemeId: SID, name: '甲' });
+    expect(r).toMatchObject({ status: 'error', kind: 'conflict', message: expect.stringContaining(SCHEME_PATH) });
+    expect(always.files.has(SCHEME_PATH)).toBe(true);
+  });
+  it('另存为: every sid taken (422 five times) -> an "exists" error, nothing written', async () => {
+    const gh = fakeGitHub({}, { status: q => (q.method === 'PUT' ? 422 : null) });
+    const now = Date.UTC(2026, 11, 13, 21);
+    const r = await createScheme({ client: client(gh), projectId: 'aoyuan-loft', edits: emptyEdits(), names, schemas, name: '新', taken: [], now: () => now });
+    expect(r).toMatchObject({ status: 'error', kind: 'exists' });
+    const puts = gh.reqs.filter(q => q.method === 'PUT');
+    expect(puts).toHaveLength(5);
+    expect(new Set(puts.map(q => q.path)).size).toBe(5); // a new sid each time
+    expect(puts.every(q => q.body!.sha === undefined)).toBe(true);
+    expect([...gh.files.keys()].some(k => k.includes('/schemes/'))).toBe(false);
+  });
+  it('另存为: the repo-name check skips a listed scheme that is gone (404) and non-JSON / unreadable files', async () => {
+    const gone = schemePath('aoyuan-loft', 's-gone');
+    const gh = fakeGitHub({ [gone]: schemeFile('已删'), 'projects/aoyuan-loft/schemes/README.md': '# x', [schemePath('aoyuan-loft', 's-junk')]: '{nope' },
+      { status: q => (q.method === 'GET' && q.path === gone ? 404 : null) });
+    const r = await createScheme({ client: client(gh), projectId: 'aoyuan-loft', edits: emptyEdits(), names, schemas, name: '已删', taken: [] });
+    expect(r).toMatchObject({ status: 'saved' });
+    expect(gh.reqs.some(q => q.path.endsWith('README.md'))).toBe(false);
+  });
+  it('另存为 / 改名: any other error reading a listed scheme stops (no PUT): a duplicate name would block every deploy', async () => {
+    const other = schemePath('aoyuan-loft', 's-other');
+    const gh = fakeGitHub({ [SCHEME_PATH]: schemeFile('甲'), [other]: schemeFile('乙') }, { status: q => (q.method === 'GET' && q.path === other ? 500 : null) });
+    expect(await createScheme({ client: client(gh), projectId: 'aoyuan-loft', edits: emptyEdits(), names, schemas, name: '丙', taken: [] })).toMatchObject({ status: 'error', kind: 'http' });
+    expect(await renameScheme({ client: client(gh), projectId: 'aoyuan-loft', schemeId: SID, name: '丙', schemas })).toMatchObject({ status: 'error', kind: 'http' });
+    expect(gh.reqs.some(q => q.method === 'PUT')).toBe(false);
+  });
+  it('pickScheme: a tombstone without a name uses the bundled name; deleted beats pending; listSchemes hides it', () => {
+    const info = { commitSha: 'c', committerDate: '2026-12-13T20:00:00Z', savedAt: 1 };
+    const bundled = { 's-a': asScheme(clone(furniture), 's-a', '甲') };
+    expect(pickScheme('?s=s-a', bundled, { pending: {}, deleted: { 's-a': info } })).toMatchObject({ sid: MAIN, missing: 's-a', name: '甲', note: '方案「甲」已删除，已打开主方案' });
+    const idx: SchemeIndex = { pending: { 's-p': { name: '新', ...info } }, deleted: { 's-p': { ...info, name: '新' } } };
+    expect(pickScheme('?s=s-p', {}, idx)).toMatchObject({ sid: MAIN, missing: 's-p', note: expect.stringContaining('已删除') });
+    expect(listSchemes(furniture, {}, idx).map(s => s.sid)).toEqual([MAIN]);
+  });
+  it('the dropdown sorts names in zh order with the sid as a tie-break and never lists a bundled sid twice when also pending', () => {
+    const info = { commitSha: 'c', committerDate: '2026-12-13T20:00:00Z', savedAt: 1 };
+    const bundled = { 's-b': asScheme(clone(furniture), 's-b', '同名'), 's-a': asScheme(clone(furniture), 's-a', '同名') };
+    const l = listSchemes(furniture, bundled, { pending: { 's-a': { name: '同名', ...info } }, deleted: {} });
+    expect(l.map(s => s.sid)).toEqual([MAIN, 's-a', 's-b']);
+    expect(l.some(s => s.pending)).toBe(false);
+  });
+});
+
 describe('the edits file carries the scheme', () => {
   const e = moveOf(furniture, sofa.id, 0.1);
   it('toFile / editsFileText / editsFileName / changesText; parseEdits accepts it, editsScheme reads it', () => {

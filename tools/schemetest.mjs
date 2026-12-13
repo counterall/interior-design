@@ -7,7 +7,9 @@
 // the deploy with the hash kept, the source's edits cleared); the created file passes check.ts; ?s switching keeps the hash and
 // autosaved edits stay per scheme; 清单 对比; 改名 (dropdown shows the new name before the deploy); 下载改动 carries the scheme id;
 // 删除 (unsaved edits counted in the confirm, DELETE with the sha, keys removed, hidden, back to main); create after delete gets a
-// new sid with no stale edits; ?s=<deleted> with leftover edits on this device -> note + 下载改动 / 丢弃.
+// new sid with no stale edits; ?s=<deleted> with leftover edits on this device -> note + 下载改动 / 丢弃; 复制改动 on a scheme names
+// it; 保存 on a scheme with a 409 (another device changed the file) -> retried with the new sha, both changes kept; no token on a
+// scheme (删除 disabled too); ?s=<unknown> -> main + note; a pending scheme whose saved base is gone -> main + note.
 import { firefox } from 'playwright-core';
 import { spawnSync } from 'child_process';
 import fs from 'fs';
@@ -33,6 +35,8 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} 
 const repo = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
 const reqs = [];
 let commits = 0;
+/** one-shot hook on the next PUT (path -> a status to answer with instead, or nothing to go on) */
+let onPut = null;
 
 await withSite(target, async site => {
   const b = await firefox.launch();
@@ -59,6 +63,7 @@ await withSite(target, async site => {
       if (body.sha !== f.sha) return json(409, { message: 'sha mismatch' });
       repo.delete(p); return json(200, commit());
     }
+    if (onPut) { const h = onPut; onPut = null; const s = h(p); if (s) return json(s, { message: 'sha mismatch' }); }
     if (!body.sha) { if (f) return json(422, { message: 'sha wasn\'t supplied' }); } else if (!f || body.sha !== f.sha) return json(409, { message: 'sha mismatch' });
     const c = commit();
     repo.set(p, { text: Buffer.from(body.content, 'base64').toString('utf8'), sha: 'blob-new' + commits });
@@ -220,6 +225,65 @@ await withSite(target, async site => {
   check('… 下载改动 gives them with the scheme id', JSON.parse(fs.readFileSync(await dl2.path(), 'utf8')).scheme === sidA);
   await p.click('#orphan-discard');
   check('… 丢弃 removes them', (await p.evaluate(k => localStorage.getItem(k), `interior-design:v2:${P}~${sidA}:edits`)) === null);
+
+  // ---- 复制改动 on a scheme names it (text head + the JSON's "scheme") ----
+  const pathB = `projects/${P}/schemes/${sidB}.json`;
+  await open(`&s=${sidB}`, 'plan-f1');
+  await editOn();
+  const t0 = await pose('coffee-table');
+  await nudge('coffee-table', 'r', 1);
+  const t1 = await pose('coffee-table');
+  await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
+  await p.click('#copy-changes');
+  await p.waitForSelector('#copybox textarea', { timeout: 5000 });
+  const ct = await p.inputValue('#copybox textarea');
+  let ctJson = null;
+  try { ctJson = JSON.parse(ct.slice(ct.indexOf('\n{') + 1)); } catch { /* checked below */ }
+  check('复制改动 on a scheme: the head names it, the JSON carries its id', ct.split('\n')[0].includes('（方案「沙发靠窗」）') && ctJson?.scheme === sidB && !!ctJson?.moves?.['coffee-table'], ct.slice(0, 120));
+  await shot('scheme-copy-changes');
+  await p.click('#copybox button');
+
+  // ---- 保存 on a scheme while another device changed its file: 409 -> read again, PUT with the new sha ----
+  const shaB0 = repo.get(pathB).sha, nPut = reqs.filter(r => r.method === 'PUT').length;
+  let bedTheirs = null;
+  onPut = fp => {
+    // another device moves the bed in the same scheme file just before our PUT lands
+    const f = JSON.parse(repo.get(fp).text), bed = f.items.find(i => i.id === 'bed');
+    bed.pos = [bed.pos[0] + 0.1, bed.pos[1]]; bedTheirs = bed.pos[0];
+    repo.set(fp, { text: formatJson(f), sha: 'blob-other-device' });
+    return 409;
+  };
+  await Promise.all([p.waitForEvent('load'), p.click('#save')]);
+  await ready();
+  const sputs = reqs.filter(r => r.method === 'PUT').slice(nPut), fileB = JSON.parse(repo.get(pathB).text);
+  check('保存 on a scheme, 409 once: retried, the second PUT uses the new sha', sputs.length === 2 && sputs.every(r => r.path === pathB) && sputs[0].body.sha === shaB0 && sputs[1].body.sha === 'blob-other-device', JSON.stringify(sputs.map(r => [r.path, r.body.sha])));
+  check('… commit message names the scheme', /^编辑器保存（方案「沙发靠窗」）：1 处改动\n\n移动 /.test(sputs[1]?.body.message ?? ''), sputs[1]?.body.message.split('\n')[0]);
+  check('… the file has our move and theirs, name and $schema kept; main untouched',
+    near(fileB.items.find(i => i.id === 'coffee-table').pos[0], t1.pos[0]) && near(fileB.items.find(i => i.id === 'bed').pos[0], bedTheirs) && fileB.name === '沙发靠窗'
+    && fileB.$schema === '../../../schema/scheme.schema.json' && repo.get(FUR).text === fs.readFileSync(path.join(root, FUR), 'utf8'));
+  const ls4 = await store();
+  check('… reload: still the scheme, 0 edits, the saved place; saved base under <pid>~<sid>, its edits key gone',
+    (await sidOf()) === sidB && (await count()) === 0 && near((await pose('coffee-table')).pos[0], t1.pos[0]) && !near(t0.pos[0], t1.pos[0])
+    && near((await pose('bed')).pos[0], bedTheirs) && !!ls4[`interior-design:v2:${P}~${sidB}:saved`] && !ls4[`interior-design:v2:${P}~${sidB}:edits`]);
+
+  // ---- no token on a scheme: every action disabled (删除 shown but disabled) ----
+  await p.evaluate(() => localStorage.removeItem('interior-design:github-token'));
+  await p.focus('#scheme');
+  const o1 = await options();
+  check('no token on a scheme: 另存为 / 改名 / 删除 disabled, hint shown', ['create', 'rename', 'delete'].every(v => o1.find(o => o.v === v)?.d) && (await p.getAttribute('#scheme optgroup', 'label'))?.includes('需要 GitHub token'), JSON.stringify(o1));
+  await shot('scheme-no-token-on-scheme');
+  await p.evaluate(tok => localStorage.setItem('interior-design:github-token', tok), GOOD);
+
+  // ---- ?s=<unknown>: main + note, nothing offered ----
+  await open('&s=s-nope', 'plan-f1');
+  check('?s=<unknown>: main opens with a note, no edits offered', (await p.inputValue('#scheme')) === 'main' && (await text('#editnotes'))?.includes('没有找到方案「s-nope」') && !(await p.$('#orphan-edits')), await text('#editnotes'));
+
+  // ---- a pending scheme whose saved base is gone (cleared / expired): main + note, still listed ----
+  await p.evaluate(k => localStorage.removeItem(k), `interior-design:v2:${P}~${sidB}:saved`);
+  await open(`&s=${sidB}`, 'plan-f1');
+  check('pending scheme without its saved base: main opens with a note', (await p.inputValue('#scheme')) === 'main' && (await count()) === 0 && (await text('#editnotes'))?.includes('方案「沙发靠窗」还没有出现在网站上，已打开主方案'), await text('#editnotes'));
+  check('… still listed as pending', (await options()).find(o => o.v === sidB)?.t === '沙发靠窗（网站更新中）');
+  await shot('scheme-pending-no-base');
 
   check('no page errors', !errs.filter(e => !/WebGL|webgl/.test(e)).length, errs.join(' | ').slice(0, 300));
   await b.close();

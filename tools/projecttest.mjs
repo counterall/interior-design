@@ -40,7 +40,7 @@ await withSite(target, async site => {
   await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   await load('?soft&p=demo-studio');
   check('demo: page title from house.json meta.title', (await p.title()) === demo.house.meta.title, await p.title());
-  check('demo: panel title, no project dropdown (one listed project)', (await p.textContent('.panel h1 span'))?.trim() === demo.house.meta.title && !(await p.$('#project')));
+  check('demo: panel title, no project dropdown (one listed project)', (await p.textContent('.panel h1 .titles > span'))?.trim() === demo.house.meta.title && !(await p.$('#project')));
   check('demo: description from house.json meta.description', (await p.textContent('.panel p'))?.trim() === demo.house.meta.description);
   check('demo: no floor buttons (两层 / 只看 1F / 只看 2F)', (await p.$$('[data-mode]')).length === 0);
   const spots = Object.entries(demo.house.walkSpots).filter(([, s]) => s.label);
