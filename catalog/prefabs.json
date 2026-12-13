@@ -4,6 +4,7 @@
   "prefabs": {
     "lisabo-chair": {
       "note": "origin = seat centre; backrest on -x (rotY 180 turns it to +x)",
+      "buy": [{"product": "lisabo-chair"}],
       "parts": [
         {"t": "box", "x": [-0.21, 0.21], "y": [0.43, 0.46], "z": [-0.21, 0.21], "mat": "oakLight"},
         {"t": "box", "x": [-0.195, -0.165], "y": [0, 0.43], "z": [-0.195, -0.165], "mat": "oakLight"},
@@ -15,6 +16,7 @@
     },
     "kallax-2x2-doors": {
       "note": "KALLAX 77×77 with 4 doors, back to the wall at x 0, doors facing +x; origin = back-left corner",
+      "buy": [{"product": "kallax-77x77"}, {"product": "kallax-door-insert", "qty": 4}],
       "parts": [
         {"t": "box", "x": [0, 0.39], "y": [0, 0.77], "z": [0, 0.77], "mat": "white", "collide": true},
         {"t": "box", "x": [0.39, 0.395], "y": [0.03, 0.385], "z": [0.02, 0.375], "mat": "greige"},
@@ -25,6 +27,7 @@
     },
     "pax-100": {
       "note": "PAX 100×58×201 on the recess step (y 0.18); origin = front-left corner, depth toward +z",
+      "buy": [{"product": "pax-wardrobe-100x58x201"}],
       "parts": [
         {"t": "box", "x": [0, 1], "y": [0.18, 2.19], "z": [0, 0.58], "mat": "white", "collide": true},
         {"t": "box", "x": [0.499, 0.501], "y": [0.23, 2.13], "z": [-0.02, 0], "mat": "greige"}

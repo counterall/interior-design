@@ -2,7 +2,7 @@
 // helpers in geom.ts. No DOM: used by the viewer and the unit tests.
 import type { Built, ItemRecord } from '../three/builder.ts';
 import type { Item } from '../layout.ts';
-import { corners, isFlat, isRightAngle, obbOf, obbOverlap, obbRect, rectObb, roundPos, snapDelta, unionBox, wallSnap, type Obb, type Pose, type Rect, type XZ } from './geom.ts';
+import { COLLIDE_TOL, corners, isFlat, isRightAngle, obbOf, obbOverlap, obbRect, rectObb, roundPos, snapDelta, unionBox, wallSnap, type Obb, type Pose, type Rect, type XZ } from './geom.ts';
 
 /** can the editor move this item? Only furniture that is not locked (house items and wall-hung things stay put) */
 export const movable = (item: Item) => item.source === 'furniture' && !item.locked;
@@ -68,5 +68,22 @@ export function dragPose(rec: ItemRecord, start: Pose, delta: XZ, walls: Rect[],
     const [sx, sz] = wallSnap(f, walls);
     dx += sx; dz += sz;
   }
-  return { pos: [roundPos(start.pos[0] + dx), roundPos(start.pos[1] + dz)], rotY: start.rotY };
+  return { ...start, pos: [roundPos(start.pos[0] + dx), roundPos(start.pos[1] + dz)], rotY: start.rotY };
+}
+
+/** floor geometry the editor checks a footprint against: 2F voids (house.floors["2"].holes) and where each floor ends */
+export interface FloorInfo { W: number; D: number; D1: number; holes2: Rect[] }
+export const floorInfo = (built: Built, floors?: Record<string, { holes?: { x: [number, number]; z: [number, number] }[] }>): FloorInfo =>
+  ({ ...built.bounds, holes2: (floors?.['2']?.holes ?? []).map(h => ({ x1: h.x[0], x2: h.x[1], z1: h.z[0], z2: h.z[1] })) });
+
+/**
+ * Does the item at `pose` stand where its floor has no floor? 2F: its footprint overlaps a void (the stairwell) by more than
+ * 1 cm; 1F: it reaches past the 1F depth D1 (the entry wall; 2F runs on over the closet / storage). Returns the note to show,
+ * or null. Rugs count too (they would hang in the air).
+ */
+export function floorProblem(rec: ItemRecord, pose: Pose, f: FloorInfo): string | null {
+  const { obb, rect } = footprint(rec, pose), lv = pose.level ?? rec.level, flat = { ...obb, y1: 0, y2: 1 };
+  if (lv === 2 && f.holes2.some(h => obbOverlap(flat, rectObb(h, 0, 1)))) return '落在楼梯井上方（2F 这里没有楼板）';
+  if (lv === 1 && rect.z2 > f.D1 + COLLIDE_TOL) return '超出 1F（入户墙以外是 2F 才有的部分）';
+  return null;
 }

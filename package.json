@@ -13,7 +13,8 @@
     "screenshots": "npm run build && node tools/shot.mjs dist \"${OUT:-shots}\" all f1 f2 plan-f1 plan-f2 walk-nook",
     "walktest": "npm run build && node tools/walktest.mjs dist",
     "diff": "node tools/imgdiff.mjs",
-    "schema": "node tools/schema.ts"
+    "schema": "node tools/schema.ts",
+    "apply-edits": "node tools/apply-edits.ts"
   },
   "keywords": [],
   "author": "",

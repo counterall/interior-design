@@ -24,10 +24,25 @@ Controls: **3D / 2D plan toggle** (2D = top-down plan of one floor with walls, s
 - Tap an item to select it; tap the selected item again to select the next item stacked under that point (coffee table → rug); tap empty floor to deselect.
 - Press on the **selected** item (or within 24 px of its outline) and drag to move it, with a mouse or one finger. Moves go in 5 cm steps relative to where the drag started; a footprint edge within 10 cm of a wall face snaps flush to it (only at 0/90/180/270°). Shift-drag = no snapping. Pressing elsewhere pans, two fingers zoom; a second finger ends a drag.
 - Toolbar for the selected item: ◀▲▼▶ nudge (1 cm / 5 cm step toggle; arrow keys on a desktop, Shift = 5 cm), ⟲90° / ⟳90° and an angle input (rotation about the footprint centre), **离左墙 / 离窗墙** (mm from the footprint edge to the x = 0 wall / the z = 0 window wall; Enter or leaving the field applies it), **复原这件** (back to the repo position). The outline turns red when the item overlaps another piece of furniture, a wall or a walk collider (it never blocks the move).
-- Undo / redo: ↶ / ↷, Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Ctrl+Y (one drag = one step, up to 200; 复原这件 and 全部丢弃 are steps too).
-- **Autosave**: unsaved moves are kept in this browser's localStorage (`interior-design:v1:<projectId>:overrides` = `{ [itemId]: { base: {pos, rotY}, value: {pos, rotY} } }`, `base` = the repo values when the edit started) and applied on the next load. A saved move is dropped when the repo value has changed since (the repo wins, with a note), or when the item no longer exists. Drafts are per device; two open tabs overwrite each other.
-- **复制改动** copies a list of the moves (name, from → to in mm and degrees) and the overrides JSON, to send to the designer/agent who commits them to `furniture.json` (where the clipboard is not available a text box opens instead). **全部丢弃** drops all unsaved moves (asks first; undoable).
-- Only furniture moves. House items and furniture with `"locked": true` (curtains, pictures and frames, mirrors, wall lamps, wall ledges: everything hung on a wall) can be selected but not moved; 3D dragging, sliding wall items along a wall, adding / deleting items and changing floors come later (phase 2b).
+- **复制一件** (duplicate): a copy of the selected item 30 cm away (+x; +z, −x or −z when +x would leave the floor), selected. Parts and `buy` are copied, the `label` is not; name = the name + " 2" (or the next free number), id = the next free `-N` (`dining-chair-1` → `dining-chair-3`, `sofa` → `sofa-2`; house, furniture, added and deleted ids all count).
+- **＋ 添加** (add): a picker with the floor-standing prefabs `lisabo-chair`, `kallax-2x2-doors`, `pax-100` (ids `dining-chair-N`, `kallax-N`, `pax-N`). The new item stands with its footprint centred in the current 2D view, on the shown floor, selected, and gets the prefab's `buy` lines (shopping list).
+- **删除** (delete, or the Delete key): the selected item leaves the scene (no confirmation: undo brings it back). A furniture.json item is kept as a tombstone until the change is applied; an added item just disappears.
+- **移到 2F / 移到 1F**: same x, z on the other floor; the plan switches to it. The outline turns red with a note when the footprint stands over the 2F stairwell void (`house.floors["2"].holes`) or past the 1F end (`dims.D1`, the entry wall).
+- Undo / redo: ↶ / ↷, Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Ctrl+Y (one drag / add / duplicate / delete / floor change = one step, up to 200; 复原这件 and 全部丢弃 are steps too).
+- **Autosave**: unsaved edits are kept in this browser's localStorage as an **Edits v2** JSON (`interior-design:v2:<projectId>:edits`, see below) and applied on the next load. The repo wins whenever it changed since: a move whose base differs from the repo pose, or a delete whose base hash differs from the repo item, is dropped with a note; moves of items no longer in the repo are dropped with a note; entries the repo already has (the change was applied) are dropped silently; an added item whose id now exists in the repo is dropped when the repo item is the same apart from its pose, else renamed to the next free id with a note. A phase-2a autosave (`interior-design:v1:<projectId>:overrides`, moves only) is migrated on load and removed once the v2 key is written. Drafts are per device; two open tabs overwrite each other.
+- **复制改动** copies a list of the changes (moves and floor changes from → to in mm and degrees, added items with their source item or prefab, deleted items) and the Edits v2 JSON, to send to the designer/agent (where the clipboard is not available a text box opens instead). The agent applies it with `npm run apply-edits <file>` (below). **全部丢弃** drops all unsaved edits (asks first; undoable).
+- Only furniture moves. House items and furniture with `"locked": true` (curtains, pictures and frames, mirrors, wall lamps, wall ledges: everything hung on a wall) can be selected but not moved, copied or deleted. Sliding wall items along their wall and their height come in phase 2c, multi-select in 2d; 3D dragging is parked.
+
+**Edits v2** (autosave, 复制改动, `apply-edits` input):
+
+```jsonc
+{ "version": 2,
+  "moves":   { "<repoId>": { "base": {"pos": [x, z], "rotY": 0, "level": 1, "elev": 0}, "value": { ...same fields } } },  // base = repo pose when the edit started
+  "added":   { "<newId>": { "item": { /* a furniture.json item */ }, "from"?: "<sourceId>" | "prefab:<name>" } },
+  "deleted": { "<repoId>": { "base": "<hash of the whole repo item>" } } }
+```
+
+To apply copied edits: save the 复制改动 text (or just its JSON) to a file and run `npm run apply-edits <file>` (`--project projects/<id>`, default aoyuan-loft; `--dry-run`; `--force` skips conflicting entries). It uses `applyEdits()` from `src/edit/apply.ts`, validates the result (schema + cross-file checks) and writes `furniture.json` with `formatJson`; an entry whose base no longer matches the repo is a conflict, and nothing is written unless `--force`. Added items go right after their source item (else at the end). Then `npm run check` and `npm run build`.
 
 To move furniture by hand: in `projects/aoyuan-loft/furniture.json` change the item's `pos` ([x, z] of its origin, metres) and/or `rotY` (degrees); its parts and label move with it. Then `npm run check` and `npm run build`. House items (`house.json`: shell, rooms, kitchen, radiators, beams …) are fixed and use absolute coordinates.
 
@@ -39,7 +54,7 @@ To move furniture by hand: in `projects/aoyuan-loft/furniture.json` change the i
 npm run build
 node tools/shot.mjs dist shots all f1 f2 plan-f1 plan-f2 walk-nook   # screenshots with ?soft into shots/
 node tools/walktest.mjs dist                                          # scripted walks; read the log: no STUCK, every probe "blocked ok"
-node tools/edittest.mjs dist [shots]                                  # 2D editor E2E (drag, touch drag, pan, undo, autosave, discard); exits 1 on a failed check
+node tools/edittest.mjs dist [shots]                                  # 2D editor E2E (drag, undo, autosave, duplicate / add / delete / floor change, v1 migration); exits 1 on a failed check
 node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-diff two screenshot folders
 ```
 
@@ -55,27 +70,30 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `catalog/ikea.json`, `catalog/prefabs.json`, `catalog/materials.json` | Shared IKEA products (id, display name, size), prefab part lists, materials |
 | `schema/*.schema.json` | JSON Schemas of the data files (generated by `npm run schema`; editors use them through each file's `"$schema"`) |
 | `index.html` | Page shell and CSS; loads `src/main.tsx` |
-| `src/main.tsx` | Entry: takes the composed layout from `src/currentProject.ts`, loads the editor autosave (localStorage) and applies it, creates the `Viewer` with the edit store, mounts the React app |
+| `src/main.tsx` | Entry: takes the composed layout from `src/currentProject.ts`, loads the editor autosave (localStorage, v1 migrated) and builds the scene's furniture from it (deleted items left out, moves applied, added items composed like `composeLayout`), creates the `Viewer` with the edit store, mounts the React app |
 | `src/currentProject.ts` | Imports the project + catalog files (bundled) and composes them |
-| `src/project.ts` | `composeLayout()`: project files + catalog → the in-memory `Layout` (house items first, `ikea` strings from `buy`); file types |
+| `src/project.ts` | `composeLayout()`: project files + catalog → the in-memory `Layout` (house items first); `itemComposer()` turns one file item into a layout item (`ikea` strings from `buy`), also used by the editor for added items; file types |
 | `src/schema.ts` | zod schemas of the data files (only check.ts, tests and `npm run schema` use them; not in the browser bundle) |
 | `src/validate.ts` | Cross-file checks (products, prefabs, materials incl. the builder's own, duplicate ids) |
 | `src/format.ts` | Deterministic JSON formatter for the data files (2-space indent, objects/arrays up to 120 chars on one line) |
 | `src/layout.ts` | TypeScript types of the composed in-memory `Layout` |
 | `src/viewer.ts` | The viewer (imperative, outside React state): scene, lights, cameras, orbit and 2D plan controls, walk mode, URL presets, 2D picking (items with `pick: false` cannot be clicked), test hooks `window.__dbg` / `__rendered` / `__ready` |
 | `src/ui/App.tsx` | React UI: panel buttons, walk pad, hint line, and the react-three-fiber `<Canvas>` that hosts the renderer (WebGL, or `SoftRenderer` through the `gl` factory with `frameloop="never"`) |
-| `src/ui/Plan2D.tsx` | 2D plan overlay as React SVG elements (all layout texts escaped by React); in edit mode the selection is its rotated outline, red when it collides |
-| `src/ui/EditBar.tsx` | 2D edit toolbar (编辑, undo/redo, nudge, rotate, wall distances, 复原这件, unsaved badge, 复制改动, 全部丢弃) and the autosave notes |
+| `src/ui/Plan2D.tsx` | 2D plan overlay as React SVG elements (all layout texts escaped by React); in edit mode the selection is its rotated outline, red when it collides or stands where its floor has no floor (with a note) |
+| `src/ui/EditBar.tsx` | 2D edit toolbar (编辑, undo/redo, 添加 + prefab picker, nudge, rotate, wall distances, 复原这件, 复制一件, 移到 2F/1F, 删除, unsaved badge, 复制改动, 全部丢弃) and the autosave notes |
 | `src/edit/geom.ts` | Pure editor geometry: delta snap, wall snap, oriented boxes (SAT), rotation about the footprint centre |
-| `src/edit/model.ts` | Editor rules on top of the builder's item records: which items move (`movable`), footprint, collisions (per-mesh boxes vs other furniture on the floor, house walk colliders and plan walls; meshes under 3 cm such as rugs never collide), drag pose |
-| `src/edit/store.ts` | Unsaved overrides, undo/redo history, localStorage autosave (load + reconcile with the repo), 复制改动 text |
-| `src/three/builder.ts` | Builds three.js objects, colliders, fading walls, labels and the walking floor-height function from the layout; keeps a record per item and `placeItem()` moves one after the build (group, its colliders in place, labels) |
+| `src/edit/model.ts` | Editor rules on top of the builder's item records: which items move (`movable`), footprint, collisions (per-mesh boxes vs other furniture on the floor, house walk colliders and plan walls; meshes under 3 cm such as rugs never collide), drag pose, floor check (`floorProblem`: 2F void, past the 1F end) |
+| `src/edit/edits.ts` | Edits v2 data helpers: types, item hash, next free id / name, parse / serialize |
+| `src/edit/apply.ts` | `applyEdits(furniture, edits)`: pure, browser-safe; used by `npm run apply-edits` (and phase 4's GitHub save) |
+| `src/edit/store.ts` | Unsaved edits (moves, added, deleted), undo/redo history, localStorage autosave (load, v1 migration, reconcile with the repo), 复制改动 text |
+| `src/three/builder.ts` | Builds three.js objects, colliders, fading walls, labels and the walking floor-height function from the layout; keeps a record per item; after the build `placeItem()` moves one (group, its colliders in place, labels), `addItem()` / `removeItem()` add or take out one (colliders / plan rects spliced in place, geometries and label textures disposed; shared materials kept) |
 | `src/three/canvasArt.ts` | Label sprites and poster pictures drawn on canvases (`makeLabel`, `makePoster`, `LANDSCAPES`, seeded PRNG) |
 | `src/three/walk.ts` | First-person walk physics (`blocked`, `stepPlayer`), pure functions |
 | `src/three/soft.ts` | Software z-buffer renderer used when WebGL is unavailable or with `?soft` (flat shading; canvas textures such as posters are sampled with perspective-correct UVs) |
 | `check.ts` | Validates `catalog/` and every `projects/*/` in Node (zod schemas + cross-file checks), warns about unused catalog entries, builds each scene; `node check.ts projects/<id>` checks one project |
 | `tests/` | vitest unit tests |
 | `tools/schema.ts` | Writes `schema/*.schema.json` |
+| `tools/apply-edits.ts` | `npm run apply-edits <edits.json>`: writes 2D-editor edits (复制改动) into `furniture.json`, validated |
 | `tools/migrate-1b.ts` | One-off phase-1b migration from the old `layout.json` with its acceptance diff (kept until the migration is signed off) |
 | `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, 2D editor E2E, pixel diff, in-process `vite preview` helper |
 
@@ -89,7 +107,7 @@ Every file has `"$schema"` (its JSON Schema in `schema/`) and `"schemaVersion": 
 // catalog/ikea.json — one entry per IKEA product (prices come in a later phase)
 { "products": [ { "id": "kallax-77x77", "name": "KALLAX 搁架", "size": "77×77", "note"?: "..." } ] }
 // catalog/prefabs.json — reusable part lists ("$name" materials are filled from the item's "vars")
-{ "prefabs": { "lisabo-chair": { "note"?: "...", "parts": [...] } } }
+{ "prefabs": { "lisabo-chair": { "note"?: "...", "buy"?: [{ "product": "lisabo-chair" }], "parts": [...] } } }  // buy: what an item added in the editor (添加) gets
 // catalog/materials.json — MeshStandardMaterial options; "side": "double"
 { "materials": { "oak": { "color": "#c39a6b", "roughness": 0.6 }, ... } }
 

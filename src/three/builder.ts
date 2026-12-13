@@ -340,7 +340,8 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
   }
 
   // ---------- items ----------
-  for (const item of layout.items) {
+  /** build one item: its group (added to its floor group), records / itemGroups entry, colliders, plan rects and labels */
+  function buildItem(item: Item): ItemRecord {
     const ctx = itemCtx(item);
     if (item.prefab) {
       const pf = layout.prefabs?.[item.prefab];
@@ -362,7 +363,9 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
       ctx.rec.labels.push({ sp, at: l.at });
     }
     ctx.rec.boxes = meshBoxes(ctx.g);
+    return ctx.rec;
   }
+  for (const item of layout.items) buildItem(item);
 
   // ---------- stairs ----------
   const st = layout.stairs;
@@ -447,5 +450,37 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
     for (const { sp, at } of rec.labels) sp.position.set(...toWorld(...at));
   }
 
-  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, records, placeItem, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2 };
+  /**
+   * Build one more item after the build (2D editor: 复制一件 / 添加, undo of a delete, the second half of a floor change).
+   * The id must be free. Returns its record; the group's world matrices are current (raycasts, select2D).
+   */
+  function addItem(item: Item): ItemRecord {
+    if (records[item.id]) throw new Error(`addItem: item "${item.id}" exists`);
+    const rec = buildItem(item);
+    rec.g.updateMatrixWorld(true);
+    return rec;
+  }
+
+  /**
+   * Take one item out of the scene (2D editor: 删除, undo of an add, the first half of a floor change): its group, geometries
+   * and label textures are disposed, its colliders / plan rects spliced out of colliders[level] / plan[level] IN PLACE (the walk
+   * world holds the same arrays), its labels and records / itemGroups entries removed. Materials in M are shared and stay.
+   * Items with fading walls (the house shell) cannot be removed.
+   */
+  function removeItem(id: string) {
+    const rec = records[id];
+    if (!rec) throw new Error(`removeItem: unknown item "${id}"`);
+    if (rec.fixed) throw new Error(`removeItem: item "${id}" has fading walls and cannot be removed`);
+    const cut = <T>(arr: T[], gone: Set<T>) => { for (let i = arr.length - 1; i >= 0; i--) if (gone.has(arr[i])) arr.splice(i, 1); };
+    cut(colliders[rec.level], new Set(rec.colliders.map(c => c.c)));
+    cut(plan[rec.level], new Set(rec.plans.map(p => p.r)));
+    const sprites = new Set(rec.labels.map(l => l.sp));
+    cut(labelSprites, sprites);
+    for (const sp of sprites) { sp.removeFromParent(); sp.material.map?.dispose(); sp.material.dispose(); }
+    rec.g.removeFromParent();
+    rec.g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
+    delete records[id]; delete itemGroups[id];
+  }
+
+  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, records, placeItem, addItem, removeItem, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2 };
 }

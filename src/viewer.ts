@@ -8,9 +8,11 @@ import { makeLabel, makePoster } from './three/canvasArt';
 import { stepPlayer, viewDir, type Player, type WalkWorld } from './three/walk';
 import type { SoftRenderer } from './three/soft';
 import type { PlanInput, PlanSel } from './ui/Plan2D';
-import type { Layout } from './layout';
+import type { Item, Layout } from './layout';
+import type { FurnitureItem, ItemComposer } from './project';
 import { EditStore, changesText } from './edit/store';
-import { collides, dragPose, footprint, houseObstacles, movable, poseOf, wallRects } from './edit/model';
+import { withPose } from './edit/edits';
+import { collides, dragPose, floorInfo, floorProblem, footprint, houseObstacles, movable, wallRects, type FloorInfo } from './edit/model';
 import { distToPoly, normRot, roundPos, rotateAbout, type Obb, type Pose, type XZ } from './edit/geom';
 
 export type Mode = 'all' | 'f1' | 'f2';
@@ -36,6 +38,17 @@ const TAP_PX = 6;
 const PLAN_HIDE_ABOVE = 1.4;
 /** can the item be clicked in the 2D plan? Items with `pick: false` (shell, rooms, fixed parts) cannot */
 export const pickable = (item: { pick?: boolean }) => item.pick !== false;
+
+/** prefabs the 2D editor can add (添加): floor-standing furniture only (wall items such as silverhojden-50x70 come in 2c).
+ *  idBase: the new item's id is the next free idBase-N; the name is the prefab's first product name */
+export const ADD_PREFABS: { prefab: string; idBase: string; label: string }[] = [
+  { prefab: 'lisabo-chair', idBase: 'dining-chair', label: 'LISABO 椅' },
+  { prefab: 'kallax-2x2-doors', idBase: 'kallax', label: 'KALLAX 2×2 带门' },
+  { prefab: 'pax-100', idBase: 'pax', label: 'PAX 衣柜 100' },
+];
+/** how far 复制一件 puts the copy from the original (m) */
+export const DUP_OFFSET = 0.3;
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 export class Viewer {
   readonly layout: Layout;
@@ -63,11 +76,16 @@ export class Viewer {
   private down2: { x: number; y: number } | null = null;
   private drag2: { id: string; pointerId: number; start: Pose; cur: Pose; p0: XZ; sx: number; sy: number; moved: boolean } | null = null;
   private houseObs: Record<number, Obb[]> = {};
+  private floor: FloorInfo;
+  private composer: Pick<ItemComposer, 'item' | 'productName'>;
 
-  /** store: the edit store (main.tsx passes one with the repo poses and the autosave); default = the layout's poses, no storage */
-  constructor(layout: Layout, store?: EditStore) {
+  /** store: the edit store (main.tsx passes one with the repo items and the autosave); default = the layout's furniture, no storage.
+   *  composer: turns a furniture.json item into a layout item (src/project.ts itemComposer; main.tsx passes the catalog's) */
+  constructor(layout: Layout, store?: EditStore, opts: { composer?: Pick<ItemComposer, 'item' | 'productName'> } = {}) {
     this.layout = layout;
-    this.store = store ?? new EditStore(Object.fromEntries(layout.items.filter(i => i.source === 'furniture').map(i => [i.id, poseOf(i)])));
+    this.store = store ?? new EditStore(layout.items.filter(i => i.source === 'furniture').map(({ source: _s, ikea: _i, ...it }) => it as FurnitureItem),
+      { reserved: layout.items.filter(i => i.source !== 'furniture').map(i => i.id) });
+    this.composer = opts.composer ?? { item: (it, source) => ({ ...it, source }) as Item, productName: () => undefined };
     this.camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 200);
     this.touch = matchMedia('(pointer:coarse)').matches;
     const scene = this.scene;
@@ -96,6 +114,7 @@ export class Viewer {
         this.highMeshes.push({ o, minY: bb.min.y, vis: o.visible });
       });
     }
+    this.floor = floorInfo(this.built, layout.floors);
     // ---- first-person walk presets ----
     const F2 = this.built.F2;
     this.presets = Object.fromEntries(Object.entries(layout.walkSpots).map(([k, s]) => [k, { x: s.x, z: s.z, h: s.level === 2 ? F2 : 0, yaw: s.yaw, pitch: s.pitch, ...(s.eye ? { eye: s.eye } : {}) }]));
@@ -303,6 +322,12 @@ export class Viewer {
 
   // ---------- 2D plan: top-down orthographic view of one floor + SVG overlay ----------
   lv2(): 1 | 2 { return this.ui.mode === 'f2' ? 2 : 1; }
+  /** the editor took an item to the other floor (移到 2F/1F, undo / redo across floors): show that floor, keeping pan and zoom */
+  private followFloor() {
+    const base = this.lv2() === 2 ? this.built.F2 : 0, dy = base - this.controls2.target.y;
+    this.ortho.position.y += dy; this.controls2.target.y += dy;
+    this.fit2D(true);
+  }
   private fit2D(keep?: boolean) {
     const { bounds: { W, D, D1 }, F2 } = this.built, ortho = this.ortho;
     const lv = this.lv2(), Dl = Math.max(D, D1) + 0.6, base = lv === 2 ? F2 : 0, m = 1.5; // both floors at the same scale; +0.6 m for the scale bar / hint
@@ -357,6 +382,7 @@ export class Viewer {
       Object.assign(this.ui.sel, {
         movable: movable(it), rotY: normRot(pose.rotY), poly: footprint(rec, pose).poly,
         collides: collides(this.built, it.id, pose, id => this.livePose(id), this.houseObs[rec.level] ??= houseObstacles(this.built, rec.level)),
+        floorWarn: floorProblem(rec, pose, this.floor), added: this.store.isAdded(it.id), moved: !!this.store.edits.moves[it.id],
       });
     }
     this.emit();
@@ -424,9 +450,9 @@ export class Viewer {
     const pose = f(this.store.pose(sel.id), sel.id);
     pose.pos = [roundPos(pose.pos[0]), roundPos(pose.pos[1])];
     if (!this.store.commit(sel.id, pose, merge)) return;
-    this.place(sel.id, this.store.pose(sel.id)); this.select2D(sel.id); this.render2D();
+    this.syncScene([sel.id]); this.select2D(sel.id); this.render2D();
   }
-  nudge(dx: number, dz: number) { this.commitSel(p => ({ pos: [p.pos[0] + dx * this.ui.step, p.pos[1] + dz * this.ui.step], rotY: p.rotY }), 'nudge'); }
+  nudge(dx: number, dz: number) { this.commitSel(p => ({ ...p, pos: [p.pos[0] + dx * this.ui.step, p.pos[1] + dz * this.ui.step] }), 'nudge'); }
   /** rotate to rotY degrees about the footprint centre */
   setRotation(deg: number, id?: string) {
     if (!Number.isFinite(deg) || (id && this.ui.sel?.id !== id)) return;
@@ -438,24 +464,114 @@ export class Viewer {
     const sel = this.ui.sel;
     if (!sel || !Number.isFinite(mm) || (id && sel.id !== id)) return; // typed for another item (selection changed before blur)
     const d = mm / 1000 - (axis === 'x' ? sel.x1 : sel.z1);
-    this.commitSel(p => ({ pos: axis === 'x' ? [p.pos[0] + d, p.pos[1]] : [p.pos[0], p.pos[1] + d], rotY: p.rotY }));
+    this.commitSel(p => ({ ...p, pos: axis === 'x' ? [p.pos[0] + d, p.pos[1]] : [p.pos[0], p.pos[1] + d] }));
   }
-  /** move items to their store poses after undo / redo / discard; reselect when one item changed */
+  /**
+   * Bring the scene in step with the store for these ids: an item the store no longer has is removed, a new one is built, one
+   * that changed floor is rebuilt there, any other is moved (place). Undo, redo, revert, discard and the add / duplicate /
+   * delete / floor actions all go through here. Keeps highMeshes and layout.items (window.__dbg) in step.
+   */
+  private syncScene(ids: string[]) {
+    for (const id of ids) {
+      const rec = this.built.records[id];
+      if (rec && rec.item.source !== 'furniture') continue;
+      const want = this.store.item(id);
+      if (rec && (!want || rec.level !== (want.level === 2 ? 2 : 1))) this.dropItem(id);
+      if (!want) continue;
+      if (!this.built.records[id]) this.buildItem(want); else this.place(id, this.store.pose(id));
+    }
+  }
+  private dropItem(id: string) {
+    const g = this.built.itemGroups[id];
+    this.highMeshes = this.highMeshes.filter(h => h.o.parent !== g);
+    this.built.removeItem(id);
+    const i = this.layout.items.findIndex(it => it.id === id);
+    if (i >= 0) this.layout.items.splice(i, 1);
+    if (this.ui.sel?.id === id) this.ui.sel = null;
+  }
+  private buildItem(fi: FurnitureItem) {
+    const it = this.composer.item(fi, 'furniture'), rec = this.built.addItem(it), bb = new THREE.Box3();
+    this.layout.items.push(it);
+    const in2D = this.ui.view === '2d' && !this.ui.walk, base = this.lv2() === 2 ? this.built.F2 : 0;
+    rec.g.traverse(o => {
+      if (!(o as THREE.Mesh).isMesh) return;
+      bb.setFromObject(o);
+      const h = { o, minY: bb.min.y, vis: o.visible };
+      this.highMeshes.push(h);
+      if (in2D) o.visible = h.vis && h.minY <= base + PLAN_HIDE_ABOVE;
+    });
+  }
+  /** after undo / redo / revert / discard: sync the scene; one item changed -> show its floor and select it */
   private applyStore(ids: string[]) {
-    for (const id of ids) this.place(id, this.store.pose(id));
-    if (ids.length === 1) {
-      const lv = this.built.records[ids[0]].level;
-      if (this.ui.view === '2d' && lv !== this.lv2()) { this.ui.mode = lv === 2 ? 'f2' : 'f1'; this.fit2D(); this.applyVisibility(); }
+    this.syncScene(ids);
+    const one = ids.length === 1 ? this.built.records[ids[0]] : undefined;
+    if (one) {
+      if (this.ui.view === '2d' && one.level !== this.lv2()) { this.ui.mode = one.level === 2 ? 'f2' : 'f1'; this.followFloor(); this.applyVisibility(); }
       this.select2D(ids[0]);
-    } else if (this.ui.sel) this.select2D(this.ui.sel.id); else this.emit();
+    } else if (this.ui.sel && this.built.records[this.ui.sel.id]) this.select2D(this.ui.sel.id);
+    else { this.ui.sel = null; this.emit(); }
     this.render2D();
   }
   undo() { if (!this.drag2) this.applyStore(this.store.undo()); }
   redo() { if (!this.drag2) this.applyStore(this.store.redo()); }
   revertSel() { const sel = this.ui.sel; if (sel && !this.drag2 && this.store.revert(sel.id)) this.applyStore([sel.id]); }
   discardAll() { if (!this.drag2) this.applyStore(this.store.discardAll()); }
+  /** can the editor act on the selection now (edit mode in the 2D plan, a movable item, no drag)? */
+  private editable(): string | null {
+    const sel = this.ui.sel;
+    return this.ui.view === '2d' && !this.ui.walk && this.ui.edit && !this.drag2 && sel?.movable ? sel.id : null;
+  }
+  /** 复制一件: a copy of the selected item 30 cm away (+x, else +z, −x, −z: the first that stays on the floor), selected */
+  duplicateSel() {
+    const id = this.editable(), src = id ? this.store.item(id) : null;
+    if (!id || !src) return;
+    const { id: _id, name, level, pos: _p, rotY, label: _l, ...rest } = clone(src);
+    const nid = this.store.newId(id), p0 = this.store.pose(id), rec = this.built.records[id];
+    const depth = (p0.level === 2 ? this.floor.D : this.floor.D1) + 1e-6, W = this.floor.W + 1e-6;
+    const fits = (p: typeof p0) => { const r = footprint(rec, p).rect; return r.x1 >= -1e-6 && r.x2 <= W && r.z1 >= -1e-6 && r.z2 <= depth; };
+    const cands = ([[DUP_OFFSET, 0], [0, DUP_OFFSET], [-DUP_OFFSET, 0], [0, -DUP_OFFSET]] as XZ[]).map(([dx, dz]) => ({ ...p0, pos: [roundPos(p0.pos[0] + dx), roundPos(p0.pos[1] + dz)] as XZ }));
+    const pose = cands.find(fits) ?? cands[0];
+    this.store.add(withPose({ id: nid, name: this.store.newName(name), level, pos: pose.pos, ...(rotY !== undefined ? { rotY } : {}), ...rest } as FurnitureItem, pose), id);
+    this.applyStore([nid]);
+  }
+  /** 添加: a new item from a prefab (ADD_PREFABS) with its footprint centred in the current 2D view, on the shown floor */
+  addPrefab(prefab: string) {
+    const def = ADD_PREFABS.find(a => a.prefab === prefab), pf = this.layout.prefabs?.[prefab];
+    if (!def || !pf || this.ui.view !== '2d' || this.ui.walk || !this.ui.edit || this.drag2) return;
+    const lv = this.lv2(), depth = lv === 2 ? this.floor.D : this.floor.D1, W = this.floor.W;
+    // the middle of what the user sees: right of the panel on wide screens (see fit2D), above the edit toolbar
+    const panelW = innerWidth < 600 ? 0 : 350, [tx, tz] = this.planPoint((panelW + innerWidth) / 2, (innerHeight - this.inset) / 2);
+    const id = this.store.newId(def.idBase), buy = pf.buy ? clone(pf.buy) : undefined;
+    const name = (buy?.[0] && this.composer.productName(buy[0].product)) || def.label;
+    const item: FurnitureItem = { id, name: this.store.names().includes(name) ? this.store.newName(name) : name, level: lv, pos: [0, 0], rotY: 0, prefab, ...(buy ? { buy } : {}) };
+    // the prefab's local footprint (origins sit at a corner or the seat centre): build it once into the scene to measure it and
+    // take it out again (removeItem undoes everything addItem did), then add it through the store with its footprint centred
+    const probe = this.built.addItem(this.composer.item(item, 'furniture')), r = footprint(probe, { pos: [0, 0], rotY: 0 }).rect;
+    this.built.removeItem(id);
+    // footprint centre on the view centre, then the whole footprint kept on the floor (x 0..W, z 0..depth)
+    const fit = (want: number, lo: number, hi: number, max: number) => Math.max(-lo, Math.min(max - hi, want - (lo + hi) / 2));
+    const cm = (v: number) => Math.round(v * 100) / 100;
+    this.store.add({ ...item, pos: [cm(fit(tx, r.x1, r.x2, W)), cm(fit(tz, r.z1, r.z2, depth))] }, `prefab:${prefab}`);
+    this.applyStore([id]);
+  }
+  /** 删除: the selected item leaves the scene (undo brings it back); no confirmation */
+  deleteSel() {
+    const id = this.editable();
+    if (!id || !this.store.remove(id)) return;
+    this.syncScene([id]); this.ui.sel = null; this.emit(); this.render2D();
+  }
+  /** 移到 2F / 移到 1F: same x, z on the other floor; the plan follows it */
+  moveSelToLevel(lv: 1 | 2) {
+    const id = this.editable();
+    if (!id) return;
+    const p = this.store.pose(id);
+    if (p.level !== lv && this.store.commit(id, { ...p, level: lv })) this.applyStore([id]);
+  }
   /** 复制改动 text */
-  changesText() { return changesText(this.store.overrides, Object.fromEntries(this.layout.items.map(i => [i.id, i.name || i.id]))); }
+  changesText() {
+    const names = Object.fromEntries([...Object.values(this.store.repo).map(i => [i.id, i.name]), ...Object.values(this.store.edits.added).map(a => [a.item.id, a.item.name])]);
+    return changesText(this.store.edits, names);
+  }
   /** keyboard in 2D edit mode: undo / redo, arrow-key nudges (Shift = 5 cm); ignored while an input has focus */
   private editKey(e: KeyboardEvent) {
     if (this.ui.view !== '2d' || this.ui.walk || !this.ui.edit) return;
@@ -464,6 +580,7 @@ export class Viewer {
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); return; }
     if (mod && k === 'y') { e.preventDefault(); this.redo(); return; }
+    if (!mod && (e.key === 'Delete' || e.key === 'Backspace') && this.ui.sel?.movable) { e.preventDefault(); this.deleteSel(); return; }
     const dir: Record<string, XZ> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; // screen up = window end (−z)
     const v = dir[e.key];
     if (!v || mod || !this.ui.sel?.movable) return;
