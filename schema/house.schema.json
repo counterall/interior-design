@@ -4,7 +4,12 @@
   "properties": {
     "$schema": {"type": "string"},
     "schemaVersion": {"type": "number", "const": 1},
-    "meta": {"type": "object", "properties": {"title": {"type": "string"}}, "additionalProperties": {}},
+    "meta": {
+      "type": "object",
+      "properties": {"title": {"type": "string"}, "description": {"type": "string"}},
+      "additionalProperties": {}
+    },
+    "levels": {"anyOf": [{"type": "number", "const": 1}, {"type": "number", "const": 2}]},
     "dims": {
       "type": "object",
       "properties": {
@@ -16,7 +21,7 @@
         "CEIL2": {"type": "number"},
         "TOP": {"type": "number"}
       },
-      "required": ["W", "D", "F2"],
+      "required": ["W", "D"],
       "additionalProperties": false
     },
     "materials": {
@@ -124,7 +129,8 @@
           "level": {"anyOf": [{"type": "number", "const": 1}, {"type": "number", "const": 2}]},
           "yaw": {"type": "number"},
           "pitch": {"type": "number"},
-          "eye": {"type": "number"}
+          "eye": {"type": "number"},
+          "label": {"type": "string"}
         },
         "required": ["x", "z", "level", "yaw", "pitch"],
         "additionalProperties": false

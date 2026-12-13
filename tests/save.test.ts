@@ -30,8 +30,8 @@ class MemStorage {
 
 type Req = { method: string; url: string; body?: { message: string; content: string; sha: string; branch: string }; headers: Record<string, string>; cache?: string };
 /** in-memory GitHub: GET /repos/o/r, GET/PUT contents; `fail` answers the n-th matching request with a status */
-function fakeGitHub(opts: { putStatus?: number[]; status?: (r: Req) => { status: number; headers?: Record<string, string> } | null; onPut?: (files: Map<string, { text: string; sha: string }>) => void } = {}) {
-  const files = new Map(FILES.map((f, i) => [f, { text: read(f), sha: 'blob' + i }]));
+function fakeGitHub(opts: { files?: string[]; putStatus?: number[]; status?: (r: Req) => { status: number; headers?: Record<string, string> } | null; onPut?: (files: Map<string, { text: string; sha: string }>) => void } = {}) {
+  const files = new Map((opts.files ?? FILES).map((f, i) => [f, { text: read(f), sha: 'blob' + i }]));
   const reqs: Req[] = [];
   let puts = 0, commits = 0;
   const fetchFn: FetchLike = async (url, init = {}) => {
@@ -111,6 +111,25 @@ describe('github client', () => {
 });
 
 describe('saveEdits', () => {
+  it('another project (demo-studio): reads and writes projects/demo-studio/furniture.json, validates against its own house', async () => {
+    const DEMO = ['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', ...['project', 'house', 'furniture'].map(k => `projects/demo-studio/${k}.json`)];
+    const demo = JSON.parse(read('projects/demo-studio/furniture.json')) as FurnitureFile, it0 = demo.items[0], base = itemPose(it0);
+    const gh = fakeGitHub({ files: DEMO });
+    const edits: Edits = { ...emptyEdits(), moves: { [it0.id]: { base, value: { ...base, pos: [base.pos[0] - 0.1, base.pos[1]] } } } };
+    const r = await saveEdits({ client: github('tok', gh.fetchFn), projectId: 'demo-studio', edits, names: { [it0.id]: it0.name }, schemas });
+    expect(r.status).toBe('saved');
+    expect(gh.reqs[0].url).toBe('https://api.github.com/repos/counterall/interior-design/contents/projects/demo-studio/furniture.json?ref=main');
+    expect(gh.reqs.filter(q => q.method === 'GET').map(q => new URL(q.url).pathname.split('/contents/')[1]).sort()).toEqual([...DEMO].sort());
+    const puts = gh.reqs.filter(q => q.method === 'PUT');
+    expect(puts.map(q => new URL(q.url).pathname.split('/contents/')[1])).toEqual(['projects/demo-studio/furniture.json']);
+    // moving an item to 2F in a one-floor house is refused by the validation (no PUT)
+    const gh2 = fakeGitHub({ files: DEMO });
+    const up: Edits = { ...emptyEdits(), moves: { [it0.id]: { base, value: { ...base, level: 2 } } } };
+    const r2 = await saveEdits({ client: github('tok', gh2.fetchFn), projectId: 'demo-studio', edits: up, names: {}, schemas });
+    expect(r2.status).toBe('invalid');
+    if (r2.status === 'invalid') expect(r2.errors.join('\n')).toContain('one-floor house');
+    expect(gh2.reqs.filter(q => q.method === 'PUT')).toHaveLength(0);
+  });
   it('happy path: GET furniture, GET the 5 validation files, one PUT with path / sha / branch / message / UTF-8 content', async () => {
     const gh = fakeGitHub(), edits = moveOf(sofa.id, 0.1);
     const r = await run(gh, edits);

@@ -80,6 +80,8 @@ export class Viewer {
   readonly pad: Record<string, boolean> = {};
   readonly player: Player;
   private presets: Record<string, Player>;
+  /** where 第一人称漫游 starts (and unknown #walk- spots): "entry" if the house has it, else its first labelled spot */
+  readonly startSpot: string;
   private highMeshes: { o: THREE.Object3D; minY: number; vis: boolean }[] = [];
   private world: WalkWorld;
   private listeners = new Set<() => void>();
@@ -124,8 +126,8 @@ export class Viewer {
     scene.add(sun, sun.target);
     // ---------- scene from the composed project (src/project.ts) ----------
     this.built = buildLayout(layout, scene, { makeLabel, makePoster });
-    const { G, colliders, heightAt, bounds: { W, D, D1 } } = this.built;
-    this.world = { W, D, D1, colliders, heightAt };
+    const { G, colliders, heightAt, upstairs, bounds: { W, D, D1 } } = this.built;
+    this.world = { W, D, D1, colliders, heightAt, upstairs };
     this.ortho.up.set(0, 0, -1); // window end (z = 0) at the top of the screen, kitchen wall (x = 0) on the left, like the plan
     {
       const bb = new THREE.Box3();
@@ -141,7 +143,9 @@ export class Viewer {
     // ---- first-person walk presets ----
     const F2 = this.built.F2;
     this.presets = Object.fromEntries(Object.entries(layout.walkSpots).map(([k, s]) => [k, { x: s.x, z: s.z, h: s.level === 2 ? F2 : 0, yaw: s.yaw, pitch: s.pitch, ...(s.eye ? { eye: s.eye } : {}) }]));
-    this.player = { ...this.presets.entry };
+    this.startSpot = 'entry' in this.presets ? 'entry' : (Object.keys(layout.walkSpots).find(k => layout.walkSpots[k].label) ?? Object.keys(this.presets)[0]);
+    if (!this.startSpot) throw new Error('house.json: walkSpots is empty');
+    this.player = { ...this.presets[this.startSpot] };
     this.snap = this.makeSnapshot();
   }
 
@@ -272,18 +276,20 @@ export class Viewer {
   renderNow(cam: THREE.Camera) { this.renderer?.render(this.scene, cam); }
   activeCam() { return this.ui.view === '2d' && !this.ui.walk ? this.ortho : this.camera; }
 
-  // ---------- URL hash presets: #all #f1 #f2 #plan-f1 #plan-f2-<itemId> #walk-<spot> ----------
+  /** a floor mode this house has: a one-floor house shows f2 as f1 */
+  private clampMode(m: Mode): Mode { return m === 'f2' && this.built.levels === 1 ? 'f1' : m; }
+  // ---------- URL hash presets: #all #f1 #f2 #plan-f1 #plan-f2-<itemId> #walk-<spot> (f2 = f1 in a one-floor house) ----------
   applyUrl(hsh: string) {
     const views = this.layout.views;
     if (hsh.startsWith('walk-')) { this.applyVisibility(); this.enterWalk(hsh.slice(5)); }
-    else if (hsh.startsWith('plan-')) { const [, f, ...rest] = hsh.split('-'), sel = rest.join('-'); this.ui.mode = f === 'f2' ? 'f2' : 'f1'; this.setView('2d'); if (sel) this.select2D(sel); }
-    else { this.ui.mode = views[hsh] ? hsh as Mode : 'all'; this.applyVisibility(); this.flyTo(views[this.ui.mode]); }
+    else if (hsh.startsWith('plan-')) { const [, f, ...rest] = hsh.split('-'), sel = rest.join('-'); this.ui.mode = this.clampMode(f === 'f2' ? 'f2' : 'f1'); this.setView('2d'); if (sel) this.select2D(sel); }
+    else { const m = this.clampMode(hsh as Mode); this.ui.mode = views[m] ? m : 'all'; this.applyVisibility(); this.flyTo(views[this.ui.mode]); }
   }
 
   // ---------- actions (UI buttons) ----------
   setMode(mode: Mode) {
     if (!this.renderer) return; // UI clicks before the renderer exists
-    this.endDrag(false); this.exitWalk(); this.ui.mode = mode;
+    this.endDrag(false); this.exitWalk(); this.ui.mode = this.clampMode(mode);
     if (this.ui.view === '2d') { this.ui.sel = null; this.clearGroup(true); this.fit2D(); }
     this.applyVisibility();
     if (this.ui.view === '3d') this.flyTo(this.layout.views[this.ui.mode]);
@@ -301,12 +307,12 @@ export class Viewer {
     if (!this.renderer) return;
     this.ui.labels = !this.ui.labels; this.applyVisibility();
   }
-  toggleWalk() { if (this.ui.walk) this.exitWalk(); else this.enterWalk('entry'); }
+  toggleWalk() { if (this.ui.walk) this.exitWalk(); else this.enterWalk(this.startSpot); }
   enterWalk(spot: string) {
     if (!this.renderer || this.drag2) return; // walk is off during a drag
     if (this.ui.view === '2d') this.setView('3d');
     const preset = this.presets[spot];
-    Object.assign(this.player, { eye: 1.6 }, preset || this.presets.entry); this.ui.spot = preset ? spot : 'entry';
+    Object.assign(this.player, { eye: 1.6 }, preset || this.presets[this.startSpot]); this.ui.spot = preset ? spot : this.startSpot;
     this.ui.walk = true; this.controls.enabled = false; this.camera.fov = 70; this.camera.updateProjectionMatrix(); this.applyVisibility();
   }
   exitWalk() {
@@ -321,7 +327,8 @@ export class Viewer {
     if (ui.view === '2d' && !ui.walk) return this.apply2D();
     this.restore3D();
     const show1 = ui.mode !== 'f2' || ui.walk, show2 = ui.mode !== 'f1' || ui.walk;
-    G.f1.visible = show1; G.labels1.visible = show1 && ui.labels && (ui.mode !== 'all' || ui.walk);
+    // the two-floor overview (两层) hides the 1F labels under the 2F ones; a one-floor house always shows them
+    G.f1.visible = show1; G.labels1.visible = show1 && ui.labels && (ui.mode !== 'all' || ui.walk || this.built.levels === 1);
     G.f2.visible = show2; G.labels2.visible = show2 && ui.labels;
     G.roof.visible = ui.walk;
     this.emit();
@@ -810,6 +817,7 @@ export class Viewer {
     const id = this.editable();
     if (!id) return;
     if (this.selWall()) return; // wall items stay on their wall (moving one to another wall / floor: ask the designer)
+    if (lv > this.built.levels) return; // a one-floor house has no 2F
     const p = this.store.pose(id);
     if (p.level !== lv && this.store.commit(id, { ...p, level: lv })) this.applyStore([id]);
   }
@@ -840,7 +848,7 @@ export class Viewer {
 
   // ---------- walk ----------
   private updateLabels() {
-    const { ui } = this, { G, labelSprites } = this.built, lv = this.player.h > 2.0 ? 2 : 1;
+    const { ui } = this, { G, labelSprites } = this.built, lv = this.player.h > this.built.upstairs ? 2 : 1;
     // labels: overview = all, always on top; walk = current floor, occluded, shrink when close
     if (ui.walk) { G.labels1.visible = ui.labels && lv === 1; G.labels2.visible = ui.labels && lv === 2; }
     for (const sp of labelSprites) {

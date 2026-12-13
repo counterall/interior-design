@@ -110,10 +110,12 @@ export const STATUS_TEXT: Record<Status, string> = { buy: '要买', owned: '已�
 const floorName = (l: number) => (l === 2 ? '2F' : '1F');
 /** "1F 窗帘", but a name that already starts with its floor ("1F 窗帘") is not prefixed again */
 const onFloor = (l: number, name: string, sep: string) => (name.startsWith(floorName(l)) ? name : floorName(l) + sep + name);
-/** 楼层/物件 text of a row: "1F 书架 1 ×1、…" by product (qty per item when there are several), "1F · 书架 1" by floor */
-export function usesText(r: Row): string {
-  if (r.level) return onFloor(r.level, r.uses[0].name, ' · ');
-  return r.uses.map(u => `${onFloor(u.level, u.name, ' ')}${r.uses.length > 1 || u.qty > 1 ? ` ×${u.qty}` : ''}`).join('、');
+/** 楼层/物件 text of a row: "1F 书架 1 ×1、…" by product (qty per item when there are several), "1F · 书架 1" by floor;
+ *  oneFloor (a one-floor house): the item names without the floor */
+export function usesText(r: Row, oneFloor = false): string {
+  const at = (l: number, name: string, sep: string) => (oneFloor ? name : onFloor(l, name, sep));
+  if (r.level) return at(r.level, r.uses[0].name, ' · ');
+  return r.uses.map(u => `${at(u.level, u.name, ' ')}${r.uses.length > 1 || u.qty > 1 ? ` ×${u.qty}` : ''}`).join('、');
 }
 
 /**
@@ -128,9 +130,10 @@ export function csvCell(v: string | number | undefined): string {
 }
 
 export const CSV_HEADER = ['商品', '尺寸', '数量', '单价', '小计', '状态', '楼层/物件', '链接'];
-/** CSV of the rows (商品 = name, the buy line's note in （） and the priceNote in [ ]; UTF-8 with BOM so Excel reads the Chinese, CRLF line ends), then the 要买合计 / 已有 lines */
-export function toCsv(rows: Row[], totals: Totals): string {
+/** CSV of the rows (商品 = name, the buy line's note in （） and the priceNote in [ ]; UTF-8 with BOM so Excel reads the Chinese, CRLF line ends), then the 要买合计 / 已有 lines.
+ *  oneFloor: the 物件 column has no floor names (header 物件) */
+export function toCsv(rows: Row[], totals: Totals, oneFloor = false): string {
   const line = (cells: (string | number | undefined)[]) => cells.map(csvCell).join(',');
-  const body = rows.map(r => line([r.name + (r.note ? `（${r.note}）` : '') + (r.priceNote ? ` [${r.priceNote}]` : ''), r.size, r.qty, r.price, r.subtotal, r.price === undefined ? `${STATUS_TEXT[r.status]} · 未定价` : STATUS_TEXT[r.status], usesText(r), r.url]));
-  return '﻿' + [line(CSV_HEADER), ...body, line(['要买合计', '', '', '', totals.buy, '', '', '']), line(['已有', '', '', '', totals.owned, '', '', ''])].join('\r\n') + '\r\n';
+  const body = rows.map(r => line([r.name + (r.note ? `（${r.note}）` : '') + (r.priceNote ? ` [${r.priceNote}]` : ''), r.size, r.qty, r.price, r.subtotal, r.price === undefined ? `${STATUS_TEXT[r.status]} · 未定价` : STATUS_TEXT[r.status], usesText(r, oneFloor), r.url]));
+  return '﻿' + [line(oneFloor ? CSV_HEADER.map(h => (h === '楼层/物件' ? '物件' : h)) : CSV_HEADER), ...body, line(['要买合计', '', '', '', totals.buy, '', '', '']), line(['已有', '', '', '', totals.owned, '', '', ''])].join('\r\n') + '\r\n';
 }

@@ -8,17 +8,31 @@ import { EditBar, EditNotes } from './EditBar';
 import { ShoppingList, type ShopData } from './ShoppingList';
 import { DeployStatus, type SaveEnv } from './SaveDialog';
 import type { AnyRenderer, Mode, Viewer } from '../viewer';
+import type { Layout } from '../layout';
 
-// walk start buttons (the key must exist in layout.walkSpots; other spots still work via #walk-<name>)
-export const SPOT_BUTTONS: [string, string][] = [
-  ['entry', '入户'], ['living', '餐厅看客厅'], ['corridor', '2F 走廊'], ['nook', '读书角'], ['seat', '坐在 POÄNG 上'], ['bedroom', '卧室'],
-  ['sofawall', '看沙发墙'], ['bedview', '床上看对面墙'], ['dining', '看餐桌'], ['mirror', '看穿衣镜'], ['bedwindow', '卧室窗角暖气片'],
-  ['pillar', '走廊柱 + 画墙'], ['shoes', '看鞋柜 + 入户'], ['wardrobe', '衣帽区'],
-];
+/** the title dropdown (more than one listed project): choosing one loads the page for it (main.tsx) */
+export interface Switcher { current: string; projects: { id: string; name: string }[]; go: (id: string) => void }
+
+/** the project dropdown: the listed (not hidden) projects by name. A hidden project that is open (?p=demo-studio) is never
+ *  listed: the select then shows an unlisted placeholder as its value */
+export function ProjectSwitcher({ s }: { s: Switcher }) {
+  const listed = s.projects.some(p => p.id === s.current);
+  return (
+    <select id="project" aria-label="切换项目" value={s.current} onChange={e => s.go(e.currentTarget.value)}>
+      {!listed && <option value={s.current} disabled hidden>示例 / 隐藏项目</option>}
+      {s.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+    </select>
+  );
+}
+
+/** walk start buttons: the house's walk spots that have a label, in file order (other spots still work via #walk-<name>) */
+export const spotButtons = (walkSpots: Layout['walkSpots']): [string, string][] =>
+  Object.entries(walkSpots).filter(([, s]) => s.label).map(([k, s]) => [k, s.label!]);
+// floor buttons: two-floor houses only
 const MODES: [Mode, string][] = [['all', '两层'], ['f1', '只看 1F'], ['f2', '只看 2F']];
 
-/** ?soft forces the software renderer */
-export const wantSoft = () => location.search.includes('soft');
+/** ?soft forces the software renderer (a parameter of its own: ?p=soft-loft does not) */
+export const wantSoft = (search = location.search) => new URLSearchParams(search).has('soft');
 /** can this browser make a WebGL2 context (what three r170 needs)? Probed on a throwaway canvas, so a failed attempt
  *  never leaves R3F's canvas bound to a WebGL context the soft renderer could not draw on */
 function canWebGL() {
@@ -82,13 +96,15 @@ const Scene3D = memo(function Scene3D({ viewer }: { viewer: Viewer }) {
   );
 });
 
-/** shop: catalog + project for the 清单 (no 清单 button without it); save: the GitHub save (no 保存 / 下载改动 without it) */
-export function App({ viewer, notes = [], shop, save }: { viewer: Viewer; notes?: string[]; shop?: ShopData; save?: SaveEnv }) {
+/** shop: catalog + project for the 清单 (no 清单 button without it); save: the GitHub save (no 保存 / 下载改动 without it);
+ *  name: the project name (title when house.json has no meta.title); switcher: the project dropdown (none: a plain title) */
+export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer: Viewer; notes?: string[]; shop?: ShopData; save?: SaveEnv; name?: string; switcher?: Switcher }) {
   const s = useSyncExternalStore(viewer.subscribe, viewer.getSnapshot);
   const [folded, setFolded] = useState(() => innerWidth < 600);
   const [shopOpen, setShopOpen] = useState(false);
   const closeShop = useCallback(() => setShopOpen(false), []);
   const is2d = s.view === '2d' && !s.walk;
+  const { layout } = viewer, twoFloors = viewer.built.levels === 2, stairs = layout.stairs ? ' · 楼梯可以走上去' : '';
   const hint = is2d && s.edit && s.multi
     ? '多选：点家具加入或移出 · 拖动任一件一起移动（5 cm 一格，整体离墙 10 cm 内贴墙）· ' + (s.touch ? '拖空白处平移' : '方向键微调 · Esc 清空')
     : is2d && s.edit
@@ -97,33 +113,33 @@ export function App({ viewer, notes = [], shop, save }: { viewer: Viewer; notes?
     : is2d
     ? (s.touch ? '单指拖动平移 · 双指缩放 · 点家具看尺寸（单位 mm）' : '拖动平移 · 滚轮缩放 · 点家具看尺寸和离墙距离（单位 mm）')
     : s.soft ? '未检测到 WebGL：请在浏览器设置里开启硬件加速后刷新'
-    : s.walk ? (s.touch ? '单指拖动看四周 · 右下方向键前后走、转身 · 楼梯可以走上去' : 'W/S 或 ↑↓ 前后 · A/D 侧移 · ←→ 转身 · 按住鼠标拖动看四周 · 楼梯可以走上去 · Esc 退出')
+    : s.walk ? (s.touch ? '单指拖动看四周 · 右下方向键前后走、转身' + stairs : 'W/S 或 ↑↓ 前后 · A/D 侧移 · ←→ 转身 · 按住鼠标拖动看四周' + stairs + ' · Esc 退出')
     : (s.touch ? '单指旋转 · 双指缩放/平移' : '拖动旋转 · 滚轮缩放 · 右键拖动平移');
   const modeOn = (m: Mode) => (is2d ? m === (s.mode === 'f2' ? 'f2' : 'f1') : !s.walk && s.mode === m);
   const padBtn = (k: string, label: string) => (
     <button data-pad={k} onPointerDown={e => { viewer.setPad(k, true); e.preventDefault(); }}
       onPointerUp={() => viewer.setPad(k, false)} onPointerLeave={() => viewer.setPad(k, false)} onPointerCancel={() => viewer.setPad(k, false)}>{label}</button>
   );
-  const title = viewer.layout.meta?.title || 'Loft 3D';
+  const title = layout.meta?.title || name || '3D 方案', desc = layout.meta?.description;
   return (
     <>
       <Scene3D viewer={viewer} />
       <PlanSvg input={s.plan} />
       <div className={'panel' + (folded ? ' folded' : '')}>
-        <h1><span>{title}</span><span className="hbtns">{shop && <Btn id="shop" on={shopOpen} onClick={() => setShopOpen(o => !o)}>清单</Btn>}<Btn id="fold" onClick={() => setFolded(f => !f)} /></span></h1>
-        <p>按平面图和 v9 方案搭的示意模型。家具按 IKEA 真实尺寸做成简化体块；楼梯位置、走廊宽度、读书角大小等是估算，待实测。</p>
+        <h1>{switcher ? <ProjectSwitcher s={switcher} /> : <span>{title}</span>}<span className="hbtns">{shop && <Btn id="shop" on={shopOpen} onClick={() => setShopOpen(o => !o)}>清单</Btn>}<Btn id="fold" onClick={() => setFolded(f => !f)} /></span></h1>
+        {desc && <p>{desc}</p>}
         <div className="row">
           <Btn data-view="3d" on={s.view === '3d'} onClick={() => viewer.setView('3d')}>3D</Btn>
           <Btn data-view="2d" on={s.view === '2d'} onClick={() => viewer.setView('2d')}>2D 平面图</Btn>
         </div>
         <div className="row">
-          {MODES.map(([m, label]) => <Btn key={m} data-mode={m} on={modeOn(m)} disabled={s.dragging} onClick={() => viewer.setMode(m)} style={is2d && m === 'all' ? { display: 'none' } : undefined}>{label}</Btn>)}
+          {twoFloors && MODES.map(([m, label]) => <Btn key={m} data-mode={m} on={modeOn(m)} disabled={s.dragging} onClick={() => viewer.setMode(m)} style={is2d && m === 'all' ? { display: 'none' } : undefined}>{label}</Btn>)}
           <Btn id="labels" on={s.labels} onClick={() => viewer.toggleLabels()}>标签</Btn>
         </div>
         <div className="row"><Btn id="walk" on={s.walk} disabled={s.dragging} onClick={() => viewer.toggleWalk()}>第一人称漫游</Btn></div>
         <div className="sub">漫游起点：</div>
         <div className="row">
-          {SPOT_BUTTONS.map(([k, label]) => <Btn key={k} data-spot={k} on={s.walk && s.spot === k} disabled={s.dragging} onClick={() => viewer.enterWalk(k)}>{label}</Btn>)}
+          {spotButtons(layout.walkSpots).map(([k, label]) => <Btn key={k} data-spot={k} on={s.walk && s.spot === k} disabled={s.dragging} onClick={() => viewer.enterWalk(k)}>{label}</Btn>)}
         </div>
       </div>
       <div id="walkpad" style={{ display: s.walk ? 'grid' : 'none' }}>

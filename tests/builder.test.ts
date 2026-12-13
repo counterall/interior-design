@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { buildLayout, localToWorld, POSTER_BG } from '../src/three/builder';
 import type { Layout } from '../src/layout';
-import { layout as realLayout } from '../src/currentProject';
+import { layout as realLayout } from './loft';
 
 const makeLabel = () => { const s = new THREE.Sprite(); s.userData.base = s.scale.clone(); return s; };
 const base = (items: Layout['items'], extra: Partial<Layout> = {}): Layout => ({

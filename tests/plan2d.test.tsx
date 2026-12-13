@@ -37,7 +37,18 @@ describe('2D plan SVG', () => {
     const els = planElements(input({ lv: 2, stairSteps: [{ poly: [[1, 1], [2, 1], [2, 2]] }] }));
     const html = renderToStaticMarkup(<svg>{els}</svg>);
     expect(html).toContain('stroke-dasharray="4 3"');
-    expect(html).toContain('虚线 = 1F 到此为止（入户门墙）');
+    expect(html).toContain('虚线 = 1F 外轮廓');
+    expect(html).toContain('data-ghost');
+  });
+  it('1F: the other floor\'s outline note says how much longer 2F is, from the dims (no loft-specific text)', () => {
+    const html = renderToStaticMarkup(<svg>{planElements(input())}</svg>);
+    expect(html).toContain('虚线 = 2F 外轮廓：比 1F 长 2000');
+    expect(html).not.toContain('衣帽区');
+  });
+  it('no ghost outline when both floors are equally deep (D1 = D, e.g. a one-floor house)', () => {
+    const html = renderToStaticMarkup(<svg>{planElements(input({ D1: 11 }))}</svg>);
+    expect(html).not.toContain('data-ghost');
+    expect(html).not.toContain('虚线');
   });
   it('hidden when there is no plan input', () => {
     expect(renderToStaticMarkup(<PlanSvg input={null} />)).toContain('display:none');

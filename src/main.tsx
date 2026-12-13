@@ -1,10 +1,10 @@
 /// <reference types="vite/client" />
 import { createRoot } from 'react-dom/client';
-import { catalog, files, layout } from './currentProject';
+import { catalog, pickProject, projectUrl, projects, switcherProjects } from './projects';
 import { Viewer } from './viewer';
 import { App } from './ui/App';
 import { EditStore, legacyStorageKey, loadEdits, storageKey, type StorageLike } from './edit/store';
-import { itemComposer, type FurnitureItem } from './project';
+import { composeLayout, itemComposer, type FurnitureItem } from './project';
 import { buildLayout } from './three/builder';
 import * as THREE from 'three';
 import { BUILD } from './buildInfo';
@@ -12,10 +12,15 @@ import { crossCheck } from './validate';
 import { pickBase } from './save/savedBase';
 import type { SaveEnv } from './ui/SaveDialog';
 
-// The flat is described by projects/aoyuan-loft/{project,house,furniture}.json + catalog/ (see README "Data files");
-// src/project.ts composes them into one Layout, src/three/builder.ts turns it into three.js objects,
-// src/viewer.ts runs the views, src/ui/ is the React UI, src/edit/ is the 2D furniture editor.
-document.title = layout.meta?.title || document.title;
+// Each house is a folder projects/<id>/{project,house,furniture}.json + the shared catalog/ (see README "Data files"), all bundled
+// (src/projects.ts). The page shows one project, chosen once from ?p=<id> (else the default project); switching projects
+// (the title dropdown) loads the page again with another ?p. src/project.ts composes the files into one Layout,
+// src/three/builder.ts turns it into three.js objects, src/viewer.ts runs the views, src/ui/ is the React UI, src/edit/ is the
+// 2D furniture editor. Everything stored in the browser (autosave, saved base) is keyed by the project id.
+const picked = pickProject(location.search, projects);
+const files = picked.files;
+const layout = composeLayout(files, catalog);
+document.title = layout.meta?.title || files.project.name;
 
 // 2D editor autosave: unsaved edits (moves, floor changes, added and deleted furniture) live in localStorage per device and
 // project. They are applied to the layout before the viewer builds the scene, so the first frame already shows them.
@@ -23,7 +28,7 @@ document.title = layout.meta?.title || document.title;
 const composer = itemComposer(catalog);
 let storage: StorageLike | null = null;
 try { storage = window.localStorage; } catch { /* blocked: loadEdits reports it */ }
-const projectId = files.project.id;
+const projectId = picked.id;
 // After a GitHub save (src/ui/SaveDialog.tsx) the site serves the old bundle until the Pages deploy is done: the saved
 // furniture.json (localStorage) replaces the bundled one while it is newer than the bundle (src/save/savedBase.ts). It is checked
 // against the bundled catalog first, so a saved file that references products / prefabs this bundle lacks never blanks the page.
@@ -51,8 +56,11 @@ const store = new EditStore(repo, { edits: loaded.edits, storage, key: storageKe
 // write back the cleaned edits (entries equal to the repo or dropped with a note are gone); the v1 key goes only once v2 is written
 if (storage && store.persist() && loaded.migrated) { try { storage.removeItem(legacyStorageKey(projectId)); } catch { /* keep it */ } }
 // the scene's items: house items, then the store's furniture (repo order minus deleted, moves applied, then added items),
-// composed like composeLayout does. Copies: the editor assigns pos / rotY on the viewer's items, never on currentProject's layout
+// composed like composeLayout does. Copies: the editor assigns pos / rotY on the viewer's items, never on the composed layout's
 const items = [...layout.items.filter(i => i.source !== 'furniture').map(i => ({ ...i })), ...store.ids().map(id => composer.item(store.item(id)!, 'furniture'))];
 const viewer = new Viewer({ ...layout, items }, store, { composer });
 const save: SaveEnv = { projectId, storage, saved: base.saved, versionUrl: import.meta.env.BASE_URL + 'version.json' };
-createRoot(document.getElementById('root')!).render(<App viewer={viewer} notes={[...base.notes, ...loaded.notes]} shop={{ catalog, project: files.project }} save={save} />);
+// the title becomes a dropdown when there is more than one listed (not hidden) project (src/ui/App.tsx ProjectSwitcher)
+const listed = switcherProjects(projects);
+const switcher = listed.length < 2 ? undefined : { current: projectId, projects: listed, go: (id: string) => location.assign(projectUrl(location, id)) };
+createRoot(document.getElementById('root')!).render(<App viewer={viewer} notes={[...(picked.note ? [picked.note] : []), ...base.notes, ...loaded.notes]} shop={{ catalog, project: files.project }} save={save} name={files.project.name} switcher={switcher} />);

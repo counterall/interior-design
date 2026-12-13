@@ -92,7 +92,7 @@ export function EditBar({ viewer, edit, dragging, step, sel, multi = false, grou
         </div>
         {edit && picker && (
           <div className="erow" id="add-picker">
-            <span className="muted">添加到{viewer.lv2() === 2 ? ' 2F' : ' 1F'}视图中央：</span>
+            <span className="muted">添加到{viewer.built.levels === 1 ? '' : viewer.lv2() === 2 ? ' 2F' : ' 1F'}视图中央：</span>
             {ADD_PREFABS.map(a => <Btn key={a.prefab} data-prefab={a.prefab} disabled={dragging} onClick={() => { setPicker(false); viewer.addPrefab(a.prefab); }}>{a.label}</Btn>)}
           </div>
         )}
@@ -132,7 +132,7 @@ export function EditBar({ viewer, edit, dragging, step, sel, multi = false, grou
               </>}
               {sel.moved && <Btn id="revert" onClick={() => viewer.revertSel()}>复原这件</Btn>}
               <Btn id="duplicate" title="复制一件" onClick={() => viewer.duplicateSel()}>复制一件</Btn>
-              {!wallAxis && <Btn id="move-level" title={viewer.lv2() === 2 ? '移到 1F' : '移到 2F'} onClick={() => viewer.moveSelToLevel(viewer.lv2() === 2 ? 1 : 2)}>{viewer.lv2() === 2 ? '移到 1F' : '移到 2F'}</Btn>}
+              {!wallAxis && viewer.built.levels === 2 && <Btn id="move-level" title={viewer.lv2() === 2 ? '移到 1F' : '移到 2F'} onClick={() => viewer.moveSelToLevel(viewer.lv2() === 2 ? 1 : 2)}>{viewer.lv2() === 2 ? '移到 1F' : '移到 2F'}</Btn>}
               <Btn id="delete" title="删除（可以撤销）" onClick={() => viewer.deleteSel()}>删除</Btn>
             </> : <span className="muted">固定物件，不能移动</span>}
           </div>

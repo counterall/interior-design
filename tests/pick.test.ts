@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { pickable } from '../src/viewer';
 import { buildLayout } from '../src/three/builder';
 import { composeLayout } from '../src/project';
-import { files, catalog, layout } from '../src/currentProject';
+import { files, catalog, layout } from './loft';
 
 const makeLabel = () => { const s = new THREE.Sprite(); s.userData.base = s.scale.clone(); return s; };
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -34,7 +34,7 @@ describe('2D picking (pick flag)', () => {
 
 describe('recess-mirror (split out of recess in 1b)', () => {
   const built = buildLayout(layout, new THREE.Scene(), { makeLabel });
-  const F2 = layout.dims.F2;
+  const F2 = layout.dims.F2!;
   it('sits where the old recess mirror part was (x from 0.02, z 9.5–9.9, y 0.3–1.8 above the 2F floor), as a black-framed mirror like the entry one', () => {
     const { bb, colors } = itemBox(built.itemGroups['recess-mirror']);
     const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);

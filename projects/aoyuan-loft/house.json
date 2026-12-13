@@ -3,6 +3,7 @@
   "schemaVersion": 1,
   "meta": {
     "title": "Kan 的西安 Loft · 3D 方案 v21",
+    "description": "按平面图和 v9 方案搭的示意模型。家具按 IKEA 真实尺寸做成简化体块；楼梯位置、走廊宽度、读书角大小等是估算，待实测。",
     "units": "metres",
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
@@ -80,22 +81,22 @@
     "note": "2D plan mode: dimension chains (axis = direction of the chain, at = its offset line, ticks in metres), door swings and notes per floor; numbers are drawn in mm"
   },
   "walkSpots": {
-    "entry": {"x": 1.3, "z": 8.8, "level": 1, "yaw": 0, "pitch": -0.05},
-    "living": {"x": 1.2, "z": 6, "level": 1, "yaw": 0.12, "pitch": -0.1},
-    "nook": {"x": 0.6, "z": 7.2, "level": 2, "yaw": -1.95, "pitch": -0.2},
-    "seat": {"x": 3, "z": 8.12, "level": 2, "yaw": 1.5708, "pitch": -0.05, "eye": 1.1},
-    "bedroom": {"x": 0.8, "z": 3.2, "level": 2, "yaw": -0.45, "pitch": -0.15},
-    "corridor": {"x": 0.8, "z": 9.2, "level": 2, "yaw": 0.05, "pitch": -0.08},
+    "entry": {"x": 1.3, "z": 8.8, "level": 1, "yaw": 0, "pitch": -0.05, "label": "入户"},
+    "living": {"x": 1.2, "z": 6, "level": 1, "yaw": 0.12, "pitch": -0.1, "label": "餐厅看客厅"},
+    "corridor": {"x": 0.8, "z": 9.2, "level": 2, "yaw": 0.05, "pitch": -0.08, "label": "2F 走廊"},
+    "nook": {"x": 0.6, "z": 7.2, "level": 2, "yaw": -1.95, "pitch": -0.2, "label": "读书角"},
+    "seat": {"x": 3, "z": 8.12, "level": 2, "yaw": 1.5708, "pitch": -0.05, "eye": 1.1, "label": "坐在 POÄNG 上"},
+    "bedroom": {"x": 0.8, "z": 3.2, "level": 2, "yaw": -0.45, "pitch": -0.15, "label": "卧室"},
+    "sofawall": {"x": 0.6, "z": 2.6, "level": 1, "yaw": -1.45, "pitch": 0.02, "label": "看沙发墙"},
+    "bedview": {"x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1, "label": "床上看对面墙"},
+    "dining": {"x": 1.15, "z": 3.4, "level": 1, "yaw": -2.45, "pitch": -0.28, "label": "看餐桌"},
+    "mirror": {"x": 0.85, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12, "label": "看穿衣镜"},
+    "bedwindow": {"x": 1.1, "z": 3.3, "level": 2, "yaw": 0.33, "pitch": 0, "label": "卧室窗角暖气片"},
+    "pillar": {"x": 1.25, "z": 6.95, "level": 2, "yaw": 0.62, "pitch": 0.12, "label": "走廊柱 + 画墙"},
+    "shoes": {"x": 1.55, "z": 6.6, "level": 1, "yaw": 2.78, "pitch": -0.3, "label": "看鞋柜 + 入户"},
+    "wardrobe": {"x": 0.6, "z": 8.9, "level": 2, "yaw": -2.7, "pitch": -0.12, "label": "衣帽区"},
     "radview": {"x": 1.5, "z": 6.6, "level": 2, "yaw": 2.95, "pitch": -0.12},
-    "stairfoot": {"x": 0.9, "z": 4.6, "level": 1, "yaw": -2.3, "pitch": 0.12},
-    "sofawall": {"x": 0.6, "z": 2.6, "level": 1, "yaw": -1.45, "pitch": 0.02},
-    "bedview": {"x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1},
-    "dining": {"x": 1.15, "z": 3.4, "level": 1, "yaw": -2.45, "pitch": -0.28},
-    "mirror": {"x": 0.85, "z": 8.9, "level": 1, "yaw": -1.5708, "pitch": -0.12},
-    "bedwindow": {"x": 1.1, "z": 3.3, "level": 2, "yaw": 0.33, "pitch": 0},
-    "pillar": {"x": 1.25, "z": 6.95, "level": 2, "yaw": 0.62, "pitch": 0.12},
-    "shoes": {"x": 1.55, "z": 6.6, "level": 1, "yaw": 2.78, "pitch": -0.3},
-    "wardrobe": {"x": 0.6, "z": 8.9, "level": 2, "yaw": -2.7, "pitch": -0.12}
+    "stairfoot": {"x": 0.9, "z": 4.6, "level": 1, "yaw": -2.3, "pitch": 0.12}
   },
   "items": [
     {

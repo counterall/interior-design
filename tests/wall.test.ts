@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildLayout } from '../src/three/builder';
 import type { Layout } from '../src/layout';
-import { layout as realLayout, files, catalog } from '../src/currentProject';
+import { layout as realLayout, files, catalog } from './loft';
 import type { Pose } from '../src/edit/geom';
 import {
   clampElev, constrainWall, elevFor, faceDir, fitsWall, footprint, heightInfo, itemHeight, nearestWallPose, poseOf, wallCollides, wallDupPose, wallItemObbs, wallSegment,

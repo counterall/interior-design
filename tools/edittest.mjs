@@ -1,4 +1,5 @@
 // E2E for the 2D furniture editor (phases 2a – 2d), Playwright Firefox against the built site with ?soft:
+// --project <id> (default aoyuan-loft) changes only the URL, storage keys and file paths: the checks use the loft's items.
 //   node tools/edittest.mjs <dist dir | site URL> [screenshot dir]
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // Mouse drag of the coffee table, synthetic touch drag (PointerEvent pointerType "touch": Playwright Firefox can only tap) of a
@@ -17,9 +18,11 @@
 // step / 全部丢弃 forms no group, redo of a group step from 2F, red member outlines, Edits v2 entries, leaving 2D).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
-import { withSite } from './preview.mjs';
+import { projectArg, withSite } from './preview.mjs';
 
-const [target = 'dist', out] = process.argv.slice(2);
+// the checks use the default project's furniture (aoyuan-loft); --project only changes the URL and the storage keys
+const { args, project, query } = projectArg(process.argv.slice(2));
+const [target = 'dist', out] = args;
 if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };
@@ -31,7 +34,7 @@ await withSite(target, async site => {
   let acceptDialogs = true; // confirm() answer (全部丢弃 asks first)
   p.on('dialog', d => acceptDialogs ? d.accept() : d.dismiss());
   const load = async hash => {
-    await p.goto(site + '?soft#' + hash); await p.reload();
+    await p.goto(site + query + '#' + hash); await p.reload();
     await p.waitForFunction(() => window.__rendered, null, { timeout: 30000 });
   };
   const shot = async name => { if (out) await p.screenshot({ path: `${out}/${name}.png` }); };
@@ -421,7 +424,7 @@ await withSite(target, async site => {
   await load('plan-f1');
   const after = await p.evaluate(() => ({ count: window.__dbg.viewer.store.getSnapshot().count, k: window.__dbg.viewer.store.pose('kallax-3'), c: window.__dbg.viewer.store.pose('dining-chair-3') }));
   check('reload keeps added / moved / deleted drafts', same(before, after) && await has('kallax-3') && await has('dining-chair-3') && await gone('floor-lamp-sofa') && (await lvOf('kallax-3')) === 2, JSON.stringify([before, after]));
-  check('autosave uses the v2 key', await p.evaluate(() => { const v = localStorage.getItem('interior-design:v2:aoyuan-loft:edits'); return !!v && JSON.parse(v).version === 2 && !localStorage.getItem('interior-design:v1:aoyuan-loft:overrides'); }));
+  check('autosave uses the v2 key', await p.evaluate(() => { const v = localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:edits`); return !!v && JSON.parse(v).version === 2 && !localStorage.getItem(`interior-design:v1:${new URLSearchParams(location.search).get('p')}:overrides`); }));
 
   // ---- 复制改动 lists every kind of change ----
   await p.click('#edit');
@@ -440,16 +443,16 @@ await withSite(target, async site => {
   await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ---- a phase-2a (v1) autosave is migrated on load ----
-  await p.evaluate(base => localStorage.setItem('interior-design:v1:aoyuan-loft:overrides', JSON.stringify({ 'coffee-table': { base: { pos: base.pos, rotY: base.rotY }, value: { pos: [base.pos[0], base.pos[1] + 0.2], rotY: base.rotY } } })), ctPose);
+  await p.evaluate(base => localStorage.setItem(`interior-design:v1:${new URLSearchParams(location.search).get('p')}:overrides`, JSON.stringify({ 'coffee-table': { base: { pos: base.pos, rotY: base.rotY }, value: { pos: [base.pos[0], base.pos[1] + 0.2], rotY: base.rotY } } })), ctPose);
   await load('plan-f1');
   const mig = await pose('coffee-table');
   check('v1 autosave migrated: the move is kept', near(mig.pos[1], ctPose.pos[1] + 0.2) && mig.level === 1, JSON.stringify(mig));
-  check('v1 key removed, v2 key written', await p.evaluate(() => !localStorage.getItem('interior-design:v1:aoyuan-loft:overrides') && JSON.parse(localStorage.getItem('interior-design:v2:aoyuan-loft:edits')).moves['coffee-table'] !== undefined));
+  check('v1 key removed, v2 key written', await p.evaluate(() => !localStorage.getItem(`interior-design:v1:${new URLSearchParams(location.search).get('p')}:overrides`) && JSON.parse(localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:edits`)).moves['coffee-table'] !== undefined));
   await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ---- a stale saved added item (unknown material / prefab) is dropped with a note on load; the page still renders ----
   {
-    const key = 'interior-design:v2:aoyuan-loft:edits';
+    const key = `interior-design:v2:${project}:edits`;
     const base = { pos: ctPose.pos, rotY: ctPose.rotY, level: 1, elev: 0 };
     await p.evaluate(([key, base]) => localStorage.setItem(key, JSON.stringify({
       version: 2,
@@ -853,7 +856,7 @@ await withSite(target, async site => {
       check('2d+: touch drag of the group moves all three +20 cm in z (rigid), one step, no pan', q.every((v, i) => near(dz(v, i), 0.2) && near(dxOf(v, i), 0)) && (await undoDepth()) === d0 + 1 && same(t0, t1) && same((await ui()).group, IDS), JSON.stringify(q.map(v => v.pos)));
       await clipShot('issue-31-touch-drag-group');
       // ---- Edits v2: one moves entry per member ----
-      check('2d+: autosave (Edits v2) has one moves entry per member', await p.evaluate(ids => { const e = JSON.parse(localStorage.getItem('interior-design:v2:aoyuan-loft:edits')); return e.version === 2 && ids.every(id => e.moves[id]?.base && e.moves[id]?.value) && Object.keys(e.added).length === 0; }, IDS));
+      check('2d+: autosave (Edits v2) has one moves entry per member', await p.evaluate(ids => { const e = JSON.parse(localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:edits`)); return e.version === 2 && ids.every(id => e.moves[id]?.base && e.moves[id]?.value) && Object.keys(e.added).length === 0; }, IDS));
       // ---- redo of a group step after the group was cleared and the floor switched: group back, plan on 1F ----
       await p.click('#undo');
       check('2d+: undo of the touch drag: all back, group selected', same(await poses(), start) && same((await ui()).group, IDS));

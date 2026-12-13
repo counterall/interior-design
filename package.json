@@ -14,7 +14,8 @@
     "walktest": "npm run build && node tools/walktest.mjs dist",
     "diff": "node tools/imgdiff.mjs",
     "schema": "node tools/schema.ts",
-    "apply-edits": "node tools/apply-edits.ts"
+    "apply-edits": "node tools/apply-edits.ts",
+    "new-project": "node tools/new-project.ts"
   },
   "keywords": [],
   "author": "",

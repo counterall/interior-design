@@ -77,23 +77,31 @@ export const IkeaCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: S
 export const PrefabCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, prefabs: z.record(Id, z.strictObject({ note: z.string().optional(), buy: z.array(BuyLine).optional(), parts: z.array(Part) })) });
 export const MaterialCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, materials: z.record(z.string(), Material) });
 
-/** budget: what the IKEA list may cost, in the project currency (the 清单 budget bar) */
-export const ProjectFile = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, id: Id, name: z.string(), currency: Currency, budget: z.number().nonnegative().optional() });
+/** budget: what the IKEA list may cost, in the project currency (the 清单 budget bar). default: the project the site opens without
+ *  ?p= (check.ts requires exactly one). hidden: never listed in the project switcher, opened only via ?p=<id> (examples) */
+export const ProjectFile = z.strictObject({
+  $schema: SchemaRef, schemaVersion: SchemaVersion, id: Id, name: z.string(), currency: Currency, budget: z.number().nonnegative().optional(),
+  default: z.boolean().optional(), hidden: z.boolean().optional(),
+});
 
 const Area = z.strictObject({ x: Range, z: Range, note: z.string().optional() });
 export const HouseFile = z.strictObject({
   $schema: SchemaRef,
   schemaVersion: SchemaVersion,
-  meta: z.looseObject({ title: z.string().optional() }).optional(),
-  dims: z.strictObject({ W: num, D: num, D1: num.optional(), F2: num, CEIL1: num.optional(), CEIL2: num.optional(), TOP: num.optional() }), // CEIL1 / CEIL2: ceiling height above each floor (2D editor 离地 clamp)
+  // title: page + panel title (default: the project name); description: the panel's paragraph under the title
+  meta: z.looseObject({ title: z.string().optional(), description: z.string().optional() }).optional(),
+  levels: Level.optional(), // number of floors (default 2); a one-floor house has no dims.F2, no level-2 content, no floor buttons
+  // F2: height of the 2F floor (two-floor houses); CEIL1 / CEIL2: ceiling height above each floor (2D editor 离地 clamp)
+  dims: z.strictObject({ W: num, D: num, D1: num.optional(), F2: num.optional(), CEIL1: num.optional(), CEIL2: num.optional(), TOP: num.optional() }),
   materials: z.record(z.string(), Material).optional(), // overrides / additions to catalog/materials.json
   floors: z.record(z.string(), z.strictObject({ holes: z.array(Area).optional(), raised: z.array(Area.extend({ h: num })).optional() })).optional(),
   stairs: z.looseObject({ id: Id.optional(), kind: z.enum(['dogleg', 'steps']), risers: z.int().positive(), materials: z.strictObject({ body: z.string().optional(), tread: z.string().optional() }).optional() }).optional(),
   views: z.record(z.string(), z.strictObject({ p: V3, t: V3 })),
   plan2d: z.record(z.string(), z.unknown()).optional(),
-  walkSpots: z.record(z.string(), z.strictObject({ x: num, z: num, level: Level, yaw: num, pitch: num, eye: num.optional() })),
+  // label: the spot gets a 漫游起点 button (buttons in file order); spots without one still work via #walk-<name>
+  walkSpots: z.record(z.string(), z.strictObject({ x: num, z: num, level: Level, yaw: num, pitch: num, eye: num.optional(), label: z.string().optional() })),
   items: z.array(HouseItem),
-});
+}).refine(h => h.levels === 1 || h.dims.F2 !== undefined, { message: 'a two-floor house (levels 2, the default) needs dims.F2', path: ['dims', 'F2'] });
 
 export const FurnitureFile = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, items: z.array(FurnitureItem) });
 

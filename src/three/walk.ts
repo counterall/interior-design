@@ -8,6 +8,8 @@ export interface WalkWorld {
   W: number; D: number; D1: number;
   colliders: Record<number, Collider[]>;
   heightAt: (x: number, z: number, cur: number) => number;
+  /** a walker higher than this is on 2F (built.upstairs: 0.8 m below the 2F floor; Infinity in a one-floor house); default 2.0 */
+  upstairs?: number;
 }
 
 export const WALK_RADIUS = 0.18;
@@ -18,7 +20,7 @@ export const EYE = 1.6;
 
 /** is a walker (radius 0.18) standing at (x, z) on height h inside a wall or a collider of its floor? */
 export function blocked(world: WalkWorld, x: number, z: number, h: number) {
-  const r = WALK_RADIUS, lv = h > 2.0 ? 2 : 1;
+  const r = WALK_RADIUS, lv = h > (world.upstairs ?? 2.0) ? 2 : 1;
   if (x < r || x > world.W - r || z < r || z > (lv === 1 ? world.D1 : world.D) - r) return true;
   return world.colliders[lv].some(c => (c.maxH == null || h < c.maxH) && x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r);
 }

@@ -24,3 +24,12 @@ export async function withSite(target, fn) {
     await server.close();
   }
 }
+
+/** the E2E tools' --project <id> option (also accepts projects/<id>; default aoyuan-loft, the default project): returns the id,
+ *  the other arguments, and the page query for it ("?soft&p=<id>": the software renderer, that project) */
+export function projectArg(argv) {
+  const i = argv.indexOf('--project');
+  const id = (i >= 0 ? argv[i + 1] : 'aoyuan-loft')?.replace(/^projects\//, '').replace(/\/$/, '');
+  if (!id || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) { console.error('--project needs a project id, e.g. --project demo-studio'); process.exit(2); }
+  return { project: id, args: i >= 0 ? argv.filter((_, j) => j !== i && j !== i + 1) : argv, query: `?soft&p=${id}` };
+}
