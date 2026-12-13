@@ -32,7 +32,6 @@ export const DRAG_SLOP = 24;
 /** pointer travel (px) before a press counts as a drag (or a pan) rather than a tap */
 const TAP_PX = 6;
 
-
 // meshes hidden in 2D because they hang above the plan cut (wall cabinets, ACs, chandelier, curtain rails …)
 const PLAN_HIDE_ABOVE = 1.4;
 /** can the item be clicked in the 2D plan? Items with `pick: false` (shell, rooms, fixed parts) cannot */
@@ -151,6 +150,7 @@ export class Viewer {
       if (this.drag2) { swallow(e); this.endDrag(true); return; } // a second finger ends the drag
       if (e.target !== el || !this.dragHit(e)) return;
       swallow(e);
+      (document.activeElement as HTMLElement | null)?.blur?.(); // commit a focused toolbar input now, for the item it was typed for
       const id = this.ui.sel!.id, start = this.store.pose(id);
       this.drag2 = { id, pointerId: e.pointerId, start, cur: start, p0: this.planPoint(e.clientX, e.clientY), sx: e.clientX, sy: e.clientY, moved: false };
       this.down2 = null; this.controls2.enabled = false; this.ui.dragging = true;
@@ -425,15 +425,15 @@ export class Viewer {
   }
   nudge(dx: number, dz: number) { this.commitSel(p => ({ pos: [p.pos[0] + dx * this.ui.step, p.pos[1] + dz * this.ui.step], rotY: p.rotY }), 'nudge'); }
   /** rotate to rotY degrees about the footprint centre */
-  setRotation(deg: number) {
-    if (!Number.isFinite(deg)) return;
+  setRotation(deg: number, id?: string) {
+    if (!Number.isFinite(deg) || (id && this.ui.sel?.id !== id)) return;
     this.commitSel((p, id) => rotateAbout(p, footprint(this.built.records[id], p).centre, deg));
   }
   rotateBy(deg: number) { const sel = this.ui.sel; if (sel) this.setRotation(this.store.pose(sel.id).rotY + deg); }
   /** set the footprint's distance (mm) to the x = 0 wall (axis x, 离左墙) or the z = 0 window wall (axis z, 离窗墙) */
-  setDistance(axis: 'x' | 'z', mm: number) {
+  setDistance(axis: 'x' | 'z', mm: number, id?: string) {
     const sel = this.ui.sel;
-    if (!sel || !Number.isFinite(mm)) return;
+    if (!sel || !Number.isFinite(mm) || (id && sel.id !== id)) return; // typed for another item (selection changed before blur)
     const d = mm / 1000 - (axis === 'x' ? sel.x1 : sel.z1);
     this.commitSel(p => ({ pos: axis === 'x' ? [p.pos[0] + d, p.pos[1]] : [p.pos[0], p.pos[1] + d], rotY: p.rotY }));
   }

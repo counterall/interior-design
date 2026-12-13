@@ -175,6 +175,10 @@ describe('edit store', () => {
     s.commit('a', P(1.01, 1), 'nudge'); t += 100; s.commit('a', P(1.02, 1), 'nudge'); t += 2000; s.commit('a', P(1.03, 1), 'nudge');
     s.undo(); expect(s.pose('a')).toEqual(P(1.02, 1));
     s.undo(); expect(s.pose('a')).toEqual(P(1, 1));
+    // ◀ then ▶ within the merge window: back where it started, no undo step left
+    const s2 = new EditStore(repo, { now: () => t });
+    s2.commit('a', P(0.99, 1), 'nudge'); s2.commit('a', P(1, 1), 'nudge');
+    expect(s2.getSnapshot().canUndo).toBe(false);
   });
   it('a value equal to the repo drops the override; 复原 and 全部丢弃 are undoable steps', () => {
     const s = new EditStore(repo);
@@ -209,6 +213,8 @@ describe('edit store', () => {
     expect(r.notes.join()).toContain('床');
     expect(r.notes.join()).toContain('gone');
     expect(reconcile('junk', repo)).toEqual({ overrides: {}, notes: [] });
+    // the copied change was committed to the repo: base is the old repo value, value = the repo now -> dropped silently
+    expect(reconcile({ b: { base: P(2, 2, 0), value: P(2, 2, 90) } }, repo)).toEqual({ overrides: {}, notes: [] });
   });
   it('storage errors become a warning and editing still works', () => {
     const bad: StorageLike = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('QuotaExceeded'); }, removeItem: () => {} };

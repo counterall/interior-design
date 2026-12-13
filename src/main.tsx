@@ -20,9 +20,10 @@ const key = storageKey(files.project.id);
 const loaded = storage ? loadOverrides(storage, key, repo, names) : { overrides: {}, notes: [], warning: '浏览器不允许本地存储：改动不会自动保存，关闭页面前请先「复制改动」' };
 const store = new EditStore(repo, { overrides: loaded.overrides, storage, key, warning: loaded.warning });
 if (storage) store.persist(); // write back the cleaned map (entries equal to the repo or dropped with a note are gone)
+// copies: the editor assigns pos / rotY on the viewer's items, never on currentProject's layout
 const items = layout.items.map(it => {
   const o = loaded.overrides[it.id];
-  return o ? { ...it, pos: [o.value.pos[0], o.value.pos[1]] as [number, number], rotY: o.value.rotY } : it;
+  return o ? { ...it, pos: [o.value.pos[0], o.value.pos[1]] as [number, number], rotY: o.value.rotY } : { ...it };
 });
 const viewer = new Viewer({ ...layout, items }, store);
 createRoot(document.getElementById('root')!).render(<App viewer={viewer} notes={loaded.notes} />);

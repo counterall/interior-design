@@ -33,8 +33,8 @@ export function reconcile(saved: unknown, repo: Record<string, Pose>, names: Rec
   for (const [id, o] of Object.entries(saved as Record<string, Override>)) {
     if (!repo[id]) { notes.push(`「${id}」已不在家具清单里，丢弃了它的本地改动`); continue; }
     if (!o || !isPose(o.base) || !isPose(o.value)) { notes.push(`「${names[id] || id}」的本地改动格式不对，已丢弃`); continue; }
+    if (samePose(o.value, repo[id])) continue; // already in the repo (e.g. the agent committed the copied change): nothing to keep
     if (!samePose(o.base, repo[id])) { notes.push(`「${names[id] || id}」在仓库里已被修改，以仓库为准，丢弃了本地改动`); continue; }
-    if (samePose(o.value, repo[id])) continue;
     overrides[id] = { base: copyPose(o.base), value: copyPose(o.value) };
   }
   return { overrides, notes };
@@ -120,6 +120,7 @@ export class EditStore {
     const t = this.now(), last = this.past[this.past.length - 1];
     if (merge && last && last.merge === merge && last.ids.length === 1 && last.ids[0] === ids[0] && t - last.t < MERGE_MS) {
       last.after = after; last.t = t;
+      if (JSON.stringify(last.after[ids[0]] ?? null) === JSON.stringify(last.before[ids[0]] ?? null)) this.past.pop(); // ◀ then ▶: no step
     } else {
       this.past.push({ before, after, ids, merge, t });
       if (this.past.length > MAX_HISTORY) this.past.shift();

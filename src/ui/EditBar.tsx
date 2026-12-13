@@ -12,19 +12,22 @@ function Btn({ onClick, children, on, disabled, title, ...rest }: { onClick: () 
 }
 
 /** number input that commits on Enter / blur (one undo step) and follows the value while it is not being edited */
-function NumInput({ value, onCommit, label, id, unit }: { value: number; onCommit: (v: number) => void; label: string; id: string; unit: string }) {
+function NumInput({ value, onCommit, label, id, unit, item }: { value: number; onCommit: (v: number, item: string) => void; label: string; id: string; unit: string; item: string }) {
   const [text, setText] = useState(String(value));
   const editing = useRef(false);
+  const forItem = useRef(item); // the item selected when typing started: a commit after the selection changed is ignored
   useEffect(() => { if (!editing.current) setText(String(value)); }, [value]);
+  useEffect(() => { if (forItem.current !== item) { editing.current = false; forItem.current = item; setText(String(value)); } }, [item, value]);
   const commit = () => {
+    if (!editing.current) return;
     editing.current = false;
     const v = Number(text.trim());
-    if (text.trim() !== '' && Number.isFinite(v) && v !== value) onCommit(v); else setText(String(value));
+    if (text.trim() !== '' && Number.isFinite(v) && v !== value) onCommit(v, forItem.current); else setText(String(value));
   };
   return (
     <label className="num">{label}
       <input id={id} type="text" inputMode="decimal" value={text} size={5}
-        onFocus={e => { editing.current = true; e.currentTarget.select(); }}
+        onFocus={e => { editing.current = true; forItem.current = item; e.currentTarget.select(); }}
         onChange={e => { editing.current = true; setText(e.target.value); }}
         onBlur={commit}
         onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { editing.current = false; setText(String(value)); e.currentTarget.blur(); } }} />{unit}
@@ -85,9 +88,9 @@ export function EditBar({ viewer, edit, dragging, step, sel }: { viewer: Viewer;
               <Btn id="step" title="微调步长" onClick={() => viewer.setStep(step === 0.01 ? 0.05 : 0.01)}>{step === 0.01 ? '1 cm' : '5 cm'}</Btn>
               <Btn id="rot-ccw" title="逆时针转 90°" onClick={() => viewer.rotateBy(90)}>⟲90°</Btn>
               <Btn id="rot-cw" title="顺时针转 90°" onClick={() => viewer.rotateBy(-90)}>⟳90°</Btn>
-              <NumInput id="rot" label="角度" unit="°" value={sel.rotY ?? 0} onCommit={v => viewer.setRotation(v)} />
-              <NumInput id="dist-x" label="离左墙" unit="mm" value={mm(sel.x1)} onCommit={v => viewer.setDistance('x', v)} />
-              <NumInput id="dist-z" label="离窗墙" unit="mm" value={mm(sel.z1)} onCommit={v => viewer.setDistance('z', v)} />
+              <NumInput id="rot" label="角度" unit="°" item={sel.id} value={sel.rotY ?? 0} onCommit={(v, id) => viewer.setRotation(v, id)} />
+              <NumInput id="dist-x" label="离左墙" unit="mm" item={sel.id} value={mm(sel.x1)} onCommit={(v, id) => viewer.setDistance('x', v, id)} />
+              <NumInput id="dist-z" label="离窗墙" unit="mm" item={sel.id} value={mm(sel.z1)} onCommit={(v, id) => viewer.setDistance('z', v, id)} />
               {st.overrides[sel.id] && <Btn id="revert" onClick={() => viewer.revertSel()}>复原这件</Btn>}
             </> : <span className="muted">固定物件，不能移动</span>}
           </div>
