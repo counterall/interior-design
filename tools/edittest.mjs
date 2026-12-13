@@ -1247,6 +1247,173 @@ await withSite(target, async site => {
     }
     await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
+    // ======== phase 6 (audit): tap cycling, empty tap, Shift-drag, ray guard, soft redraw, hint / card place, walk, 2D Escape ========
+    await load('f1'); await helpers(); await p.click('#edit');
+    /** select the item by a tap from no selection (a tap on the selection itself would cycle to the item behind it) */
+    const tapFresh = async id => { await p.evaluate(() => window.__dbg.viewer.selectItem(null)); return tap3(id); };
+    // a screen point (in the free area: right of the panel, above the toolbar) by a predicate on its 3D pick
+    const findPt = kind => p.evaluate(kind => {
+      const v = window.__dbg.viewer;
+      for (let y = 40; y < innerHeight - 160; y += 6) for (let x = 400; x < innerWidth - 30; x += 6) {
+        const r = v.pick3D(x, y);
+        if (kind === 'stack' ? r.items.length >= 2 && r.block?.id === r.items[0].userData.item.id : !r.items.length) return { x, y, ids: r.items.map(o => o.userData.item.id) };
+      }
+      return null;
+    }, kind);
+    // ---- edit mode: tapping the selection again cycles to the item behind it; tapping empty space deselects ----
+    {
+      await p.evaluate(() => window.__dbg.viewer.selectItem(null));
+      const st = await findPt('stack');
+      if (!st) check('3d: (a point with two stacked items)', false);
+      else {
+        await p.mouse.click(st.x, st.y);
+        const a = (await ui3()).sel;
+        await p.mouse.click(st.x, st.y);
+        const b = (await ui3()).sel;
+        check('3d: tap again on the selection cycles to the next stacked item', a === st.ids[0] && b === st.ids[1] && (await count()) === 0, JSON.stringify({ ids: st.ids, a, b }));
+        for (let i = 2; i < st.ids.length; i++) await p.mouse.click(st.x, st.y);
+        await p.mouse.click(st.x, st.y);
+        check('3d: … and wraps around to the first', (await ui3()).sel === st.ids[0], JSON.stringify({ ids: st.ids, sel: (await ui3()).sel }));
+      }
+      const em = await findPt('empty');
+      if (!em) check('3d: (an empty point)', false);
+      else {
+        await tapFresh('sofa');
+        await p.mouse.click(em.x, em.y);
+        u = await ui3();
+        check('3d: edit mode: a tap on empty space deselects (no frame, no size card)', u.sel === null && !u.frame && !(await p.$('#selcard')), JSON.stringify(u));
+      }
+    }
+    // ---- right / middle mouse release is never a tap (it pans / does nothing): 3D, edit off and on ----
+    {
+      await p.click('#edit'); // off
+      await p.evaluate(() => window.__dbg.viewer.selectItem(null));
+      const t = await p.evaluate(() => window.__t3.findTap('sofa'));
+      for (const button of ['right', 'middle']) await p.mouse.click(t[0], t[1], { button });
+      check('3d: edit off: right / middle click on the sofa does not select it', (await ui3()).sel === null);
+      await p.click('#edit'); // on
+      for (const button of ['right', 'middle']) await p.mouse.click(t[0], t[1], { button });
+      check('3d: edit on: right / middle click on the sofa does not select it', (await ui3()).sel === null);
+      await tapFresh('sofa');
+      const s0 = await pose('sofa'), c0 = await cam();
+      const s = await p.evaluate(() => window.__t3.findTap('sofa'));
+      await p.mouse.move(s[0], s[1]); await p.mouse.down({ button: 'right' });
+      for (let i = 1; i <= 5; i++) await p.mouse.move(s[0], s[1] - i * 10);
+      await p.mouse.up({ button: 'right' });
+      check('3d: a right-button drag on the selected sofa does not move it', sameV((await pose('sofa')).pos, s0.pos) && (await count()) === 0 && !(await ui3()).dragging, JSON.stringify(c0));
+      await load('f1'); await helpers(); await p.click('#edit'); // camera back (the right drag may have panned)
+    }
+    // ---- Shift-drag in 3D: free (not on the 5 cm grid) ----
+    {
+      await tapFresh('sofa');
+      const s0 = await pose('sofa');
+      await p.keyboard.down('Shift');
+      await drag3('sofa', [0, 0, -0.235]);
+      await p.keyboard.up('Shift');
+      const dz = (await pose('sofa')).pos[1] - s0.pos[1];
+      check('3d: Shift-drag moves the sofa without snapping', Math.abs(dz + 0.235) < 0.04 && Math.abs(dz / 0.05 - Math.round(dz / 0.05)) > 1e-3 && (await count()) === 1, `dz ${dz.toFixed(4)}`);
+      await p.click('#undo');
+      check('3d: (Shift-drag undone)', sameV((await pose('sofa')).pos, s0.pos) && (await count()) === 0);
+    }
+    // ---- ray guard: during a drag, a pointer where the ray misses the grab plane (behind / grazing / too far) keeps the last pose ----
+    {
+      // a low camera (eye height, 5 m from the sofa on its +x side): the top of the screen looks above the horizon
+      await p.evaluate(() => {
+        const v = window.__dbg.viewer, c = window.__t3.box('sofa').getCenter(v.camera.position.clone());
+        v.controls.target.copy(c); v.camera.position.set(c.x + 5, c.y + 1.6, c.z);
+        v.camera.lookAt(c); v.camera.updateMatrixWorld(); window.__dbg.render(); // render: the walls fade for this camera
+      });
+      await tapFresh('sofa');
+      const s0 = await pose('sofa');
+      check('3d: (low camera: the sofa is selected)', (await ui3()).sel === 'sofa');
+      await drag3('sofa', [0, 0, -0.3], { release: false }); await frameWait();
+      const g1 = await p.evaluate(() => window.__dbg.itemGroups.sofa.position.toArray());
+      // a screen point whose ray meets the grab plane at under 8°, behind the camera or farther than max(15 m, 2.5 × grab distance)
+      const far = await p.evaluate(() => {
+        const v = window.__dbg.viewer, g = v.drag2?.grab; if (!g) return null;
+        const o = v.camera.position, gd = Math.hypot(g.p[0] - o.x, g.p[1] - o.y, g.p[2] - o.z), reach = Math.max(15, 2.5 * gd);
+        for (let y = 2; y < innerHeight - 160; y += 4) for (let x = 400; x < innerWidth - 30; x += 40) {
+          v.ray.setFromCamera(v.ndc(x, y), v.camera);
+          const d = v.ray.ray.direction, dn = d.y, t = (g.p[1] - o.y) / dn;
+          if (Math.abs(dn) < Math.sin(8 * Math.PI / 180) || !(t > 0) || t > reach) return { x, y };
+        }
+        return null;
+      });
+      const moved = g1[2] < (await p.evaluate(() => window.__dbg.viewer.store.pose('sofa').pos[1])) - 0.2; // live drag happened
+      if (!far) check('3d: ray guard: a guarded screen point exists in the low view', false);
+      else {
+        await p.mouse.move(far.x, far.y); await frameWait();
+        const g2 = await p.evaluate(() => window.__dbg.itemGroups.sofa.position.toArray());
+        check('3d: ray guard: pointer above the horizon keeps the last pose (no jump)', moved && sameV(g1, g2) && g2.every(Number.isFinite), JSON.stringify({ far, moved, g1, g2 }));
+      }
+      await p.keyboard.press('Escape'); await p.mouse.up();
+      check('3d: (guard drag cancelled)', sameV((await pose('sofa')).pos, s0.pos) && (await count()) === 0);
+      await load('f1'); await helpers(); await p.click('#edit'); // the f1 camera again
+    }
+    // ---- soft mode redraws after a toolbar action and a drag move in 3D (frameloop "never": only on demand) ----
+    {
+      await tapFresh('sofa');
+      await p.evaluate(() => {
+        const r = window.__dbg.viewer.renderer; window.__rc = 0;
+        if (!r.__wrapped) { const f = r.render.bind(r); r.render = (...a) => { window.__rc++; return f(...a); }; r.__wrapped = true; }
+      });
+      const fx0 = await p.evaluate(() => window.__dbg.viewer.frame3.group.children[0].position.x);
+      await p.click('[data-nudge="r"]');
+      const r1 = await p.evaluate(() => ({ rc: window.__rc, fx: window.__dbg.viewer.frame3.group.children[0].position.x, step: window.__dbg.viewer.ui.step }));
+      check('3d: soft: a toolbar nudge redraws (and the frame follows the item)', r1.rc > 0 && Math.abs(r1.fx - fx0 - r1.step) < 1e-6, JSON.stringify({ fx0, ...r1 }));
+      await p.click('#undo');
+      await p.evaluate(() => { window.__rc = 0; });
+      await drag3('sofa', [0, 0, -0.2], { release: false }); await frameWait();
+      const rc = await p.evaluate(() => window.__rc);
+      await p.keyboard.press('Escape'); await p.mouse.up();
+      check('3d: soft: drag moves redraw', rc > 0, `renders ${rc}`);
+    }
+    // ---- the hint sits above the edit toolbar in 3D; the size card above the hint ----
+    {
+      await tapFresh('sofa');
+      const r = await p.evaluate(() => {
+        const R = s => document.querySelector(s)?.getBoundingClientRect();
+        const h = R('#hint'), b = R('#editbar'), c = R('#selcard');
+        return h && b && c && { id: document.querySelector('#selcard').dataset.id, hint: [h.top, h.bottom], bar: b.top, card: c.bottom };
+      });
+      check('3d: edit mode: the hint sits above the edit toolbar, the size card above the hint', !!r && r.id === 'sofa' && r.hint[1] <= r.bar + 1 && r.card <= r.hint[0] + 1, JSON.stringify(r));
+    }
+    // ---- walk mode: no frame, no size card, no edit toolbar; arrow keys walk, not nudge ----
+    {
+      await tapFresh('sofa');
+      const s0 = await pose('sofa');
+      await p.click('#walk');
+      u = await ui3();
+      check('3d: walk: the sofa stays selected but no 3D frame, no size card, no edit toolbar', !!(await p.evaluate(() => window.__dbg.viewer.ui.walk)) && u.sel === 'sofa' && !u.frame && !(await p.$('#selcard')) && !(await p.$('#editbar')), JSON.stringify(u));
+      await p.keyboard.press('ArrowLeft');
+      check('3d: walk: arrow keys do not nudge the selection', sameV((await pose('sofa')).pos, s0.pos) && (await count()) === 0);
+      await p.keyboard.press('Escape');
+      check('3d: (walk left)', !(await p.evaluate(() => window.__dbg.viewer.ui.walk)));
+    }
+    // ---- 2D: Escape cancels a drag; right / middle click is never a tap ----
+    {
+      await load('plan-f1-coffee-table'); await p.click('#edit');
+      const k0 = await pose('coffee-table'), c = await centre('coffee-table'), s = await scr(c[0], c[1]);
+      const x0 = Math.round(s.x), y0 = Math.round(s.y), dy = Math.round(0.3 * s.ppm);
+      const gz0 = await p.evaluate(() => window.__dbg.itemGroups['coffee-table'].position.z);
+      await p.mouse.move(x0, y0); await p.mouse.down();
+      for (let i = 1; i <= 6; i++) await p.mouse.move(x0, y0 + Math.round(dy * i / 6));
+      await frameWait();
+      const mid = await p.evaluate(() => window.__dbg.itemGroups['coffee-table'].position.z);
+      await p.keyboard.press('Escape');
+      const g1 = await p.evaluate(() => ({ z: window.__dbg.itemGroups['coffee-table'].position.z, dragging: window.__dbg.viewer.ui.dragging }));
+      await p.mouse.up();
+      const sel = await p.evaluate(() => window.__dbg.viewer.ui.sel?.id ?? null);
+      check('2d: Escape cancels a drag (moved live, back at the start, nothing stored, still selected)', mid - gz0 > 0.2 && Math.abs(g1.z - gz0) < 1e-9 && !g1.dragging && same(await pose('coffee-table'), k0) && (await count()) === 0 && sel === 'coffee-table', JSON.stringify({ gz0, mid, g1, sel }));
+      await p.click('#edit'); // off
+      await p.evaluate(() => window.__dbg.viewer.selectItem(null));
+      for (const button of ['right', 'middle']) await p.mouse.click(x0, y0, { button });
+      check('2d: edit off: right / middle click on an item does not select it', (await p.evaluate(() => window.__dbg.viewer.ui.sel)) === null);
+      await p.mouse.click(x0, y0);
+      check('2d: (left click still selects it)', (await p.evaluate(() => window.__dbg.viewer.ui.sel?.id)) === 'coffee-table');
+    }
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
+
     // ---- phone held upright (390 × 844): the camera is ~29 m away; a touch drag still moves the sofa ----
     {
       const ph = await b.newPage({ viewport: { width: 390, height: 844 } });

@@ -55,7 +55,39 @@ describe('rayPlane / grabDelta', () => {
   });
 });
 
+describe('rayPlane / grabDelta (audit)', () => {
+  it('the normal\'s sign does not matter (a plane facing down is hit the same)', () => {
+    const a = rayPlane([0, 5, 0], unit([1, -1, 0]), [0, 1, 0], [0, 1, 0])!, b = rayPlane([0, 5, 0], unit([1, -1, 0]), [0, 1, 0], [0, -1, 0])!;
+    a.forEach((v, i) => expect(b[i]).toBeCloseTo(v, 9));
+  });
+  it('a wall face plane (horizontal normal): the grabbed point stays on the wall and under the pointer', () => {
+    const cam = new THREE.PerspectiveCamera(45, 1.6, 0.05, 200);
+    cam.position.set(4, 1.6, 4); cam.lookAt(0, 1.4, 4); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const ray = new THREE.Raycaster(), toV = (v: THREE.Vector3): V3 => [v.x, v.y, v.z], n: V3 = [1, 0, 0];
+    ray.setFromCamera(new THREE.Vector2(0, 0), cam);
+    const g = { p: rayPlane(toV(ray.ray.origin), toV(ray.ray.direction), [0, 0, 0], n)!, n };
+    expect(g.p[0]).toBeCloseTo(0, 9);
+    for (const ndc of [[0.2, 0.3], [-0.25, -0.1]] as [number, number][]) {
+      ray.setFromCamera(new THREE.Vector2(...ndc), cam);
+      const d = grabDelta(toV(ray.ray.origin), toV(ray.ray.direction), g)!;
+      expect(d[0]).toBeCloseTo(0, 9); // in the wall plane: no move across the wall
+      expect(Math.abs(d[1])).toBeGreaterThan(0.01); // the vertical component (离地) is there
+      const s = new THREE.Vector3(g.p[0] + d[0], g.p[1] + d[1], g.p[2] + d[2]).project(cam);
+      expect(s.x).toBeCloseTo(ndc[0], 6); expect(s.y).toBeCloseTo(ndc[1], 6);
+    }
+  });
+});
+
 describe('wallDragPose: along the wall and up / down', () => {
+  it('a wall item facing −x (sofa-art): across-wall delta dropped, along-wall in 5 cm steps', () => {
+    const built = build(), hi = heightInfo(layout.dims, layout.floors), rec = built.records['sofa-art'];
+    const p0 = { ...poseOf(rec.item), level: 1 as const, elev: rec.item.elev ?? 0 };
+    expect(wallSegment(built, rec, p0)!.n).toEqual([-1, 0]);
+    const a = wallDragPose(built, rec, p0, [-0.4, 0.07], 0, hi);
+    expect(a.pos[0]).toBe(p0.pos[0]);
+    expect(a.pos[1]).toBeCloseTo(p0.pos[1] + 0.05, 9);
+    expect(a.elev ?? 0).toBe(p0.elev);
+  });
   const built = build(), hi = heightInfo(layout.dims, layout.floors);
   const at = (id: string) => ({ rec: built.records[id], p0: { ...poseOf(built.records[id].item), level: built.records[id].level as 1 | 2, elev: built.records[id].item.elev ?? 0 } });
   it('vertical delta in 5 cm steps; Shift = free; along-wall delta moves along the wall only', () => {
@@ -125,6 +157,15 @@ describe('3D pick order (pickHits)', () => {
     expect(run([new THREE.Group().add(hidden), frame, item('table', 3)])).toEqual({ ids: ['table'], block: 'table' });
     const parent = new THREE.Group(); parent.visible = false; parent.add(item('chair', 4.5));
     expect(run([parent, item('table', 3)]).ids).toEqual(['table']);
+  });
+  it('multi-material meshes: see-through only when every material is faded', () => {
+    const multi = (mats: THREE.Material[], id: string, z: number, house = true) => {
+      const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 0.2), mats);
+      g.userData.item = { id, source: house ? 'house' : 'furniture', pick: house ? false : undefined }; g.position.z = z; g.add(m); return g;
+    };
+    const six = (last: THREE.Material) => [faded(), faded(), faded(), faded(), faded(), last]; // a box has 6 material groups
+    expect(run([multi(six(faded()), 'glass', 6), item('sofa', 4)]).ids).toEqual(['sofa']);
+    expect(run([multi(six(new THREE.MeshStandardMaterial()), 'wall', 6), item('sofa', 4)])).toEqual({ ids: [], block: null });
   });
   it('a locked item is picked (read-only: not movable)', () => {
     const r = run([item('kitchen', 4, { extra: { locked: true } })]);
