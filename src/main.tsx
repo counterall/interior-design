@@ -4,6 +4,8 @@ import { Viewer } from './viewer';
 import { App } from './ui/App';
 import { EditStore, legacyStorageKey, loadEdits, storageKey, type StorageLike } from './edit/store';
 import { itemComposer, type FurnitureItem } from './project';
+import { buildLayout } from './three/builder';
+import * as THREE from 'three';
 
 // The flat is described by projects/aoyuan-loft/{project,house,furniture}.json + catalog/ (see README "Data files");
 // src/project.ts composes them into one Layout, src/three/builder.ts turns it into three.js objects,
@@ -16,9 +18,13 @@ document.title = layout.meta?.title || document.title;
 const composer = itemComposer(catalog);
 const repo = files.furniture.items;
 const reserved = [...files.house.items.map(i => i.id), layout.stairs?.id || 'stairs'];
+// an added item from an older session must still build (its prefab, products and materials may have left the catalog since):
+// build it alone into a throwaway scene, so one stale item is dropped with a note instead of leaving the page blank
 const validate = (it: FurnitureItem) => {
-  if (it.prefab && !layout.prefabs?.[it.prefab]) return `没有 ${it.prefab} 这个预制件`;
-  try { composer.item(it, 'furniture'); return null; } catch (e) { return (e as Error).message; }
+  try {
+    buildLayout({ ...layout, stairs: undefined, items: [composer.item(it, 'furniture')] }, new THREE.Scene(), { makeLabel: () => { const sp = new THREE.Sprite(); sp.userData.base = sp.scale.clone(); return sp; } });
+    return null;
+  } catch (e) { return (e as Error).message; }
 };
 let storage: StorageLike | null = null;
 try { storage = window.localStorage; } catch { /* blocked: loadEdits reports it */ }

@@ -111,7 +111,9 @@ export function loadEdits(storage: StorageLike | null, projectId: string, repo: 
   if (!text) return none(null);
   let saved: unknown;
   try { saved = JSON.parse(text); } catch { return { ...none(null, ['本地保存的改动无法读取，已丢弃']), migrated }; }
-  return { ...reconcile(migrated ? migrateV1(saved, repo) : saved, repo, opts), warning: null, migrated };
+  const data = migrated ? migrateV1(saved, repo) : saved;
+  if (!parseEdits(data)) return { ...none(null, ['本地保存的改动格式不对（不是 v2），已丢弃']), migrated };
+  return { ...reconcile(data, repo, opts), warning: null, migrated };
 }
 
 type Step = { before: Edits; after: Edits; ids: string[]; merge?: string; t: number };

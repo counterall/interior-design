@@ -301,6 +301,9 @@ describe('edit store v2', () => {
     // the v2 key wins over v1
     st.setItem(storageKey('p'), JSON.stringify(toFile(emptyEdits())));
     expect(loadEdits(st, 'p', repo).migrated).toBe(false);
+    // a v2 key that is not an Edits v2 object is dropped with a note
+    st.setItem(storageKey('q'), JSON.stringify({ moves: {} }));
+    expect(loadEdits(st, 'q', repo).notes).toHaveLength(1);
   });
   it('reconcile: moves / deletes vs the repo, unknown ids, added ids that now exist in the repo', () => {
     const changedB = { ...B, buy: [{ product: 'q' }] };

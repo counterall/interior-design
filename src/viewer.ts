@@ -322,6 +322,12 @@ export class Viewer {
 
   // ---------- 2D plan: top-down orthographic view of one floor + SVG overlay ----------
   lv2(): 1 | 2 { return this.ui.mode === 'f2' ? 2 : 1; }
+  /** the editor took an item to the other floor (移到 2F/1F, undo / redo across floors): show that floor, keeping pan and zoom */
+  private followFloor() {
+    const base = this.lv2() === 2 ? this.built.F2 : 0, dy = base - this.controls2.target.y;
+    this.ortho.position.y += dy; this.controls2.target.y += dy;
+    this.fit2D(true);
+  }
   private fit2D(keep?: boolean) {
     const { bounds: { W, D, D1 }, F2 } = this.built, ortho = this.ortho;
     const lv = this.lv2(), Dl = Math.max(D, D1) + 0.6, base = lv === 2 ? F2 : 0, m = 1.5; // both floors at the same scale; +0.6 m for the scale bar / hint
@@ -500,7 +506,7 @@ export class Viewer {
     this.syncScene(ids);
     const one = ids.length === 1 ? this.built.records[ids[0]] : undefined;
     if (one) {
-      if (this.ui.view === '2d' && one.level !== this.lv2()) { this.ui.mode = one.level === 2 ? 'f2' : 'f1'; this.fit2D(); this.applyVisibility(); }
+      if (this.ui.view === '2d' && one.level !== this.lv2()) { this.ui.mode = one.level === 2 ? 'f2' : 'f1'; this.followFloor(); this.applyVisibility(); }
       this.select2D(ids[0]);
     } else if (this.ui.sel && this.built.records[this.ui.sel.id]) this.select2D(this.ui.sel.id);
     else { this.ui.sel = null; this.emit(); }
@@ -519,28 +525,33 @@ export class Viewer {
   duplicateSel() {
     const id = this.editable(), src = id ? this.store.item(id) : null;
     if (!id || !src) return;
-    const { id: _id, name, level, pos: _p, rotY: _r, label: _l, ...rest } = clone(src);
+    const { id: _id, name, level, pos: _p, rotY, label: _l, ...rest } = clone(src);
     const nid = this.store.newId(id), p0 = this.store.pose(id), rec = this.built.records[id];
     const depth = (p0.level === 2 ? this.floor.D : this.floor.D1) + 1e-6, W = this.floor.W + 1e-6;
     const fits = (p: typeof p0) => { const r = footprint(rec, p).rect; return r.x1 >= -1e-6 && r.x2 <= W && r.z1 >= -1e-6 && r.z2 <= depth; };
     const cands = ([[DUP_OFFSET, 0], [0, DUP_OFFSET], [-DUP_OFFSET, 0], [0, -DUP_OFFSET]] as XZ[]).map(([dx, dz]) => ({ ...p0, pos: [roundPos(p0.pos[0] + dx), roundPos(p0.pos[1] + dz)] as XZ }));
     const pose = cands.find(fits) ?? cands[0];
-    this.store.add(withPose({ id: nid, name: this.store.newName(name), level, pos: pose.pos, ...rest } as FurnitureItem, pose), id);
+    this.store.add(withPose({ id: nid, name: this.store.newName(name), level, pos: pose.pos, ...(rotY !== undefined ? { rotY } : {}), ...rest } as FurnitureItem, pose), id);
     this.applyStore([nid]);
   }
   /** 添加: a new item from a prefab (ADD_PREFABS) with its footprint centred in the current 2D view, on the shown floor */
   addPrefab(prefab: string) {
     const def = ADD_PREFABS.find(a => a.prefab === prefab), pf = this.layout.prefabs?.[prefab];
     if (!def || !pf || this.ui.view !== '2d' || this.ui.walk || !this.ui.edit || this.drag2) return;
-    const lv = this.lv2(), depth = lv === 2 ? this.floor.D : this.floor.D1, W = this.floor.W, t = this.controls2.target;
-    const tx = Math.min(W - 0.3, Math.max(0.3, t.x)), tz = Math.min(depth - 0.3, Math.max(0.3, t.z));
+    const lv = this.lv2(), depth = lv === 2 ? this.floor.D : this.floor.D1, W = this.floor.W;
+    // the middle of what the user sees: right of the panel on wide screens (see fit2D), above the edit toolbar
+    const panelW = innerWidth < 600 ? 0 : 350, [tx, tz] = this.planPoint((panelW + innerWidth) / 2, (innerHeight - this.inset) / 2);
     const id = this.store.newId(def.idBase), buy = pf.buy ? clone(pf.buy) : undefined;
-    const item: FurnitureItem = { id, name: (buy?.[0] && this.composer.productName(buy[0].product)) || def.label, level: lv, pos: [tx, tz], rotY: 0, prefab, ...(buy ? { buy } : {}) };
-    // centre the footprint (prefab origins sit at a corner or the seat centre): build it once to measure, then add it there
-    const probe = this.built.addItem(this.composer.item(item, 'furniture')), c = footprint(probe, { pos: [0, 0], rotY: 0 }).centre;
+    const name = (buy?.[0] && this.composer.productName(buy[0].product)) || def.label;
+    const item: FurnitureItem = { id, name: this.store.names().includes(name) ? this.store.newName(name) : name, level: lv, pos: [0, 0], rotY: 0, prefab, ...(buy ? { buy } : {}) };
+    // the prefab's local footprint (origins sit at a corner or the seat centre): build it once into the scene to measure it and
+    // take it out again (removeItem undoes everything addItem did), then add it through the store with its footprint centred
+    const probe = this.built.addItem(this.composer.item(item, 'furniture')), r = footprint(probe, { pos: [0, 0], rotY: 0 }).rect;
     this.built.removeItem(id);
+    // footprint centre on the view centre, then the whole footprint kept on the floor (x 0..W, z 0..depth)
+    const fit = (want: number, lo: number, hi: number, max: number) => Math.max(-lo, Math.min(max - hi, want - (lo + hi) / 2));
     const cm = (v: number) => Math.round(v * 100) / 100;
-    this.store.add({ ...item, pos: [cm(tx - c[0]), cm(tz - c[1])] }, `prefab:${prefab}`);
+    this.store.add({ ...item, pos: [cm(fit(tx, r.x1, r.x2, W)), cm(fit(tz, r.z1, r.z2, depth))] }, `prefab:${prefab}`);
     this.applyStore([id]);
   }
   /** 删除: the selected item leaves the scene (undo brings it back); no confirmation */

@@ -29,9 +29,10 @@ try { raw = JSON.parse(text); } catch {
 }
 const edits = parseEdits(raw) ?? fail(`${file}: not an Edits v2 JSON (needs "version": 2)`);
 
-const root = path.resolve(import.meta.dirname, '..'), read = (rel: string) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
-const furniturePath = path.join(root, project, 'furniture.json');
-const { furniture, applied, conflicts } = applyEdits(read(`${project}/furniture.json`), edits);
+const root = path.resolve(import.meta.dirname, '..'), read = (rel: string) => JSON.parse(fs.readFileSync(path.resolve(root, rel), 'utf8'));
+const projectDir = path.resolve(root, project), furniturePath = path.join(projectDir, 'furniture.json');
+const { furniture, applied, conflicts } = applyEdits(read(furniturePath), edits);
+const changes = applied.filter(a => !/: already /.test(a)).length;
 for (const a of applied) console.log('  ' + a);
 for (const c of conflicts) console.log('  CONFLICT ' + c);
 if (conflicts.length && !flag('--force')) fail(`${conflicts.length} conflict(s): nothing written (--force skips them)`);
@@ -40,11 +41,11 @@ const errors: string[] = [];
 const r = SCHEMAS.furniture.safeParse(furniture);
 if (!r.success) for (const i of r.error.issues.slice(0, 20)) errors.push(`furniture.json: ${i.path.join('.') || '(root)'}: ${i.message}`);
 else {
-  const proj = { project: read(`${project}/project.json`), house: read(`${project}/house.json`), furniture: r.data } as ProjectFiles;
+  const proj = { project: read(path.join(projectDir, 'project.json')), house: read(path.join(projectDir, 'house.json')), furniture: r.data } as ProjectFiles;
   const catalog = { ikea: read('catalog/ikea.json'), prefabs: read('catalog/prefabs.json'), materials: read('catalog/materials.json') } as Catalog;
-  crossCheck(proj, catalog, project, m => errors.push(m));
+  crossCheck(proj, catalog, path.relative(root, projectDir), m => errors.push(m));
 }
 if (errors.length) { for (const e of errors) console.error('error: ' + e); fail('the result is not valid: nothing written'); }
-if (flag('--dry-run')) { console.log(`dry run: ${applied.length} change(s) would be written to ${path.relative(root, furniturePath)}`); process.exit(0); }
+if (flag('--dry-run')) { console.log(`dry run: ${changes} change(s) would be written to ${path.relative(root, furniturePath)}`); process.exit(0); }
 fs.writeFileSync(furniturePath, formatJson(furniture));
-console.log(`wrote ${path.relative(root, furniturePath)} (${applied.length} change(s)); run npm run check`);
+console.log(`wrote ${path.relative(root, furniturePath)} (${changes} change(s)); run npm run check`);

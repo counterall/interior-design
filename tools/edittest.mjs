@@ -374,8 +374,9 @@ await withSite(target, async site => {
   const pk = await p.$$eval('[data-prefab]', b => b.map(x => x.getAttribute('data-prefab')));
   check('添加 opens the prefab picker (the 3 floor-standing prefabs, no wall frame)', same(pk, ['lisabo-chair', 'kallax-2x2-doors', 'pax-100']), JSON.stringify(pk));
   await p.click('[data-prefab="kallax-2x2-doors"]');
-  const kx = await p.evaluate(() => { const v = window.__dbg.viewer, t = v.controls2.target, s = v.ui.sel; const xs = s.poly.map(q => q[0]), zs = s.poly.map(q => q[1]); return { id: s.id, sub: s.sub, c: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t: [t.x, t.z] }; });
-  check('添加: kallax-3 built, selected, footprint centred in the view', kx.id === 'kallax-3' && await has('kallax-3') && Math.hypot(kx.c[0] - Math.min(3.1, Math.max(0.3, kx.t[0])), kx.c[1] - kx.t[1]) < 0.011, JSON.stringify(kx));
+  // the middle of the visible plan: right of the 350 px panel, above the edit toolbar
+  const kx = await p.evaluate(() => { const v = window.__dbg.viewer, s = v.ui.sel, t = v.planPoint((350 + innerWidth) / 2, (innerHeight - v.inset) / 2); const xs = s.poly.map(q => q[0]), zs = s.poly.map(q => q[1]); return { id: s.id, sub: s.sub, c: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t, x: [Math.min(...xs), Math.max(...xs)] }; });
+  check('添加: kallax-3 built, selected, footprint centred in the visible plan', kx.id === 'kallax-3' && await has('kallax-3') && Math.hypot(kx.c[0] - kx.t[0], kx.c[1] - kx.t[1]) < 0.011 && kx.t[0] > 0.6, JSON.stringify(kx));
   check('添加: on 1F, with the prefab\'s shopping list', (await lvOf('kallax-3')) === 1 && kx.sub.includes('KALLAX') && kx.sub.includes('×4'), kx.sub);
   check('添加: the picker closes', !(await p.$('#add-picker')));
   await shot('edit-added-kallax');
@@ -385,8 +386,12 @@ await withSite(target, async site => {
   await p.fill('#dist-z', '5000'); await p.press('#dist-z', 'Enter');
   check('移到 2F button on a 1F item', (await p.textContent('#move-level'))?.trim() === '移到 2F');
   const kp = await pose('kallax-3');
+  const view = () => p.evaluate(() => { const v = window.__dbg.viewer; return [v.controls2.target.x, v.controls2.target.z, v.ortho.zoom]; });
+  await p.evaluate(() => { const v = window.__dbg.viewer; v.ortho.zoom = 1.3; v.ortho.updateProjectionMatrix(); v.controls2.target.x += 0.2; v.ortho.position.x += 0.2; v.controls2.update(); }); // pan + zoom: 移到 2F keeps them
+  const v0 = await view();
   await p.click('#move-level');
   const kp2 = await pose('kallax-3');
+  check('移到 2F: pan and zoom kept', (await view()).every((n, i) => Math.abs(n - v0[i]) < 1e-6) && v0[2] > 1.01, JSON.stringify([v0, await view()]));
   check('移到 2F: same x, z on level 2; the plan switches to 2F; still selected', kp2.level === 2 && near(kp2.pos[0], kp.pos[0]) && near(kp2.pos[1], kp.pos[1]) && (await lvOf('kallax-3')) === 2 && (await mode()) === 'f2' && (await selId()) === 'kallax-3');
   check('移到 2F over the void: red outline (offfloor) and a note', (await p.getAttribute('[data-sel]', 'data-sel')) === 'offfloor' && (await p.textContent('#floor-warn'))?.includes('楼梯井') && !!(await p.$('#floorwarn')));
   await shot('edit-moved-2f-void');
