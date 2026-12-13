@@ -101,7 +101,7 @@ await withSite(target, async site => {
   check('undo: the total is back', (await text('#shop-total')) === money(expected.totals.buy));
   check('undo: no unsaved note', !(await p.$('#shoplist .sedits')));
   // live update while open: delete with the list open (Delete key acts on the selection)
-  await p.evaluate(() => { window.__dbg.viewer.select2D('dining-chair-1'); window.__dbg.viewer.deleteSel(); });
+  await p.evaluate(() => { window.__dbg.viewer.selectItem('dining-chair-1'); window.__dbg.viewer.deleteSel(); });
   await p.waitForFunction(t => document.querySelector('#shop-total')?.textContent !== t, money(expected.totals.buy), { timeout: 3000 });
   check('updates live while open', (await text('#shop-total')) === money(expected.totals.buy - chair));
   // keys don't reach the plan while the list is open; Esc closes it

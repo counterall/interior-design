@@ -438,7 +438,7 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
 
   /**
    * Move an item to a new origin / rotation after the build (2D editor): group transform (and its world matrices, which
-   * raycasts and select2D read), its walk colliders and plan footprints (the same objects, mutated in place), its labels.
+   * raycasts and selectItem read), its walk colliders and plan footprints (the same objects, mutated in place), its labels.
    * Meshes are not rebuilt. Items with fading walls (the house shell) cannot be moved.
    */
   function placeItem(id: string, { pos, rotY }: { pos: XZ; rotY: number }) {
@@ -455,7 +455,7 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
 
   /**
    * Build one more item after the build (2D editor: 复制一件 / 添加, undo of a delete, the second half of a floor change).
-   * The id must be free. Returns its record; the group's world matrices are current (raycasts, select2D).
+   * The id must be free. Returns its record; the group's world matrices are current (raycasts, selectItem).
    */
   function addItem(item: Item): ItemRecord {
     if (records[item.id]) throw new Error(`addItem: item "${item.id}" exists`);

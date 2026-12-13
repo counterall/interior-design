@@ -83,7 +83,7 @@ await withSite(target, async site => {
   check('tapping it again cycles to the item under it (the rug)', (await p.evaluate(() => window.__dbg.viewer.ui.sel?.id)) === 'living-rug');
   // the floor lamp shows only its 12 mm pole in the plan (the shade hangs above the 1.4 m cut): select it via the viewer
   const lamp0 = await pose('floor-lamp-music'), sl = await scr(lamp0.pos[0], lamp0.pos[1]);
-  await p.evaluate(() => window.__dbg.viewer.select2D('floor-lamp-music'));
+  await p.evaluate(() => window.__dbg.viewer.selectItem('floor-lamp-music'));
 
   // ---- touch drag (synthetic pointer events) 30 cm to the right ----
   await p.evaluate(({ x, y, dx }) => {
@@ -243,7 +243,7 @@ await withSite(target, async site => {
     const d = await undoDepth(), c = await centre('coffee-table'), s = await scr(c[0], c[1]);
     await p.mouse.move(s.x, s.y); await p.mouse.down(); await p.mouse.up();
     check('press + release without movement makes no undo step', (await undoDepth()) === d && same(await pose('coffee-table'), r0));
-    await p.evaluate(() => window.__dbg.viewer.select2D('coffee-table'));
+    await p.evaluate(() => window.__dbg.viewer.selectItem('coffee-table'));
   }
 
   // ---- switching floor cancels a drag ----
@@ -260,7 +260,7 @@ await withSite(target, async site => {
 
   // ---- locked items: selectable, not movable (curtains; nook-frames leans on a shelf) ----
   for (const id of ['curtains-1f', 'nook-frames']) {
-    await p.evaluate(id => window.__dbg.viewer.select2D(id), id);
+    await p.evaluate(id => window.__dbg.viewer.selectItem(id), id);
     const s = await p.evaluate(() => window.__dbg.viewer.ui.sel);
     check(`locked ${id}: selectable, movable = false`, s?.id === id && s.movable === false, JSON.stringify(s && { id: s.id, movable: s.movable }));
     check(`locked ${id}: no nudge / rotate / distance controls, "固定物件" note`, (await p.$$('[data-nudge], #rot-cw, #rot-ccw, #rot, #dist-x, #dist-z')).length === 0 && (await p.textContent('#editbar .sel'))?.includes('固定物件'));
@@ -280,7 +280,7 @@ await withSite(target, async site => {
   }
 
   // ---- 全部丢弃 cancelled in the confirm: nothing dropped ----
-  await p.evaluate(() => window.__dbg.viewer.select2D('coffee-table'));
+  await p.evaluate(() => window.__dbg.viewer.selectItem('coffee-table'));
   await p.click('[data-nudge="d"]');
   acceptDialogs = false;
   await p.click('#discard-all');
@@ -306,7 +306,7 @@ await withSite(target, async site => {
   // ---- edit off: today's behaviour (tap toggles, drag pans, no toolbar controls) ----
   await p.click('#edit');
   check('edit off: no undo / nudge controls', (await p.$$('#undo, #redo, [data-nudge], #rot')).length === 0);
-  await p.evaluate(() => window.__dbg.viewer.select2D(null));
+  await p.evaluate(() => window.__dbg.viewer.selectItem(null));
   const ct2 = await scr(r0.pos[0], r0.pos[1]);
   await p.mouse.click(ct2.x, ct2.y);
   check('edit off: tap selects the coffee table', (await selId()) === 'coffee-table');
@@ -352,7 +352,7 @@ await withSite(target, async site => {
   check('redo brings the copy back, selected', await has('dining-chair-3') && (await selId()) === 'dining-chair-3');
 
   // ---- 删除 (coffee table: its walk collider goes too) ----
-  await p.evaluate(() => window.__dbg.viewer.select2D('coffee-table'));
+  await p.evaluate(() => window.__dbg.viewer.selectItem('coffee-table'));
   const c1 = await ncol(1), ctPose = await pose('coffee-table');
   await p.click('#delete');
   check('删除: the coffee table leaves the scene, nothing selected, no confirm', await gone('coffee-table') && (await selId()) === null);
@@ -370,13 +370,13 @@ await withSite(target, async site => {
   const zBack = await walkTo();
   check('after undo the walker stops at the table again', Math.abs(zBack - (ctPose.pos[1] + 0.45 + 0.18)) < 0.05, `stopped at z ${zBack.toFixed(3)}`);
   // Delete key = 删除, Ctrl+Z brings it back
-  await p.evaluate(() => window.__dbg.viewer.select2D('dining-chair-3'));
+  await p.evaluate(() => window.__dbg.viewer.selectItem('dining-chair-3'));
   await p.keyboard.press('Delete');
   check('Delete key deletes the selected item', await gone('dining-chair-3'));
   await p.keyboard.press('Control+z');
   check('Ctrl+Z brings it back', await has('dining-chair-3'));
   // a deleted repo item that stays deleted (for the reload check below)
-  await p.evaluate(() => window.__dbg.viewer.select2D('floor-lamp-sofa'));
+  await p.evaluate(() => window.__dbg.viewer.selectItem('floor-lamp-sofa'));
   await p.click('#delete');
 
   // ---- 添加 (KALLAX from the picker): centred in the view, on the shown floor ----
@@ -414,7 +414,7 @@ await withSite(target, async site => {
   check('redo of 移到 2F: on 2F again', (await lvOf('kallax-3')) === 2 && (await mode()) === 'f2');
   // 1F past the entry wall (D1): the copy of the chair taken to z 9.1
   await p.evaluate(() => window.__dbg.viewer.setMode('f1'));
-  await p.evaluate(() => window.__dbg.viewer.select2D('dining-chair-3'));
+  await p.evaluate(() => window.__dbg.viewer.selectItem('dining-chair-3'));
   await p.fill('#dist-z', '9100'); await p.press('#dist-z', 'Enter');
   check('1F past the entry wall: red outline and the 超出 1F note', (await p.getAttribute('[data-sel]', 'data-sel')) === 'offfloor' && (await p.textContent('#floor-warn'))?.includes('超出 1F'));
   await p.click('#undo');
@@ -502,7 +502,7 @@ await withSite(target, async site => {
       return d('l') && d('r') && !d('u') && !d('d') && !document.querySelector('#rot, #rot-cw, #rot-ccw, #move-level, #dist-x') && !!document.querySelector('#dist-z') && !!document.querySelector('#elev') && document.querySelector('#sel-height')?.textContent.includes('1500');
     }));
     // inside the room: the shelf under the ledges first, a tap again on the same spot cycles to mosslanda
-    await p.evaluate(() => window.__dbg.viewer.select2D(null));
+    await p.evaluate(() => window.__dbg.viewer.selectItem(null));
     const inr = await scr(0.08, 2.2), seen = [];
     for (let i = 0; i < 4; i++) { await p.mouse.click(inr.x, inr.y); seen.push((await sel())?.id); if (seen.at(-1) === 'mosslanda') break; }
     check('2c: over the shelf: another item first, tapping again cycles to mosslanda', seen[0] !== 'mosslanda' && seen.at(-1) === 'mosslanda', JSON.stringify(seen));
@@ -517,7 +517,7 @@ await withSite(target, async site => {
     await p.keyboard.press('Control+z');
     // entry mirror (x 1.9, facing −x): 离窗墙 past either end clamps to the free stretch z 7.9–9.27, x stays; entry stays locked
     {
-      await p.evaluate(() => window.__dbg.viewer.select2D('entry-mirror'));
+      await p.evaluate(() => window.__dbg.viewer.selectItem('entry-mirror'));
       const em0 = await pose('entry-mirror'), ue = await undoDepth();
       await p.fill('#dist-z', '99999'); await p.press('#dist-z', 'Enter');
       const sHi = await sel(), emHi = await pose('entry-mirror');
@@ -528,7 +528,7 @@ await withSite(target, async site => {
       check('2c: entry-mirror undo: back at its repo pose', same(await pose('entry-mirror'), em0) && (await undoDepth()) === ue);
       const ent = await p.evaluate(() => { const it = window.__dbg.layout.items.find(i => i.id === 'entry'); return it && { locked: it.locked, label: !!it.label, mount: it.mount }; });
       check('2c: entry keeps the label, stays locked, no mount', ent?.locked === true && ent.label && !ent.mount, JSON.stringify(ent));
-      await p.evaluate(() => window.__dbg.viewer.select2D(null));
+      await p.evaluate(() => window.__dbg.viewer.selectItem(null));
     }
 
     // ---- 2F: frame-2 slides toward the corridor pillar and stops at z 5.15 ----
@@ -547,7 +547,7 @@ await withSite(target, async site => {
     check('2c: frame-2 at the pillar does not collide', s.collides === false);
     await shot('wall-frame2-at-pillar');
     // touch drag that starts on the strip drags (not pans) frame-3, 20 cm toward the entry
-    await p.evaluate(() => window.__dbg.viewer.select2D('frame-3'));
+    await p.evaluate(() => window.__dbg.viewer.selectItem('frame-3'));
     const g0 = await pose('frame-3'), gs = await scr(-0.08, g0.pos[1] + 0.25), t0 = await p.evaluate(() => window.__dbg.viewer.controls2.target.toArray());
     await p.evaluate(({ x, y, dy }) => {
       const el = document.querySelector('#app canvas');
@@ -560,7 +560,7 @@ await withSite(target, async site => {
     check('2c: touch drag from the wall strip slides frame-3 20 cm (no pan)', near(g1.pos[1], g0.pos[1] + 0.2) && g1.pos[0] === 0 && same(t0, t1), JSON.stringify([g0, g1]));
 
     // ---- 离地: input, ▲▼ (merged into one step), undo, the item is rebuilt at its height ----
-    await p.evaluate(() => window.__dbg.viewer.select2D('frame-2'));
+    await p.evaluate(() => window.__dbg.viewer.selectItem('frame-2'));
     const gy = id => p.evaluate(id => window.__dbg.itemGroups[id].position.y, id);
     const ud = await undoDepth();
     await p.fill('#elev', '1200'); await p.press('#elev', 'Enter');
@@ -575,7 +575,7 @@ await withSite(target, async site => {
     check('2c: undo the height changes: back to 1200 mm', Math.round((await sel()).height * 1000) === 1200 && near(await gy('frame-2'), 2.95));
     await shot('wall-frame2-height');
     // recess mirror on the 18 cm step: 离地 from the step
-    await p.evaluate(() => window.__dbg.viewer.select2D('recess-mirror'));
+    await p.evaluate(() => window.__dbg.viewer.selectItem('recess-mirror'));
     check('2c: recess-mirror 离地 is measured from the step (120 mm)', Math.round((await sel()).height * 1000) === 120);
     await p.fill('#elev', '0'); await p.press('#elev', 'Enter');
     check('2c: recess-mirror 离地 0 = elev −0.12 (on the step, not the slab)', near((await pose('recess-mirror')).elev, -0.12));
@@ -586,7 +586,7 @@ await withSite(target, async site => {
     // drag off the step and back onto it: the slide lifts the mirror onto the step, rebuilds it there and keeps it selected
     {
       const rm = () => p.evaluate(() => { const v = window.__dbg.viewer, s = v.ui.sel; return { pose: v.store.pose('recess-mirror'), sel: s?.id ?? null, h: s?.height, z1: s?.z1, y: window.__dbg.itemGroups['recess-mirror']?.position.y }; });
-      await p.evaluate(() => window.__dbg.viewer.select2D('recess-mirror'));
+      await p.evaluate(() => window.__dbg.viewer.selectItem('recess-mirror'));
       const ur0 = await undoDepth();
       await p.fill('#dist-z', '8800'); await p.press('#dist-z', 'Enter'); // z 8.8–9.2: off the step (z ≥ 9.47)
       await p.fill('#elev', '0'); await p.press('#elev', 'Enter');
@@ -608,7 +608,7 @@ await withSite(target, async site => {
     }
     // ---- delete a wall item, undo brings it back ----
     {
-      await p.evaluate(() => window.__dbg.viewer.select2D('frame-1'));
+      await p.evaluate(() => window.__dbg.viewer.selectItem('frame-1'));
       await p.click('#delete');
       const gone = !(await p.evaluate(() => !!window.__dbg.itemGroups['frame-1'])) && !(await bars()).includes('frame-1');
       await p.click('#undo');
@@ -616,7 +616,7 @@ await withSite(target, async site => {
     }
 
     // ---- 复制一件 along the wall ----
-    await p.evaluate(() => window.__dbg.viewer.select2D('frame-4'));
+    await p.evaluate(() => window.__dbg.viewer.selectItem('frame-4'));
     const h0 = await pose('frame-4');
     await p.click('#duplicate');
     const dup = await p.evaluate(() => window.__dbg.viewer.ui.sel?.id), h1 = dup && await pose(dup), di = dup && await item(dup);
@@ -642,7 +642,7 @@ await withSite(target, async site => {
     const t3 = await p.inputValue('#copybox textarea');
     check('2c: 复制改动 shows the height change (elev)', t3.includes('（frame-2）') && t3.includes('elev 150 mm'), t3.slice(0, 400));
     await p.click('#copybox button');
-    await p.evaluate(() => window.__dbg.viewer.select2D('frame-2'));
+    await p.evaluate(() => window.__dbg.viewer.selectItem('frame-2'));
     await shot('wall-after-reload');
     await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }
@@ -812,10 +812,10 @@ await withSite(target, async site => {
     const dz = (q, i) => q.pos[1] - start[i].pos[1], dxOf = (q, i) => q.pos[0] - start[i].pos[0];
 
     // ---- a single-item step first (coffee table), so undo of a single step can be checked with a group active ----
-    await p.evaluate(() => window.__dbg.viewer.select2D('coffee-table'));
+    await p.evaluate(() => window.__dbg.viewer.selectItem('coffee-table'));
     const ct0 = await pose('coffee-table');
     await p.click('[data-nudge="r"]');
-    await p.evaluate(() => window.__dbg.viewer.select2D(null));
+    await p.evaluate(() => window.__dbg.viewer.selectItem(null));
 
     // ---- Shift+click on empty floor does not turn 多选 on; Ctrl+click does not either (macOS context menu) ----
     { const e = await scr(1.2, 7.2); await p.keyboard.down('Shift'); await p.mouse.click(e.x, e.y); await p.keyboard.up('Shift'); }
@@ -823,7 +823,7 @@ await withSite(target, async site => {
     await tapAt('dining-table', ['Control']);
     let u = await ui();
     check('2d+: Ctrl+click does not turn 多选 on', !u.multi && u.group === null, JSON.stringify(u));
-    await p.evaluate(() => window.__dbg.viewer.select2D(null));
+    await p.evaluate(() => window.__dbg.viewer.selectItem(null));
     // ---- ⌘ / Meta+click turns 多选 on and toggles ----
     await tapAt('dining-table', ['Meta']); await tapAt('dining-chair-1', ['Meta']);
     u = await ui();
@@ -946,13 +946,13 @@ await withSite(target, async site => {
     {
       await p.click('[data-nudge="d"]'); // group step
       await p.keyboard.press('Escape');
-      await p.evaluate(() => window.__dbg.viewer.select2D('coffee-table'));
+      await p.evaluate(() => window.__dbg.viewer.selectItem('coffee-table'));
       await p.click('#discard-all');
       await p.click('#undo');
       u = await ui();
       check('2d+: undo of 全部丢弃 brings every edit back but forms no group', u.group === null && (await p.evaluate(() => window.__dbg.viewer.store.getSnapshot().count)) === 4, JSON.stringify(u));
       await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
-      await p.evaluate(() => window.__dbg.viewer.select2D(null));
+      await p.evaluate(() => window.__dbg.viewer.selectItem(null));
     }
 
     // ---- leaving 2D (3D button) clears the group and turns 多选 off ----
@@ -966,6 +966,231 @@ await withSite(target, async site => {
       await p.click('[data-view="2d"]');
       u = await ui();
       check('2d+: back in 2D: no group, 多选 off', u.group === null && !u.multi && !(await p.$('#group-row')), JSON.stringify(u));
+    }
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
+  }
+
+  // ======== phase 6: 3D 拖动 — select and drag furniture in the 3D orbit view ========
+  {
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
+    await load('f1');
+    // page helpers (gone after a reload): an item's box of visible meshes, world -> screen px, a screen point where the 3D pick's
+    // nearest blocking hit is the item (scan over its projected box, nearest the centre first)
+    const helpers = () => p.evaluate(() => {
+      const v = window.__dbg.viewer;
+      const box = id => {
+        const g = v.built.itemGroups[id]; let B = null;
+        g.traverse(o => { if (!B && o.isMesh) { o.geometry.computeBoundingBox(); B = o.geometry.boundingBox.constructor; } });
+        const bb = new B(); g.traverse(o => { if (o.isMesh && o.visible) bb.expandByObject(o); }); return bb;
+      };
+      const scr = (x, y, z) => { const q = v.camera.position.clone().set(x, y, z).project(v.camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; };
+      const rect = id => {
+        const bb = box(id), xs = [], ys = [];
+        for (let i = 0; i < 8; i++) { const [a, b] = scr(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z); xs.push(a); ys.push(b); }
+        return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      };
+      const findTap = id => {
+        const [x1, x2, y1, y2] = rect(id), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, pts = [];
+        for (let x = Math.ceil(x1); x <= x2; x += 3) for (let y = Math.ceil(y1); y <= y2; y += 3) pts.push([x, y]);
+        pts.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
+        return pts.find(([x, y]) => x > 380 && x < innerWidth - 20 && y > 20 && y < innerHeight - 140 && v.pick3D(x, y).block?.id === id) ?? null;
+      };
+      window.__t3 = { box, scr, rect, findTap };
+    });
+    await helpers();
+    const ui3 = () => p.evaluate(() => { const v = window.__dbg.viewer; v.renderNow(v.activeCam()); return { view: v.ui.view, mode: v.ui.mode, sel: v.ui.sel?.id ?? null, movable: !!v.ui.sel?.movable, edit: v.ui.edit, dragging: v.ui.dragging, frame: v.frame3.group.visible, bad: v.frame3.bad }; });
+    const cam = () => p.evaluate(() => window.__dbg.viewer.camera.position.toArray());
+    const sameV = (a, b, eps = 1e-6) => a.every((x, i) => Math.abs(x - b[i]) < eps);
+    const count = () => p.evaluate(() => window.__dbg.viewer.store.getSnapshot().count);
+    const frameWait = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => r())));
+    const tap3 = async id => { const t = await p.evaluate(id => window.__t3.findTap(id), id); if (!t) return false; await p.mouse.click(t[0], t[1]); return true; };
+    /** press on the item and move the grabbed point by the world delta (whole px), release unless release: false */
+    const drag3 = async (id, delta, { release = true, steps = 8 } = {}) => {
+      const s = await p.evaluate(([id, d]) => {
+        const v = window.__dbg.viewer, t = window.__t3.findTap(id); if (!t) return null;
+        const h = v.pick3D(t[0], t[1]).block.point, e = window.__t3.scr(h[0] + d[0], h[1] + d[1], h[2] + d[2]);
+        return { x: t[0], y: t[1], tx: Math.round(e[0]), ty: Math.round(e[1]) };
+      }, [id, delta]);
+      if (!s) return null;
+      await p.mouse.move(s.x, s.y); await p.mouse.down();
+      for (let i = 1; i <= steps; i++) await p.mouse.move(Math.round(s.x + (s.tx - s.x) * i / steps), Math.round(s.y + (s.ty - s.y) * i / steps));
+      if (release) await p.mouse.up();
+      return s;
+    };
+
+    // ---- outside edit mode: a tap shows the frame and the size card ----
+    check('3d: 编辑 is shown in the 3D view', !!(await p.$('#edit')));
+    check('3d: tap on the sofa (edit off) selects it with its frame', await tap3('sofa') && (await ui3()).sel === 'sofa' && (await ui3()).frame);
+    const card = await p.textContent('#selcard');
+    check('3d: size card with name, size and 离左墙 / 离窗墙', card?.includes('KIVIK') && card.includes('离左墙') && card.includes('离窗墙'), card);
+    await p.click('#edit');
+    let u = await ui3();
+    check('3d: edit mode on, selection kept, 添加 / 多选 hidden', u.edit && u.sel === 'sofa' && !(await p.$('#add')) && !(await p.$('#multi')), JSON.stringify(u));
+    check('3d: the hint has the 3D edit wording', (await p.textContent('#hint'))?.includes('离地'));
+    await shot('issue-39-3d-select');
+
+    // ---- the 3D pick: through a faded wall; an opaque house mesh blocks ----
+    {
+      const r = await p.evaluate(() => {
+        const v = window.__dbg.viewer, t = window.__t3.findTap('sofa'), G = v.built.G;
+        v.ray.setFromCamera(v.ndc(t[0], t[1]), v.camera);
+        const raw = v.ray.intersectObjects([G.f1, G.f2, G.stair], true).filter(h => h.object.visible);
+        return { first: raw[0] && { tr: raw[0].object.material.transparent, op: raw[0].object.material.opacity }, top: v.pick3D(t[0], t[1]).items[0]?.userData.item.id };
+      });
+      check('3d: picking through a faded wall (first raw hit see-through, the sofa picked)', r.first?.tr && r.first.op < 0.5 && r.top === 'sofa', JSON.stringify(r));
+      const b = await p.evaluate(() => {
+        const v = window.__dbg.viewer, [x1, x2, y1, y2] = window.__t3.rect('dining-table'), G = v.built.G;
+        for (let x = Math.ceil(x1); x <= x2; x += 2) for (let y = Math.ceil(y1); y <= y2; y += 2) {
+          v.ray.setFromCamera(v.ndc(x, y), v.camera);
+          const raw = v.ray.intersectObjects([G.f1, G.f2, G.stair], true).filter(h => h.object.visible && !(h.object.material.transparent && h.object.material.opacity < 0.5));
+          const i = raw.findIndex(h => { let g = h.object; while (g && !g.userData.item) g = g.parent; return g?.userData.item.id === 'dining-table'; });
+          if (i > 0) { let g = raw[0].object; while (g && !g.userData.item) g = g.parent; if (g?.userData.item.pick === false) return { at: [x, y], blocker: g.userData.item.id, items: v.pick3D(x, y).items.map(o => o.userData.item.id) }; }
+        }
+        return null;
+      });
+      check('3d: an opaque non-pickable mesh in front blocks the pick', !!b && !b.items.includes('dining-table'), JSON.stringify(b));
+    }
+
+    // ---- drag the sofa 50 cm toward the window: store pose, one undo step, camera still ----
+    {
+      const s0 = await pose('sofa'), c0 = await cam();
+      await drag3('sofa', [0, 0, -0.5]);
+      const s1 = await pose('sofa');
+      check('3d: mouse drag moves the sofa 50 cm in z (5 cm steps)', Math.abs(s1.pos[1] - s0.pos[1] + 0.5) < 1e-6 && Math.abs(s1.pos[0] - s0.pos[0]) < 1e-6, JSON.stringify([s0.pos, s1.pos]));
+      check('3d: the camera did not orbit during the drag', sameV(c0, await cam()), JSON.stringify([c0, await cam()]));
+      check('3d: one undo step', (await count()) === 1 && (await ui3()).sel === 'sofa');
+      await shot('issue-39-3d-after-drag');
+      await p.click('#undo');
+      check('3d: undo puts it back', sameV((await pose('sofa')).pos, s0.pos));
+    }
+
+    // ---- Escape cancels; pointercancel cancels ----
+    {
+      const s0 = await pose('sofa'), g0 = await p.evaluate(() => window.__dbg.itemGroups.sofa.position.z);
+      await drag3('sofa', [0, 0, -0.4], { release: false }); await frameWait();
+      const mid = await p.evaluate(() => window.__dbg.itemGroups.sofa.position.z);
+      await p.keyboard.press('Escape');
+      u = await ui3();
+      const g1 = await p.evaluate(() => window.__dbg.itemGroups.sofa.position.z);
+      await p.mouse.up();
+      check('3d: Escape cancels the drag (moved live, back at the start, nothing stored)', Math.abs(mid - g0 + 0.4) < 1e-6 && Math.abs(g1 - g0) < 1e-9 && !u.dragging && sameV((await pose('sofa')).pos, s0.pos) && (await count()) === 0, JSON.stringify({ g0, mid, g1 }));
+      const t = await p.evaluate(() => window.__t3.findTap('sofa'));
+      await p.evaluate(([x, y]) => {
+        const el = document.querySelector('#app canvas');
+        const ev = (type, cy) => new PointerEvent(type, { pointerId: 13, pointerType: 'touch', isPrimary: true, clientX: x, clientY: cy, bubbles: true, cancelable: true, button: 0, buttons: 1 });
+        el.dispatchEvent(ev('pointerdown', y));
+        for (let i = 1; i <= 5; i++) el.dispatchEvent(ev('pointermove', y + i * 8));
+        el.dispatchEvent(ev('pointercancel', y + 40));
+      }, t);
+      check('3d: pointercancel cancels a touch drag', sameV((await pose('sofa')).pos, s0.pos) && Math.abs((await p.evaluate(() => window.__dbg.itemGroups.sofa.position.z)) - g0) < 1e-9 && !(await ui3()).dragging && (await count()) === 0);
+    }
+
+    // ---- a drag on empty space orbits ----
+    {
+      const s0 = await pose('sofa'), c0 = await cam();
+      await p.mouse.move(1180, 640); await p.mouse.down();
+      for (let i = 1; i <= 6; i++) await p.mouse.move(1180 - i * 15, 640);
+      await p.mouse.up();
+      for (let i = 0; i < 5; i++) await frameWait();
+      check('3d: a drag on empty space orbits (camera moved, sofa not, still selected)', !sameV(c0, await cam(), 1e-3) && sameV((await pose('sofa')).pos, s0.pos) && (await ui3()).sel === 'sofa');
+      await load('f1'); await helpers(); await p.click('#edit'); // back to the f1 camera
+    }
+
+    // ---- keyboard and toolbar in 3D ----
+    {
+      await tap3('sofa');
+      const s0 = await pose('sofa');
+      await p.keyboard.press('ArrowUp');
+      check('3d: arrow key nudges in world axes (↑ = −z 1 cm)', Math.abs((await pose('sofa')).pos[1] - s0.pos[1] + 0.01) < 1e-6);
+      await p.keyboard.press('Control+z');
+      check('3d: Ctrl+Z undoes it', sameV((await pose('sofa')).pos, s0.pos));
+      await p.click('#rot-ccw');
+      check('3d: ⟲90° rotates', Math.abs(Math.abs((await pose('sofa')).rotY - s0.rotY) - 90) < 1e-6 || Math.abs(Math.abs((await pose('sofa')).rotY - s0.rotY) - 270) < 1e-6);
+      await p.click('#undo');
+      await p.click('#duplicate');
+      u = await ui3();
+      check('3d: 复制一件 selects the copy', u.sel !== 'sofa' && u.sel?.startsWith('sofa') && (await count()) === 1, JSON.stringify(u));
+      await p.click('#undo');
+      await p.evaluate(() => window.__dbg.viewer.selectItem('sofa'));
+      await p.keyboard.press('Delete');
+      check('3d: Delete removes the sofa', !(await p.evaluate(() => !!window.__dbg.itemGroups.sofa)) && (await ui3()).sel === null);
+      await p.click('#undo');
+      check('3d: undo brings it back', await p.evaluate(() => !!window.__dbg.itemGroups.sofa) && (await count()) === 0);
+    }
+
+    // ---- red frame: the coffee table into the left wall (离左墙 0) ----
+    {
+      await p.evaluate(() => window.__dbg.viewer.selectItem('coffee-table'));
+      await p.fill('#dist-x', '0'); await p.press('#dist-x', 'Enter');
+      u = await ui3();
+      check('3d: the frame turns red when the item collides', u.frame && u.bad && (await p.textContent('#selcard'))?.includes('重叠'), JSON.stringify(u));
+      await shot('issue-39-3d-red');
+      await p.click('#undo');
+      check('3d: orange again after undo', !(await ui3()).bad);
+    }
+
+    // ---- a locked item selects read-only ----
+    {
+      const lockedId = await p.evaluate(() => {
+        const v = window.__dbg.viewer;
+        return Object.values(v.built.records).map(r => r.item).filter(it => it.pick !== false && !(it.source === 'furniture' && !it.locked) && v.built.records[it.id].level === 1)
+          .map(it => it.id).find(id => window.__t3.findTap(id));
+      });
+      await tap3(lockedId);
+      u = await ui3();
+      check(`3d: a locked item (${lockedId}) selects read-only`, u.sel === lockedId && !u.movable && (await p.textContent('#editbar'))?.includes('固定物件，不能移动'), JSON.stringify(u));
+    }
+
+    // ---- selection kept 3D <-> 2D, same 离左墙 ----
+    {
+      await tap3('sofa');
+      const d3 = await p.inputValue('#dist-x');
+      await p.click('[data-view="2d"]');
+      u = await ui3();
+      check('3d: 3D -> 2D keeps the selection, same 离左墙, no 3D frame', u.view === '2d' && u.sel === 'sofa' && (await p.inputValue('#dist-x')) === d3 && !u.frame, JSON.stringify({ u, d3 }));
+      await p.click('[data-view="3d"]');
+      u = await ui3();
+      check('3d: 2D -> 3D keeps it too', u.view === '3d' && u.sel === 'sofa' && u.frame, JSON.stringify(u));
+    }
+
+    // ---- 移到 2F: in 两层 (the item's floor decides), and on a hidden floor the shown floor follows ----
+    {
+      await p.click('[data-mode="all"]');
+      await p.evaluate(() => window.__dbg.viewer.selectItem('sofa'));
+      check('3d: 两层: the button says 移到 2F for a 1F item', (await p.textContent('#move-level')) === '移到 2F');
+      await p.click('#move-level');
+      u = await ui3();
+      check('3d: 两层: 移到 2F moves it, both floors still shown', (await pose('sofa')).level === 2 && u.mode === 'all' && (await p.textContent('#move-level')) === '移到 1F', JSON.stringify(u));
+      await p.click('#undo');
+      check('3d: undo: back on 1F', (await pose('sofa')).level === 1);
+      await p.click('[data-mode="f1"]');
+      await p.evaluate(() => window.__dbg.viewer.selectItem('sofa'));
+      const c0 = await cam();
+      await p.click('#move-level');
+      u = await ui3();
+      check('3d: 只看 1F: 移到 2F shows 2F, camera stays', (await pose('sofa')).level === 2 && u.mode === 'f2' && u.sel === 'sofa' && sameV(c0, await cam()), JSON.stringify(u));
+      await p.click('#undo');
+      u = await ui3();
+      check('3d: undo of an item on a hidden floor switches back to 1F, camera stays', (await pose('sofa')).level === 1 && u.mode === 'f1' && u.sel === 'sofa' && sameV(c0, await cam()), JSON.stringify(u));
+    }
+
+    // ---- a wall picture dragged up ~20 cm: elev changes, the group follows live ----
+    {
+      await p.click('[data-mode="f2"]');
+      await load('f2'); await helpers(); await p.click('#edit');
+      const wid = 'frame-1';
+      check('3d: tap selects the wall picture', await tap3(wid) && (await ui3()).sel === wid);
+      const e0 = await pose(wid), y0 = await p.evaluate(id => { const r = window.__dbg.viewer.built.records[id]; return { y: r.g.position.y, base: r.base }; }, wid);
+      await drag3(wid, [0, 0.2, 0], { release: false }); await frameWait();
+      const mid = await p.evaluate(id => window.__dbg.itemGroups[id].position.y, wid);
+      await p.mouse.up();
+      const e1 = await pose(wid), y1 = await p.evaluate(id => { const r = window.__dbg.viewer.built.records[id]; return { y: r.g.position.y, base: r.base }; }, wid);
+      check('3d: wall item: the group rises during the drag', Math.abs(mid - y0.y - 0.2) < 1e-6, JSON.stringify({ y0, mid }));
+      check('3d: wall item: elev +20 cm, still on its wall', Math.abs((e1.elev ?? 0) - (e0.elev ?? 0) - 0.2) < 1e-6 && Math.abs(e1.pos[0] - e0.pos[0]) < 1e-6, JSON.stringify([e0, e1]));
+      check('3d: wall item: rebuilt at the new height', Math.abs(y1.base - y0.base - 0.2) < 1e-6 && Math.abs(y1.y - y1.base) < 1e-9, JSON.stringify({ y0, y1 }));
+      await shot('issue-39-3d-wall-up');
+      await p.click('#undo');
+      check('3d: wall item: undo restores the height', Math.abs(((await pose(wid)).elev ?? 0) - (e0.elev ?? 0)) < 1e-6);
     }
     await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }

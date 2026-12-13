@@ -71,7 +71,7 @@ await withSite(target, async site => {
   const text = async sel => (await p.textContent(sel))?.trim() ?? null;
   const pose = id => p.evaluate(id => window.__dbg.viewer.store.pose(id), id);
   const count = () => p.evaluate(() => window.__dbg.viewer.store.getSnapshot().count);
-  const nudge = async (id, k, n = 1) => { await p.evaluate(id => window.__dbg.viewer.select2D(id), id); for (let i = 0; i < n; i++) await p.click(`[data-nudge="${k}"]`); };
+  const nudge = async (id, k, n = 1) => { await p.evaluate(id => window.__dbg.viewer.selectItem(id), id); for (let i = 0; i < n; i++) await p.click(`[data-nudge="${k}"]`); };
   const repoItem = id => JSON.parse(repo.get(FUR).text).items.find(i => i.id === id);
   const near = (a, b) => Math.abs(a - b) < 1e-6;
 

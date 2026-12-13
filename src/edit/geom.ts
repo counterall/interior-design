@@ -127,3 +127,34 @@ export function distToPoly(p: XZ, poly: XZ[]): number {
   }
   return inside ? 0 : d;
 }
+
+// ---------- 3D drag (phase 6): the pointer ray meets the grab plane ----------
+
+export type V3 = [number, number, number];
+/** a 3D drag stops following the pointer when its ray meets the grab plane at less than this angle (degrees) */
+export const GRAZE_DEG = 8;
+/** … or farther than this from the camera (m) */
+export const MAX_REACH = 15;
+/** the plane a 3D drag moves the item on: through the first hit point p, unit normal n (up for floor items, the wall's facing
+ *  direction for wall items) */
+export type GrabPlane = { p: V3; n: V3 };
+
+const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * Where the ray (origin o, unit direction d) meets the plane through p with unit normal n. null (the item keeps its last pose)
+ * when the plane is nearly edge-on (under GRAZE_DEG), the point is behind the origin or farther than MAX_REACH.
+ */
+export function rayPlane(o: V3, d: V3, p: V3, n: V3, { graze = GRAZE_DEG, reach = MAX_REACH } = {}): V3 | null {
+  const dn = dot3(d, n);
+  if (Math.abs(dn) < Math.sin(graze * DEG)) return null;
+  const t = dot3([p[0] - o[0], p[1] - o[1], p[2] - o[2]], n) / dn;
+  if (!(t > 1e-9) || t > reach) return null;
+  return [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+}
+
+/** how far the grabbed point moved: the ray's point on the grab plane minus the grab point (null: guarded, see rayPlane) */
+export function grabDelta(o: V3, d: V3, g: GrabPlane): V3 | null {
+  const q = rayPlane(o, d, g.p, g.n);
+  return q && [q[0] - g.p[0], q[1] - g.p[1], q[2] - g.p[2]];
+}
