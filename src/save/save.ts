@@ -197,7 +197,7 @@ export async function createScheme(o: SaveOpts & { name: string; /** sids that m
 export async function repoNames(client: GitHubClient, projectId: string, branch: string, except?: string): Promise<string[]> {
   const sids = (await client.listDir(`projects/${projectId}/schemes`, branch)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(isSid);
   const all = [MAIN, ...sids].filter(s => s !== except);
-  const files = await Promise.all(all.map(s => client.getFile(schemePath(projectId, s), branch).then(f => f.text, () => null)));
+  const files = await Promise.all(all.map(s => client.getFile(schemePath(projectId, s), branch).then(f => f.text, e => { if (e instanceof GitHubError && e.kind === 'notfound') return null; throw e; })));
   return files.flatMap((t, i) => { try { return t === null ? [] : [schemeName(JSON.parse(t), all[i])]; } catch { return []; } });
 }
 const nameTaken = (n: string) => ({ status: 'invalid' as const, errors: [`仓库里已经有叫「${n}」的方案了（可能是别的设备刚建的），请换一个名字`] });
