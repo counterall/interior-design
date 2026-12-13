@@ -169,7 +169,8 @@ describe('one-floor houses', () => {
     expect(r.F2).toBe(0);
     expect(r.G.f2.children).toHaveLength(0);
     expect(r.heightAt(3, 2.5, 5)).toBe(0);
-    expect(buildLayout(clone(composeLayout(projects['aoyuan-loft'], catalog)), new THREE.Scene(), { makeLabel }).levels).toBe(2);
+    expect(r.upstairs).toBe(Infinity);
+    expect(buildLayout(clone(composeLayout(projects['aoyuan-loft'], catalog)), new THREE.Scene(), { makeLabel }).upstairs).toBe(2); // the loft: 2F floor 2.8 − 0.8, as before
   });
 });
 

@@ -423,10 +423,12 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
 
   // ---------- floor height for walking ----------
   const fl2 = layout.floors?.['2'] || {};
+  // a walker higher than this is on 2F (within 0.8 m of its floor; 2.0 in the loft); never in a one-floor house
+  const upstairs = levels === 2 ? Math.round((F2 - 0.8) * 1e6) / 1e6 : Infinity;
   function heightAt(x: number, z: number, cur: number) {
     const s = stairHeight(x, z, cur);
     if (s !== null) return s; // stair is solid underneath, so 1F walkers are stopped by the height difference
-    if (levels === 2 && cur > F2 - 0.8) { // within 0.8 m of the 2F floor: the walker is upstairs
+    if (cur > upstairs) {
       if ((fl2.holes || []).some(a => x > a.x[0] && x < a.x[1] + 1e-9 && z > a.z[0] && z < a.z[1])) return 0;
       const r = (fl2.raised || []).find(a => x >= a.x[0] && x < a.x[1] && z >= a.z[0] && z <= a.z[1]);
       return F2 + (r ? r.h : 0);
@@ -483,5 +485,5 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
     delete records[id]; delete itemGroups[id];
   }
 
-  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, records, placeItem, addItem, removeItem, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2, levels };
+  return { M, G, colliders, fadeWalls, labelSprites, itemGroups, records, placeItem, addItem, removeItem, heightAt, plan, bounds: { W, D, D1: layout.dims.D1 ?? D }, F2, levels, upstairs };
 }

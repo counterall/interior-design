@@ -126,8 +126,8 @@ export class Viewer {
     scene.add(sun, sun.target);
     // ---------- scene from the composed project (src/project.ts) ----------
     this.built = buildLayout(layout, scene, { makeLabel, makePoster });
-    const { G, colliders, heightAt, bounds: { W, D, D1 } } = this.built;
-    this.world = { W, D, D1, colliders, heightAt };
+    const { G, colliders, heightAt, upstairs, bounds: { W, D, D1 } } = this.built;
+    this.world = { W, D, D1, colliders, heightAt, upstairs };
     this.ortho.up.set(0, 0, -1); // window end (z = 0) at the top of the screen, kitchen wall (x = 0) on the left, like the plan
     {
       const bb = new THREE.Box3();
@@ -848,7 +848,7 @@ export class Viewer {
 
   // ---------- walk ----------
   private updateLabels() {
-    const { ui } = this, { G, labelSprites } = this.built, lv = this.player.h > 2.0 ? 2 : 1;
+    const { ui } = this, { G, labelSprites } = this.built, lv = this.player.h > this.built.upstairs ? 2 : 1;
     // labels: overview = all, always on top; walk = current floor, occluded, shrink when close
     if (ui.walk) { G.labels1.visible = ui.labels && lv === 1; G.labels2.visible = ui.labels && lv === 2; }
     for (const sp of labelSprites) {
