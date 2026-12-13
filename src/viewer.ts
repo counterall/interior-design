@@ -813,11 +813,12 @@ export class Viewer {
     const p = this.store.pose(id);
     if (p.level !== lv && this.store.commit(id, { ...p, level: lv })) this.applyStore([id]);
   }
-  /** 复制改动 text */
-  changesText() {
-    const names = Object.fromEntries([...Object.values(this.store.repo).map(i => [i.id, i.name]), ...Object.values(this.store.edits.added).map(a => [a.item.id, a.item.name])]);
-    return changesText(this.store.edits, names);
+  /** item names by id: repo furniture and added items (复制改动 text, the GitHub save) */
+  nameMap(): Record<string, string> {
+    return Object.fromEntries([...Object.values(this.store.repo).map(i => [i.id, i.name]), ...Object.values(this.store.edits.added).map(a => [a.item.id, a.item.name])]);
   }
+  /** 复制改动 text */
+  changesText() { return changesText(this.store.edits, this.nameMap()); }
   /** keyboard in 2D edit mode: undo / redo, arrow-key nudges (Shift = 5 cm); ignored while an input has focus */
   private editKey(e: KeyboardEvent) {
     if (this.ui.view !== '2d' || this.ui.walk || !this.ui.edit) return;

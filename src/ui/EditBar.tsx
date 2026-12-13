@@ -1,9 +1,11 @@
-// 2D edit toolbar at the bottom of the plan: 编辑 toggle, undo / redo, 添加, 多选, unsaved-changes badge, 复制改动, 全部丢弃, and for
+// 2D edit toolbar at the bottom of the plan: 编辑 toggle, undo / redo, 添加, 多选, unsaved-changes badge, 复制改动, 全部丢弃, 保存 /
+// 下载改动 / ⚙ (src/ui/SaveDialog.tsx, when the page passes a SaveEnv), and for
 // the selected item the nudge pad, step toggle, ±90°, angle and wall-distance inputs, 复原这件; for a 多选 group (2 or more items)
 // only the nudge pad, step, ±90°, the group's wall distances and 删除. Buttons are at least 44 px (touch).
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { ADD_PREFABS, type Viewer } from '../viewer';
 import type { GroupSel, PlanSel } from './Plan2D';
+import { SaveButtons, type SaveEnv } from './SaveDialog';
 
 const mm = (v: number) => Math.round(v * 1000);
 
@@ -36,8 +38,8 @@ function NumInput({ value, onCommit, label, id, unit, item }: { value: number; o
   );
 }
 
-export function EditBar({ viewer, edit, dragging, step, sel, multi = false, group = null, note = null }:
-  { viewer: Viewer; edit: boolean; dragging: boolean; step: number; sel: PlanSel | null; multi?: boolean; group?: GroupSel | null; note?: string | null }) {
+export function EditBar({ viewer, edit, dragging, step, sel, multi = false, group = null, note = null, save }:
+  { viewer: Viewer; edit: boolean; dragging: boolean; step: number; sel: PlanSel | null; multi?: boolean; group?: GroupSel | null; note?: string | null; save?: SaveEnv }) {
   const st = useSyncExternalStore(viewer.store.subscribe, viewer.store.getSnapshot);
   const [copyText, setCopyText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -86,6 +88,7 @@ export function EditBar({ viewer, edit, dragging, step, sel, multi = false, grou
             <Btn id="copy-changes" disabled={dragging} onClick={copy}>{copied ? '已复制' : '复制改动'}</Btn>
             {edit && <Btn id="discard-all" disabled={dragging} onClick={discard}>全部丢弃</Btn>}
           </>}
+          {save && <SaveButtons viewer={viewer} env={save} edit={edit} dragging={dragging} />}
         </div>
         {edit && picker && (
           <div className="erow" id="add-picker">
