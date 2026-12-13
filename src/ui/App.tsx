@@ -1,5 +1,5 @@
 // React UI around the 3D viewer: control panel, walk pad, hint line, 2D plan SVG, and the react-three-fiber <Canvas>.
-import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SoftRenderer } from '../three/soft';
@@ -86,6 +86,7 @@ export function App({ viewer, notes = [], shop }: { viewer: Viewer; notes?: stri
   const s = useSyncExternalStore(viewer.subscribe, viewer.getSnapshot);
   const [folded, setFolded] = useState(() => innerWidth < 600);
   const [shopOpen, setShopOpen] = useState(false);
+  const closeShop = useCallback(() => setShopOpen(false), []);
   const is2d = s.view === '2d' && !s.walk;
   const hint = is2d && s.edit && s.multi
     ? '多选：点家具加入或移出 · 拖动任一件一起移动（5 cm 一格，整体离墙 10 cm 内贴墙）· ' + (s.touch ? '拖空白处平移' : '方向键微调 · Esc 清空')
@@ -129,7 +130,7 @@ export function App({ viewer, notes = [], shop }: { viewer: Viewer; notes?: stri
       </div>
       {is2d && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.plan?.sel ?? null} multi={s.multi} group={s.plan?.group ?? null} note={s.note} />}
       <EditNotes viewer={viewer} notes={notes} />
-      {shop && shopOpen && <ShoppingList viewer={viewer} data={shop} onClose={() => setShopOpen(false)} />}
+      {shop && shopOpen && <ShoppingList viewer={viewer} data={shop} onClose={closeShop} />}
       <div id="hint" style={is2d && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
     </>
   );
