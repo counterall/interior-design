@@ -118,7 +118,7 @@ await withSite(target, async site => {
   check('全部丢弃 restores the repo pose', JSON.stringify(await pose('coffee-table')) === JSON.stringify(p0));
   check('全部丢弃 clears the autosave', (await p.evaluate(() => localStorage.length)) === 0);
   check('全部丢弃 is undoable', await p.evaluate(() => window.__dbg.viewer.store.getSnapshot().canUndo));
-  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ================= toolbar, keyboard, rotate, distances, collisions, locked items, edit off, copy =================
   await load('plan-f1-coffee-table');
@@ -319,7 +319,7 @@ await withSite(target, async site => {
   const ct3 = await scr(r0.pos[0], r0.pos[1]);
   await p.mouse.click(ct3.x, ct3.y);
   check('edit off: tap the selected item again deselects (old toggle)', (await selId()) === null);
-  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ================= phase 2b: 复制一件, 删除, 添加, 移到 2F / 1F, reload, v1 migration =================
   await p.evaluate(() => localStorage.clear());
@@ -437,7 +437,7 @@ await withSite(target, async site => {
   check('全部丢弃: added items gone, deleted item back', await gone('kallax-3') && await gone('dining-chair-3') && await has('floor-lamp-sofa') && (await snap()).count === 0);
   await p.click('#undo');
   check('undo of 全部丢弃: all drafts back', await has('kallax-3') && await has('dining-chair-3') && await gone('floor-lamp-sofa') && (await lvOf('kallax-3')) === 2);
-  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ---- a phase-2a (v1) autosave is migrated on load ----
   await p.evaluate(base => localStorage.setItem('interior-design:v1:aoyuan-loft:overrides', JSON.stringify({ 'coffee-table': { base: { pos: base.pos, rotY: base.rotY }, value: { pos: [base.pos[0], base.pos[1] + 0.2], rotY: base.rotY } } })), ctPose);
@@ -445,7 +445,7 @@ await withSite(target, async site => {
   const mig = await pose('coffee-table');
   check('v1 autosave migrated: the move is kept', near(mig.pos[1], ctPose.pos[1] + 0.2) && mig.level === 1, JSON.stringify(mig));
   check('v1 key removed, v2 key written', await p.evaluate(() => !localStorage.getItem('interior-design:v1:aoyuan-loft:overrides') && JSON.parse(localStorage.getItem('interior-design:v2:aoyuan-loft:edits')).moves['coffee-table'] !== undefined));
-  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ---- a stale saved added item (unknown material / prefab) is dropped with a note on load; the page still renders ----
   {
@@ -476,7 +476,7 @@ await withSite(target, async site => {
     await load('plan-f1');
     check('stale added items: the note is not repeated on the next reload', !(await p.$('#editnotes')) || !((await p.textContent('#editnotes')) ?? '').includes('旧盒子'));
     check('stale added items: no page errors from the load', errs.length === e0, errs.slice(e0, e0 + 5).join(' | '));
-    await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }
 
   // ================= phase 2c: wall items =================
@@ -641,7 +641,7 @@ await withSite(target, async site => {
     await p.click('#copybox button');
     await p.evaluate(() => window.__dbg.viewer.select2D('frame-2'));
     await shot('wall-after-reload');
-    await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }
 
   // ================= phase 2d: 多选 (move furniture as a group) =================
@@ -775,7 +775,7 @@ await withSite(target, async site => {
     u = await ui();
     check('2d: edit off clears the group and turns 多选 off', !u.multi && u.group === null, JSON.stringify(u));
     check('2d: no edits left behind', (await p.evaluate(() => window.__dbg.viewer.store.getSnapshot().count)) === 0);
-    await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }
 
   // ================= phase 2d (more): touch drag, union wall snap, Shift-drag, keys, undo / redo selection, 3D, ⌘ / Ctrl =================
@@ -948,7 +948,7 @@ await withSite(target, async site => {
       await p.click('#undo');
       u = await ui();
       check('2d+: undo of 全部丢弃 brings every edit back but forms no group', u.group === null && (await p.evaluate(() => window.__dbg.viewer.store.getSnapshot().count)) === 4, JSON.stringify(u));
-      await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+      await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
       await p.evaluate(() => window.__dbg.viewer.select2D(null));
     }
 
@@ -964,7 +964,7 @@ await withSite(target, async site => {
       u = await ui();
       check('2d+: back in 2D: no group, 多选 off', u.group === null && !u.multi && !(await p.$('#group-row')), JSON.stringify(u));
     }
-    await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }
 
   check('no page errors',!errs.length, errs.slice(0, 5).join(' | '));
