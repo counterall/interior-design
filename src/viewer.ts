@@ -13,7 +13,7 @@ import type { FurnitureItem, ItemComposer } from './project';
 import { EditStore, changesText } from './edit/store';
 import { withPose } from './edit/edits';
 import {
-  clampElev, collides, constrainWall, dragPose, elevFor, floorInfo, floorProblem, footprint, groupDragPoses, groupRotate, heightInfo, houseObstacles, isWallItem, itemHeight, movable,
+  clampElev, collides, constrainWall, dragPose, elevFor, floorInfo, floorProblem, footprint, groupDragPoses, groupRect, groupRotate, heightInfo, houseObstacles, isWallItem, itemHeight, movable,
   nearestWallPose, wallCollides, wallDupPose, wallObstacles, wallRects, wallSegment, type FloorInfo, type HeightInfo,
 } from './edit/model';
 import { distToPoly, normRot, roundPos, rotateAbout, snapDelta, type Obb, type Pose, type Rect, type XZ } from './edit/geom';
@@ -508,16 +508,14 @@ export class Viewer {
   }
   /** the group's drawing / card data from the live poses: members don't collide with each other */
   private groupSel(ids: string[]): GroupSel {
-    const skip = new Set(ids), members: GroupSel['members'] = [];
-    let x1 = Infinity, x2 = -Infinity, z1 = Infinity, z2 = -Infinity;
+    const skip = new Set(ids), members: GroupSel['members'] = [], poses = Object.fromEntries(ids.map(id => [id, this.livePose(id)]));
     for (const id of ids) {
       const rec = this.built.records[id], pose = this.livePose(id), fp = footprint(rec, pose);
       const col = collides(this.built, id, pose, i => this.livePose(i), this.houseObs[rec.level] ??= houseObstacles(this.built, rec.level), skip);
       const fw = floorProblem(rec, pose, this.floor);
       members.push({ id, poly: fp.poly, bad: fw ? 'offfloor' : col ? 'collides' : null, note: fw ?? (col ? '与其他物体重叠' : null) });
-      x1 = Math.min(x1, fp.rect.x1); x2 = Math.max(x2, fp.rect.x2); z1 = Math.min(z1, fp.rect.z1); z2 = Math.max(z2, fp.rect.z2);
     }
-    return { ids: [...ids], key: [...ids].sort().join(','), x1, x2, z1, z2, members };
+    return { ids: [...ids], key: [...ids].sort().join(','), ...groupRect(this.built.records, poses), members };
   }
   /** after a change of the poses: the selection (and the group) drawn again from them */
   private refreshSel() {
@@ -562,7 +560,7 @@ export class Viewer {
     if (this.ui.view !== '2d' || this.ui.walk || !this.ui.edit || !sel?.movable || !sel.poly || !e.isPrimary) return false;
     if (e.pointerType === 'mouse' && e.button !== 0) return false;
     const [ax] = this.P(0, 0), [bx] = this.P(1, 0), pxPerM = Math.abs(bx - ax) || 1;
-    if (this.ui.multi || e.shiftKey || e.metaKey) {
+    if (this.ui.multi) {
       // 多选: the topmost item under the point decides (a member: drag the group; another item: a tap toggles it); on empty
       // floor, a press within DRAG_SLOP of a member's outline drags the group
       const polys = this.ui.group ? this.ui.group.members.map(m => m.poly) : [sel.poly];
@@ -593,7 +591,7 @@ export class Viewer {
   /** edit-mode tap: the selected item again -> the next item stacked under the point; empty floor -> deselect.
    *  多选 on (or Shift / ⌘ held: turns 多选 on): the topmost item joins or leaves the group */
   private tapEdit(clientX: number, clientY: number, mod = false) {
-    if (mod && !this.ui.multi) this.setMulti(true);
+    if (mod && !this.ui.multi) { if (!this.itemAt(clientX, clientY)) return; this.setMulti(true); } // a stray Shift+click on empty floor changes nothing
     if (this.ui.multi) { this.toggleAt(clientX, clientY); return; }
     const hits = this.itemsAt(clientX, clientY), cur = this.ui.sel?.id;
     const i = hits.findIndex(g => g.userData.item.id === cur);

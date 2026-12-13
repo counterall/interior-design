@@ -12,7 +12,7 @@
 // pillar, touch drag from the strip, 离地 input / ▲▼ + undo, a drag onto the 2F step lifts + rebuilds the mirror, the entry mirror
 // stretch, 删除 of a wall item, 复制一件 along the wall, 添加 a frame on the nearest wall, reload).
 // Phase 2d: 多选 (table + chairs: tap to toggle, topmost hit, drag + undo, nudge merge, ±90°, 离左墙, 删除 + undo, wall item
-// refused with its note, one member left = single selection, Escape, 多选 off, Shift+click, floor switch, edit off).
+// / locked item refused with its note, one member left = single selection, Escape, 多选 off, Shift+click, floor switch, edit off).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import { withSite } from './preview.mjs';
@@ -731,6 +731,17 @@ await withSite(target, async site => {
       await p.mouse.click(ms.x, ms.y);
       u = await ui();
       check('2d: tapping a wall item (mosslanda) shows 「挂墙物件不能多选」 and leaves the group', u.note === '挂墙物件不能多选' && same(u.group, IDS) && (await p.textContent('#multi-note'))?.includes('挂墙物件不能多选'), JSON.stringify(u));
+    }
+    // ---- a locked item (the 1F curtains) is refused with its note ----
+    {
+      const pt = await p.evaluate(() => {
+        const v = window.__dbg.viewer;
+        for (let z = 0; z <= 0.6; z += 0.02) for (let x = 0.2; x <= 3.2; x += 0.05) { const [sx, sy] = v.P(x, z); if (v.itemAt(sx, sy)?.userData.item.id === 'curtains-1f') return [Math.round(sx), Math.round(sy)]; }
+        return null;
+      });
+      if (pt) await p.mouse.click(pt[0], pt[1]);
+      u = await ui();
+      check('2d: tapping a locked item (curtains-1f) shows 「固定物件不能多选」 and leaves the group', !!pt && u.note === '固定物件不能多选' && same(u.group, IDS), JSON.stringify({ pt, u }));
     }
     // ---- a tap on a member removes it; one left -> single selection ----
     await tapAt('dining-chair-2'); await tapAt('dining-chair-1');
