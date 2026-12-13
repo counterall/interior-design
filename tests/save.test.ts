@@ -247,6 +247,56 @@ describe('saveEdits', () => {
     const r = await run(gh, moveOf(sofa.id, 0.1));
     expect(r).toMatchObject({ status: 'error', kind: 'ratelimit' });
   });
+  it('a network error -> error network with a Chinese message, nothing committed', async () => {
+    const r = await saveEdits({ client: github('tok', async () => { throw new TypeError('NetworkError when attempting to fetch resource.'); }), projectId: 'aoyuan-loft', edits: moveOf(sofa.id, 0.1), names, schemas });
+    expect(r).toMatchObject({ status: 'error', kind: 'network' });
+    if (r.status === 'error') expect(r.message).toContain('网络错误');
+  });
+  it('409 then 401 on the retry -> the 401 error (not the conflict message)', async () => {
+    const gh = fakeGitHub({ putStatus: [409, 401] });
+    const r = await run(gh, moveOf(sofa.id, 0.1));
+    expect(r).toMatchObject({ status: 'error', kind: 'token' });
+    expect(gh.commits).toBe(0);
+  });
+  it('the PUT sends JSON with the API headers; every request is no-store', async () => {
+    const gh = fakeGitHub();
+    await run(gh, moveOf(sofa.id, 0.1));
+    const put = gh.reqs.find(q => q.method === 'PUT')!;
+    expect(put.headers).toMatchObject({ Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json', Authorization: 'Bearer tok' });
+    expect(Object.keys(put.body!).sort()).toEqual(['branch', 'content', 'message', 'sha']);
+    expect(gh.reqs.every(q => q.cache === 'no-store' && q.url.startsWith('https://api.github.com/'))).toBe(true);
+  });
+  it('the remote furniture.json is not JSON -> invalid, no PUT', async () => {
+    const gh = fakeGitHub();
+    gh.files.set(FUR, { text: '{ broken', sha: 'b' });
+    const r = await run(gh, moveOf(sofa.id, 0.1));
+    expect(r.status).toBe('invalid');
+    if (r.status === 'invalid') expect(r.errors[0]).toContain('不是有效的 JSON');
+    expect(gh.reqs.some(q => q.method === 'PUT')).toBe(false);
+  });
+  it('a Contents answer that is not a base64 file (directory / too large) -> error, no PUT', async () => {
+    const fetchFn: FetchLike = async (url, init) => (init?.method === 'PUT' ? new Response('{}', { status: 500 })
+      : new Response(JSON.stringify({ type: 'file', encoding: 'none', content: '', sha: 'x' }), { status: 200 }));
+    const r = await saveEdits({ client: github('tok', fetchFn), projectId: 'aoyuan-loft', edits: moveOf(sofa.id, 0.1), names, schemas });
+    expect(r).toMatchObject({ status: 'error', kind: 'http' });
+    if (r.status === 'error') expect(r.message).toContain('不是普通文件');
+  });
+  it('conflict texts for delete and add name the item (added items by their own name)', async () => {
+    const gh = fakeGitHub();
+    const f = clone(furniture);
+    f.items.find(i => i.id === other.id)!.pos[0] += 1; // changed since the delete
+    f.items.push({ ...clone(sofa), id: 'sofa-2', name: '仓库里的沙发' }); // the repo already has a different sofa-2
+    gh.files.set(FUR, { text: formatJson(f), sha: 'b' });
+    const added = { ...clone(sofa), id: 'sofa-2', name: '我的新沙发', pos: [sofa.pos[0] + 1, sofa.pos[1]] as [number, number] };
+    const edits: Edits = { moves: {}, added: { 'sofa-2': { item: added, from: sofa.id } }, deleted: { [other.id]: { base: itemHash(other) } } };
+    const r = await run(gh, edits, { names: { ...names, 'sofa-2': '我的新沙发' } });
+    expect(r.status).toBe('conflicts');
+    if (r.status !== 'conflicts') return;
+    const byKind = Object.fromEntries(r.conflicts.map(c => [c.kind, c.text]));
+    expect(byKind.delete).toBe(`删除「${other.name}」：仓库里这件已被修改`);
+    expect(byKind.add).toBe('新增「我的新沙发」：仓库里已有同名编号的另一件家具');
+    expect(gh.reqs.some(q => q.method === 'PUT')).toBe(false);
+  });
 });
 
 describe('commitMessage', () => {
@@ -262,6 +312,12 @@ describe('commitMessage', () => {
     expect(m[0]).toBe('编辑器保存：75 处改动');
     expect(m).toHaveLength(2 + MAX_MESSAGE_LINES + 1);
     expect(m[m.length - 1]).toBe('…另 15 处');
+  });
+  it(`exactly ${MAX_MESSAGE_LINES} changes: not truncated`, () => {
+    const deleted = Object.fromEntries(Array.from({ length: MAX_MESSAGE_LINES }, (_, i) => [`x${String(i).padStart(2, '0')}`, { base: 'h' }]));
+    const m = commitMessage({ ...emptyEdits(), deleted }, {}).split('\n');
+    expect(m).toHaveLength(2 + MAX_MESSAGE_LINES);
+    expect(m.some(l => l.startsWith('…另'))).toBe(false);
   });
 });
 
@@ -320,6 +376,25 @@ describe('saved base', () => {
     expect(writeSavedBase(s, 'p', saved())).toBe(true);
     expect(pick(s, { sha: '', date: '' }).saved).toEqual(saved());
   });
+  it('wrong shape (no items / no savedAt) -> dropped silently', () => {
+    for (const bad of [{ ...saved(), furniture: {} }, { ...saved(), savedAt: undefined }, { ...saved(), commitSha: 1 }]) {
+      const s = setup(JSON.stringify(bad));
+      expect(pick(s, { sha: '', date: '' })).toEqual({ saved: null, notes: [] });
+      expect(s.getItem(savedKey('p'))).toBeNull();
+    }
+  });
+  it('just under 24 h -> still used; the crossCheck only runs on a base that would be used', () => {
+    const check = vi.fn(() => []);
+    expect(pick(setup(saved()), { sha: 'old', date: '2026-12-13T19:00:00Z' }, { now: 1_000_000 + SAVED_TTL, check }).saved).not.toBeNull();
+    expect(check).toHaveBeenCalledTimes(1);
+    const check2 = vi.fn(() => ['x']);
+    pick(setup(saved()), { sha: 'abc', date: '' }, { check: check2 });
+    expect(check2).not.toHaveBeenCalled();
+  });
+  it('isLive: an unparsable build date is not live', () => {
+    expect(isLive({ sha: 'x', date: 'garbage' }, saved())).toBe(false);
+    expect(isLive({ sha: 'x' }, saved())).toBe(false);
+  });
 });
 
 describe('watchDeploy', () => {
@@ -347,6 +422,16 @@ describe('watchDeploy', () => {
     watchDeploy(saved, { url: 'v.json', fetchFn: async () => { throw new Error('offline'); }, now: () => t, onState: s => states.push(s) });
     for (let i = 0; i < 40; i++) { t += 15_000; await vi.advanceTimersByTimeAsync(15_000); }
     expect(states).toEqual(['pending', 'failed']);
+  });
+  it('a 404 version.json just waits; a build with a newer date (other sha) counts as live', async () => {
+    vi.useFakeTimers();
+    let t = 0, n = 0;
+    const states: DeployState[] = [];
+    const fetchFn: FetchLike = async () => (++n < 3 ? new Response('nope', { status: 404 }) : new Response(JSON.stringify({ sha: 'later', date: '2026-12-13T20:10:00Z' })));
+    watchDeploy(saved, { url: 'v.json', fetchFn, now: () => t, onState: s => states.push(s) });
+    for (let i = 0; i < 3; i++) { await vi.advanceTimersByTimeAsync(0); t += 15_000; await vi.advanceTimersByTimeAsync(15_000); }
+    expect(states).toEqual(['pending', 'live']);
+    expect(n).toBe(3);
   });
   it('stop() ends the polling', async () => {
     vi.useFakeTimers();
