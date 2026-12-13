@@ -12,12 +12,13 @@ export type Move = { base: Pose; value: Pose };
 export type Added = { item: FurnitureItem; from?: string };
 export type Deleted = { base: string };
 export interface Edits { moves: Record<string, Move>; added: Record<string, Added>; deleted: Record<string, Deleted> }
-/** the serialized form (localStorage, 复制改动 JSON, apply-edits input) */
-export type EditsFile = { version: 2 } & Edits;
+/** the serialized form (localStorage, 复制改动 JSON, apply-edits input). scheme: the scheme the edits are for (多方案, src/schemes.ts),
+ *  written in 下载改动 / 复制改动 ("main" for the main scheme; absent = main, e.g. files from before schemes) */
+export type EditsFile = { version: 2; scheme?: string } & Edits;
 
 export const emptyEdits = (): Edits => ({ moves: {}, added: {}, deleted: {} });
 export const editCount = (e: Edits) => Object.keys(e.moves).length + Object.keys(e.added).length + Object.keys(e.deleted).length;
-export const toFile = (e: Edits): EditsFile => ({ version: 2, moves: e.moves, added: e.added, deleted: e.deleted });
+export const toFile = (e: Edits, scheme?: string): EditsFile => ({ version: 2, ...(scheme ? { scheme } : {}), moves: e.moves, added: e.added, deleted: e.deleted });
 
 /** an item's pose fields (level 1 / elev 0 when missing) */
 export const itemPose = (it: { pos?: [number, number]; rotY?: number; level?: number; elev?: number }): Pose =>
@@ -112,7 +113,14 @@ export function migrateItem<T extends { buy?: { product: string; qty?: number }[
   return { ...item, buy: out };
 }
 
-/** parse a serialized Edits v2 object (no validation of the entries: see reconcile / applyEdits); null when it is not one */
+/** the scheme a serialized Edits v2 object is for: its "scheme" ("main" when absent); null when the field is not a string */
+export function editsScheme(raw: unknown): string | null {
+  const s = (raw as EditsFile | null)?.scheme;
+  return s === undefined ? 'main' : typeof s === 'string' && s ? s : null;
+}
+
+/** parse a serialized Edits v2 object (no validation of the entries: see reconcile / applyEdits); null when it is not one.
+ *  A "scheme" field is accepted (editsScheme reads it) */
 export function parseEdits(raw: unknown): Edits | null {
   const o = raw as EditsFile;
   if (!o || typeof o !== 'object' || o.version !== 2) return null;

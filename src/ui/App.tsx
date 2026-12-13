@@ -7,6 +7,7 @@ import { PlanSvg, type PlanSel } from './Plan2D';
 import { EditBar, EditNotes } from './EditBar';
 import { ShoppingList, type ShopData } from './ShoppingList';
 import { DeployStatus, type SaveEnv } from './SaveDialog';
+import { OrphanEdits, SchemeMenu, type Orphan, type SchemeEnv } from './SchemeMenu';
 import type { AnyRenderer, Mode, Viewer } from '../viewer';
 import type { Layout } from '../layout';
 
@@ -111,8 +112,9 @@ const Scene3D = memo(function Scene3D({ viewer }: { viewer: Viewer }) {
 });
 
 /** shop: catalog + project for the 清单 (no 清单 button without it); save: the GitHub save (no 保存 / 下载改动 without it);
- *  name: the project name (title when house.json has no meta.title); switcher: the project dropdown (none: a plain title) */
-export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer: Viewer; notes?: string[]; shop?: ShopData; save?: SaveEnv; name?: string; switcher?: Switcher }) {
+ *  name: the project name (title when house.json has no meta.title); switcher: the project dropdown (none: a plain title);
+ *  schemes: the scheme dropdown beside the title (多方案, needs save); orphan: autosaved edits of a scheme that could not be opened */
+export function App({ viewer, notes = [], shop, save, name, switcher, schemes, orphan }: { viewer: Viewer; notes?: string[]; shop?: ShopData; save?: SaveEnv; name?: string; switcher?: Switcher; schemes?: SchemeEnv; orphan?: Orphan }) {
   const s = useSyncExternalStore(viewer.subscribe, viewer.getSnapshot);
   const [folded, setFolded] = useState(() => innerWidth < 600);
   const [shopOpen, setShopOpen] = useState(false);
@@ -158,7 +160,7 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
       <Scene3D viewer={viewer} />
       <PlanSvg input={s.plan} />
       <div className={'panel' + (folded ? ' folded' : '')}>
-        <h1>{switcher ? <ProjectSwitcher s={switcher} /> : <span>{title}</span>}<span className="hbtns">{shop && <Btn id="shop" on={shopOpen} onClick={() => setShopOpen(o => !o)}>清单</Btn>}<Btn id="fold" onClick={() => setFolded(f => !f)} /></span></h1>
+        <h1><span className="titles">{switcher ? <ProjectSwitcher s={switcher} /> : <span>{title}</span>}{schemes && save && <SchemeMenu viewer={viewer} env={save} s={schemes} />}</span><span className="hbtns">{shop && <Btn id="shop" on={shopOpen} onClick={() => setShopOpen(o => !o)}>清单</Btn>}<Btn id="fold" onClick={() => setFolded(f => !f)} /></span></h1>
         {desc && <p>{desc}</p>}
         <div className="row">
           <Btn data-view="3d" on={s.view === '3d'} onClick={() => viewer.setView('3d')}>3D</Btn>
@@ -179,7 +181,7 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
       </div>
       {!s.walk && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.sel} multi={s.multi} group={s.plan?.group ?? null} note={s.note} save={save} is3d={is3d} />}
       {is3d && s.sel && <SizeCard sel={s.sel} bottom={cardBottom} />}
-      <EditNotes viewer={viewer} notes={notes} />
+      <EditNotes viewer={viewer} notes={notes} extra={orphan && save ? <OrphanEdits o={orphan} projectId={save.projectId} /> : undefined} />
       {save && <DeployStatus env={save} />}
       {shop && shopOpen && <ShoppingList viewer={viewer} data={shop} onClose={closeShop} />}
       <div id="hint" ref={hintRef} style={!s.walk && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>

@@ -4,6 +4,7 @@
   "properties": {
     "$schema": {"type": "string"},
     "schemaVersion": {"type": "number", "const": 1},
+    "name": {"type": "string", "minLength": 1},
     "items": {
       "type": "array",
       "items": {

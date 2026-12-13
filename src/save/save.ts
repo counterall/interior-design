@@ -1,11 +1,14 @@
-// 保存到 GitHub (phase 4a): the editor's unsaved Edits v2 -> one commit on main that changes projects/<id>/furniture.json only.
-//   1. read furniture.json at main (Contents API: text + blob sha)
+// 保存到 GitHub (phase 4a): the editor's unsaved Edits v2 -> one commit on main that changes the open scheme's file only
+// (projects/<id>/furniture.json for the main scheme, projects/<id>/schemes/<sid>.json for the others, src/schemes.ts).
+//   1. read the scheme's file at main (Contents API: text + blob sha)
 //   2. applyEdits (src/edit/apply.ts, the same step as `npm run apply-edits`)
 //   3. conflicts (the repo changed an edited item since the edit) -> returned for the dialog unless skipConflicts
 //   4. validate the result against the remote catalog/ + project/house at main: zod (lazy import: zod stays out of the main
 //      bundle) + crossCheck, like tools/apply-edits.ts; any error -> nothing is committed
 //   5. formatJson; equal to the remote text -> nothing to commit
-//   6. PUT with the blob sha; 409 (furniture.json changed meanwhile) -> the whole flow once more (applyEdits reconciles per item)
+//   6. PUT with the blob sha; 409 (the file changed meanwhile) -> the whole flow once more (applyEdits reconciles per item)
+// 另存为新方案 (createScheme) runs steps 1–4 on the open scheme too, then writes the result as a new schemes/<sid>.json (PUT without
+// sha; 422 = taken -> another sid). 改名 (renameScheme) and 删除 (deleteScheme) change / remove one scheme file.
 // Pure apart from the injected GitHub client; erasable TS with .ts import extensions.
 import { applyEdits, type ConflictId } from '../edit/apply.ts';
 import { editCount, type Edits } from '../edit/edits.ts';
@@ -14,14 +17,16 @@ import { formatJson } from '../format.ts';
 import type { Catalog, FurnitureFile, ProjectFiles } from '../project.ts';
 import type { SCHEMAS as SchemasT } from '../schema.ts';
 import { crossCheck } from '../validate.ts';
-import { GitHubError, type GitHubClient } from './github.ts';
+import { GitHubError, type GitHubClient, type RemoteFile } from './github.ts';
+import { MAIN, asScheme, newSid, schemePath } from '../schemes.ts';
 
 export type Schemas = typeof SchemasT;
 export const loadSchemas = (): Promise<Schemas> => import('../schema.ts').then(m => m.SCHEMAS);
 
 export interface Conflict extends ConflictId { name: string; text: string }
 export type SaveResult =
-  | { status: 'saved'; count: number; commitSha: string; committerDate: string; furniture: FurnitureFile; message: string }
+  /** sid: the scheme written (createScheme: the new one) */
+  | { status: 'saved'; count: number; commitSha: string; committerDate: string; furniture: FurnitureFile; message: string; sid: string }
   /** dropped: every remaining entry was an accepted conflict (nothing left to save), else the repo already has the edits */
   | { status: 'nothing'; dropped?: true }
   | { status: 'conflicts'; conflicts: Conflict[] }
@@ -31,6 +36,10 @@ export type SaveResult =
 export interface SaveOpts {
   client: GitHubClient;
   projectId: string;
+  /** the open scheme (default main): its file is read, and written by saveEdits */
+  schemeId?: string;
+  /** its display name, for the commit message */
+  schemeName?: string;
   edits: Edits;
   /** item names by id (repo + added items), for the commit message and the conflict list */
   names: Record<string, string>;
@@ -42,11 +51,11 @@ export interface SaveOpts {
 }
 
 export const MAX_MESSAGE_LINES = 60;
-/** 编辑器保存：N 处改动, then one line per change (changeLines), at most `max` lines plus 「…另 N 处」 */
-export function commitMessage(edits: Edits, names: Record<string, string>, max = MAX_MESSAGE_LINES): string {
+/** 编辑器保存（方案「X」）：N 处改动, then one line per change (changeLines), at most `max` lines plus 「…另 N 处」 */
+export function commitMessage(edits: Edits, names: Record<string, string>, max = MAX_MESSAGE_LINES, scheme?: string): string {
   const lines = changeLines(edits, names);
   const body = lines.length > max ? [...lines.slice(0, max), `…另 ${lines.length - max} 处`] : lines;
-  return [`编辑器保存：${lines.length} 处改动`, '', ...body].join('\n');
+  return [`编辑器保存${scheme ? `（方案「${scheme}」）` : ''}：${lines.length} 处改动`, '', ...body].join('\n');
 }
 
 const key = (c: ConflictId) => `${c.kind}:${c.id}`;
@@ -63,12 +72,15 @@ export function splitEdits(e: Edits, conflicts: ConflictId[]): { keep: Edits; on
 const KIND_TEXT = { move: '移动', add: '新增', delete: '删除' } as const;
 const WHY: Record<ConflictId['kind'], string> = { move: '仓库里这件已被移动或删除', add: '仓库里已有同名编号的另一件家具', delete: '仓库里这件已被修改' };
 
-export async function saveEdits(o: SaveOpts): Promise<SaveResult> {
+const fileKind = (sid: string) => (sid === MAIN ? 'furniture' : 'scheme') as 'furniture' | 'scheme';
+
+/** run fn; on a 409 (the file changed meanwhile) once more; GitHubError / other errors -> an 'error' result */
+async function withRetry<T>(file: string, fn: () => Promise<T>): Promise<T | Extract<SaveResult, { status: 'error' }>> {
   try {
-    try { return await attempt(o); } catch (e) {
+    try { return await fn(); } catch (e) {
       if (!(e instanceof GitHubError) || e.kind !== 'conflict') throw e;
-      try { return await attempt(o); } catch (e2) {
-        if (e2 instanceof GitHubError && e2.kind === 'conflict') return { status: 'error', kind: 'conflict', message: 'furniture.json 在保存时连续被别人改动，没有保存：请稍后再试' };
+      try { return await fn(); } catch (e2) {
+        if (e2 instanceof GitHubError && e2.kind === 'conflict') return { status: 'error', kind: 'conflict', message: `${file} 在保存时连续被别人改动，没有保存：请稍后再试` };
         throw e2;
       }
     }
@@ -78,9 +90,32 @@ export async function saveEdits(o: SaveOpts): Promise<SaveResult> {
   }
 }
 
-async function attempt(o: SaveOpts): Promise<SaveResult> {
-  const branch = o.branch ?? 'main', dir = `projects/${o.projectId}`, path = `${dir}/furniture.json`;
-  // 1. the remote furniture.json
+export async function saveEdits(o: SaveOpts): Promise<SaveResult> {
+  const sid = o.schemeId ?? MAIN, path = schemePath(o.projectId, sid);
+  return withRetry(path, async () => {
+    const b = await build(o);
+    if (!('furniture' in b)) return b;
+    const { remote, furniture, conflictIds } = b;
+    // 5. nothing to commit
+    const text = formatJson(furniture);
+    if (text === remote.text) return conflictIds.length && editCount(splitEdits(o.edits, conflictIds).keep) === 0 ? { status: 'nothing', dropped: true } : { status: 'nothing' };
+    // 6. commit
+    const saved = conflictIds.length ? splitEdits(o.edits, conflictIds).keep : o.edits;
+    const message = commitMessage(saved, o.names, MAX_MESSAGE_LINES, o.schemeName);
+    const put = await o.client.putFile(path, { text, sha: remote.sha, message, branch: o.branch ?? 'main' });
+    return { status: 'saved', count: editCount(saved), ...put, furniture, message, sid };
+  });
+}
+
+type Built = { remote: RemoteFile; furniture: FurnitureFile; conflictIds: ConflictId[] };
+/**
+ * Steps 1–4, shared by 保存 and 另存为: read the open scheme's file at the branch, apply the edits, report conflicts the user has
+ * not accepted, then validate the result (transformed by `as`, e.g. into a new scheme file) against the remote catalog and the
+ * project's house. Returns the result to commit, or the 'conflicts' / 'invalid' outcome. GitHub errors throw.
+ */
+export async function build(o: SaveOpts, as?: { sid: string; transform: (f: FurnitureFile) => FurnitureFile }): Promise<Built | Extract<SaveResult, { status: 'conflicts' | 'invalid' }>> {
+  const branch = o.branch ?? 'main', dir = `projects/${o.projectId}`, path = schemePath(o.projectId, o.schemeId ?? MAIN);
+  // 1. the remote file
   const remote = await o.client.getFile(path, branch);
   let remoteJson: FurnitureFile;
   try { remoteJson = JSON.parse(remote.text); } catch (e) { return { status: 'invalid', errors: [`仓库里的 ${path} 不是有效的 JSON：${(e as Error).message}`] }; }
@@ -91,7 +126,16 @@ async function attempt(o: SaveOpts): Promise<SaveResult> {
   if (r.conflictIds.some(c => !accepted.has(key(c)))) {
     return { status: 'conflicts', conflicts: r.conflictIds.map(c => ({ ...c, name: o.names[c.id] || c.id, text: `${KIND_TEXT[c.kind]}「${o.names[c.id] || c.id}」：${WHY[c.kind]}` })) };
   }
+  const furniture = as ? as.transform(r.furniture) : r.furniture;
+  const target = as ? as.sid : o.schemeId ?? MAIN, targetPath = schemePath(o.projectId, target);
   // 4. validate against the remote catalog + house at the same branch
+  const errors = await validate(o, branch, dir, { kind: fileKind(target), file: targetPath, value: furniture });
+  if (errors.length) return { status: 'invalid', errors };
+  return { remote, furniture, conflictIds: r.conflictIds };
+}
+
+/** zod (catalog, project, house and the scheme file) + crossCheck, everything read from the branch; the error texts */
+async function validate(o: Pick<SaveOpts, 'client' | 'schemas'>, branch: string, dir: string, f: { kind: 'furniture' | 'scheme'; file: string; value: unknown }): Promise<string[]> {
   const [schemas, ikea, prefabs, materials, project, house] = await Promise.all([
     (o.schemas ?? loadSchemas)(),
     ...['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', `${dir}/project.json`, `${dir}/house.json`].map(p => o.client.getFile(p, branch)),
@@ -106,19 +150,74 @@ async function attempt(o: SaveOpts): Promise<SaveResult> {
   };
   const files = {
     ikea: parse('ikea', 'catalog/ikea.json', ikea.text), prefabs: parse('prefabs', 'catalog/prefabs.json', prefabs.text), materials: parse('materials', 'catalog/materials.json', materials.text),
-    project: parse('project', `${dir}/project.json`, project.text), house: parse('house', `${dir}/house.json`, house.text), furniture: parse('furniture', path, r.furniture),
+    project: parse('project', `${dir}/project.json`, project.text), house: parse('house', `${dir}/house.json`, house.text), furniture: parse(f.kind, f.file, f.value),
   };
   if (!errors.length) {
     crossCheck({ project: files.project, house: files.house, furniture: files.furniture } as ProjectFiles,
       { ikea: files.ikea, prefabs: files.prefabs, materials: files.materials } as Catalog, dir, m => errors.push(m));
   }
-  if (errors.length) return { status: 'invalid', errors };
-  // 5. nothing to commit
-  const text = formatJson(r.furniture);
-  if (text === remote.text) return r.conflictIds.length && editCount(splitEdits(o.edits, r.conflictIds).keep) === 0 ? { status: 'nothing', dropped: true } : { status: 'nothing' };
-  // 6. commit
-  const saved = r.conflictIds.length ? splitEdits(o.edits, r.conflictIds).keep : o.edits;
-  const message = commitMessage(saved, o.names);
-  const put = await o.client.putFile(path, { text, sha: remote.sha, message, branch });
-  return { status: 'saved', count: editCount(saved), ...put, furniture: r.furniture, message };
+  return errors;
+}
+
+/**
+ * 另存为新方案: the open scheme at main + the unsaved edits (the same conflict step and validation as 保存) as a new scheme
+ * projects/<id>/schemes/<sid>.json named `name` ("$schema" rewritten for the folder). The file is created with a PUT without sha;
+ * 422 (the sid is taken in the repo) -> another sid, at most 5 times. Always a commit, even without edits (a plain copy).
+ */
+export async function createScheme(o: SaveOpts & { name: string; /** sids that must not be used (bundled, pending, deleted) */ taken: string[]; now?: () => number }): Promise<SaveResult> {
+  const from = schemePath(o.projectId, o.schemeId ?? MAIN), taken = [...o.taken], now = o.now ?? (() => Date.now());
+  return withRetry(from, async () => {
+    let sid = newSid(now(), taken);
+    const b = await build(o, { sid, transform: f => asScheme(f, sid, o.name.trim()) });
+    if (!('furniture' in b)) return b;
+    const saved = b.conflictIds.length ? splitEdits(o.edits, b.conflictIds).keep : o.edits, count = editCount(saved);
+    const src = o.schemeName ?? (o.schemeId ?? MAIN);
+    const head = `新方案「${o.name.trim()}」：复制自「${src}」${count ? `，含 ${count} 处未保存改动` : ''}`;
+    const message = count ? [head, '', ...commitMessage(saved, o.names).split('\n').slice(2)].join('\n') : head;
+    for (let tries = 0; ; tries++) {
+      const furniture = asScheme(b.furniture, sid, o.name.trim());
+      try {
+        const put = await o.client.putFile(schemePath(o.projectId, sid), { text: formatJson(furniture), message, branch: o.branch ?? 'main' });
+        return { status: 'saved', count, ...put, furniture, message, sid };
+      } catch (e) {
+        if (!(e instanceof GitHubError) || e.kind !== 'exists' || tries >= 4) throw e;
+        taken.push(sid);
+        sid = newSid(now(), taken);
+      }
+    }
+  });
+}
+
+export type FileResult = { status: 'done'; commitSha: string; committerDate: string; furniture?: FurnitureFile } | Extract<SaveResult, { status: 'invalid' | 'error' }>;
+
+/** 改名: the scheme's file at main with a new "name" (zod-checked), PUT with its sha (409 -> once more) */
+export async function renameScheme(o: { client: GitHubClient; projectId: string; schemeId: string; name: string; branch?: string; schemas?: () => Promise<Schemas> }): Promise<FileResult> {
+  const branch = o.branch ?? 'main', path = schemePath(o.projectId, o.schemeId), name = o.name.trim();
+  return withRetry(path, async (): Promise<FileResult> => {
+    const remote = await o.client.getFile(path, branch);
+    let json: FurnitureFile;
+    try { json = JSON.parse(remote.text); } catch (e) { return { status: 'invalid', errors: [`仓库里的 ${path} 不是有效的 JSON：${(e as Error).message}`] }; }
+    const furniture = asScheme(json, o.schemeId, name), schemas = await (o.schemas ?? loadSchemas)();
+    const res = schemas[fileKind(o.schemeId)].safeParse(furniture);
+    if (!res.success) return { status: 'invalid', errors: res.error.issues.slice(0, 20).map(i => `${path}: ${i.path.join('.') || '(root)'}: ${i.message}`) };
+    const old = json.name || (o.schemeId === MAIN ? '主方案' : o.schemeId);
+    const put = await o.client.putFile(path, { text: formatJson(furniture), sha: remote.sha, message: `方案改名：「${old}」→「${name}」`, branch });
+    return { status: 'done', ...put, furniture };
+  });
+}
+
+/** 删除方案 (never main): DELETE with the file's blob sha (409 -> once more). A file that is already gone (404) counts as done,
+ *  with this device's time as the commit date (the tombstone then waits for a newer build or its TTL) */
+export async function deleteScheme(o: { client: GitHubClient; projectId: string; schemeId: string; name: string; branch?: string; now?: () => number }): Promise<FileResult> {
+  if (o.schemeId === MAIN) return { status: 'error', kind: 'unknown', message: '主方案不能删除' };
+  const branch = o.branch ?? 'main', path = schemePath(o.projectId, o.schemeId);
+  return withRetry(path, async (): Promise<FileResult> => {
+    let sha: string;
+    try { sha = (await o.client.getFile(path, branch)).sha; } catch (e) {
+      if (e instanceof GitHubError && e.kind === 'notfound') return { status: 'done', commitSha: '', committerDate: new Date((o.now ?? Date.now)()).toISOString() };
+      throw e;
+    }
+    const del = await o.client.deleteFile(path, { sha, message: `删除方案「${o.name}」`, branch });
+    return { status: 'done', ...del };
+  });
 }

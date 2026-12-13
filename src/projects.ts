@@ -17,6 +17,13 @@ for (const [p, v] of Object.entries(FILES)) {
   const [, id, kind] = /projects\/([^/]+)\/(project|house|furniture)\.json$/.exec(p)!;
   ((projects[id] ??= {} as ProjectFiles) as unknown as Record<string, unknown>)[kind] = v;
 }
+// 多方案: the other furniture layouts, projects/<id>/schemes/<sid>.json (src/schemes.ts)
+const SCHEMES = import.meta.glob<unknown>('../projects/*/schemes/*.json', { eager: true, import: 'default' });
+for (const id of Object.keys(projects)) projects[id].schemes = {};
+for (const [p, v] of Object.entries(SCHEMES)) {
+  const [, id, sid] = /projects\/([^/]+)\/schemes\/([^/]+)\.json$/.exec(p)!;
+  if (projects[id]) projects[id].schemes![sid] = v as ProjectFiles['furniture'];
+}
 
 export interface Picked { id: string; files: ProjectFiles; /** why the asked-for project was not opened */ note?: string }
 
@@ -43,10 +50,11 @@ export function switcherProjects(all: Record<string, ProjectFiles>): { id: strin
     .map(([id, f]) => ({ id, name: f.project.name }));
 }
 
-/** the URL of another project: same page and other query parameters (e.g. ?soft), ?p=<id>, and no hash (walk spots and
- *  item ids differ between projects) */
+/** the URL of another project: same page and other query parameters (e.g. ?soft), ?p=<id>, no ?s (schemes belong to a project)
+ *  and no hash (walk spots and item ids differ between projects) */
 export function projectUrl(loc: { pathname: string; search: string }, id: string): string {
   const q = new URLSearchParams(loc.search);
   q.set('p', id);
+  q.delete('s');
   return loc.pathname + '?' + q.toString();
 }

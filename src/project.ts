@@ -18,7 +18,8 @@ export interface Catalog {
   prefabs: z.infer<typeof S.PrefabCatalog>;
   materials: z.infer<typeof S.MaterialCatalog>;
 }
-export interface ProjectFiles { project: ProjectFile; house: HouseFile; furniture: FurnitureFile }
+/** schemes: the other furniture layouts by scheme id (projects/<id>/schemes/<sid>.json, 多方案); furniture is the main one */
+export interface ProjectFiles { project: ProjectFile; house: HouseFile; furniture: FurnitureFile; schemes?: Record<string, FurnitureFile> }
 
 /** one shopping-list line as display text: name + size, " ×qty" when qty > 1, buy-line note in （） */
 export function buyText(b: BuyLine, p: Product): string {

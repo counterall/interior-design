@@ -1,6 +1,7 @@
 // After a GitHub save (phase 4a) the site still serves the old bundle until the Pages deploy finishes (~1–2 min). The saved
-// furniture.json is kept in localStorage as a "saved base" (interior-design:v2:<projectId>:saved) that main.tsx uses instead of
-// the bundled furniture.json while it is newer than the bundle; watchDeploy() polls dist/version.json until the new build is live.
+// scheme file is kept in localStorage as a "saved base" (interior-design:v2:<storage id>:saved; the storage id is the project id
+// for the main scheme, "<projectId>~<sid>" for the others, src/schemes.ts) that main.tsx uses instead of
+// the bundled file while it is newer than the bundle; watchDeploy() polls dist/version.json until the new build is live.
 // No DOM besides the injected storage / fetch; erasable TS with .ts import extensions.
 import type { BuildInfo } from '../buildInfo.ts';
 import type { FurnitureFile } from '../project.ts';
@@ -95,4 +96,15 @@ export function watchDeploy(saved: SavedBase, o: { url: string; fetchFn?: FetchL
   };
   void tick();
   return () => { stopped = true; if (timer) clearTimeout(timer); };
+}
+
+/** the stored saved base of a storage id while it is newer than the build and not expired, without dropping or checking it
+ *  (the scheme list's names and the 清单 对比 of the other schemes; pickBase decides for the open one) */
+export function peekSaved(storage: StorageLike | null, id: string, build: BuildInfo, now = Date.now()): SavedBase | null {
+  let raw: string | null = null;
+  try { raw = storage?.getItem(savedKey(id)) ?? null; } catch { return null; }
+  if (!raw) return null;
+  let v: unknown;
+  try { v = JSON.parse(raw); } catch { return null; }
+  return isSaved(v) && !isLive(build, v) && now - v.savedAt <= SAVED_TTL ? v : null;
 }
