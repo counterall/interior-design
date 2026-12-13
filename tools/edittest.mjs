@@ -7,7 +7,7 @@
 // red outline when dragged into the sofa, floor / walk buttons disabled mid-drag, Shift-drag, locked items, 复制改动 textarea
 // fallback, 全部丢弃 cancelled, and edit off = the old tap toggle / pan. Phase 2b: 复制一件, 删除 (walk collider gone, undo),
 // Delete key, 添加 from the prefab picker, 移到 2F / 1F (plan follows, red outline + note over the void / past the 1F end),
-// drafts across a reload, 复制改动 list, 全部丢弃 + undo, v1 autosave migration.
+// drafts across a reload, 复制改动 list, 全部丢弃 + undo, v1 autosave migration, stale saved added items dropped with a note.
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import { withSite } from './preview.mjs';
@@ -440,7 +440,39 @@ await withSite(target, async site => {
   check('v1 key removed, v2 key written', await p.evaluate(() => !localStorage.getItem('interior-design:v1:aoyuan-loft:overrides') && JSON.parse(localStorage.getItem('interior-design:v2:aoyuan-loft:edits')).moves['coffee-table'] !== undefined));
   await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
 
-  check('no page errors', !errs.length, errs.slice(0, 5).join(' | '));
+  // ---- a stale saved added item (unknown material / prefab) is dropped with a note on load; the page still renders ----
+  {
+    const key = 'interior-design:v2:aoyuan-loft:edits';
+    const base = { pos: ctPose.pos, rotY: ctPose.rotY, level: 1, elev: 0 };
+    await p.evaluate(([key, base]) => localStorage.setItem(key, JSON.stringify({
+      version: 2,
+      moves: { 'coffee-table': { base, value: { ...base, pos: [base.pos[0], base.pos[1] + 0.2] } } },
+      added: {
+        'stale-box': { item: { id: 'stale-box', name: '旧盒子', level: 1, pos: [1.2, 6.0], rotY: 0, parts: [{ t: 'box', x: [-0.2, 0.2], y: [0, 0.4], z: [-0.2, 0.2], mat: 'no-such-material' }] } },
+        'stale-prefab': { item: { id: 'stale-prefab', name: '旧预制件', level: 1, pos: [1.2, 6.5], rotY: 0, prefab: 'no-such-prefab' }, from: 'prefab:no-such-prefab' },
+        'dining-chair-9': { item: { id: 'dining-chair-9', name: '餐椅 9', level: 1, pos: [1.2, 7.0], rotY: 0, prefab: 'lisabo-chair', buy: [{ product: 'lisabo-chair' }] }, from: 'prefab:lisabo-chair' },
+      },
+      deleted: {},
+    })), [key, base]);
+    const e0 = errs.length;
+    const rendered = await load('plan-f1').then(() => p.evaluate(() => !!window.__rendered && !!document.querySelector('#app canvas')), e => String(e).split('\n')[0]);
+    check('stale added items: the page still renders', rendered === true, rendered === true ? '' : `${rendered} | ${errs.slice(e0, e0 + 3).join(' | ')}`);
+    if (rendered !== true) { await b.close(); return; }
+    const notesTxt = (await p.textContent('#editnotes').catch(() => null)) ?? '';
+    check('stale added items: #editnotes names both dropped items', notesTxt.includes('旧盒子') && notesTxt.includes('no-such-material') && notesTxt.includes('旧预制件') && notesTxt.includes('无法显示'), notesTxt.slice(0, 300));
+    check('stale added items: not in the scene or the store', await gone('stale-box') && await gone('stale-prefab') && !(await p.evaluate(() => window.__dbg.viewer.store.item('stale-box') || window.__dbg.viewer.store.item('stale-prefab'))));
+    const mv = await pose('coffee-table');
+    check('stale added items: the valid move survives', near(mv.pos[1], ctPose.pos[1] + 0.2) && near(mv.pos[0], ctPose.pos[0]) && await p.evaluate(z => Math.abs(window.__dbg.itemGroups['coffee-table'].position.z - z) < 1e-6, ctPose.pos[1] + 0.2), JSON.stringify(mv));
+    check('stale added items: a valid added item next to them survives', await has('dining-chair-9') && (await p.evaluate(() => window.__dbg.viewer.store.getSnapshot().count)) === 2);
+    check('stale added items: the cleaned autosave no longer holds them', await p.evaluate(key => { const e = JSON.parse(localStorage.getItem(key)); return !e.added['stale-box'] && !e.added['stale-prefab'] && !!e.added['dining-chair-9'] && !!e.moves['coffee-table']; }, key));
+    await shot('edit-stale-added-dropped');
+    await load('plan-f1');
+    check('stale added items: the note is not repeated on the next reload', !(await p.$('#editnotes')) || !((await p.textContent('#editnotes')) ?? '').includes('旧盒子'));
+    check('stale added items: no page errors from the load', errs.length === e0, errs.slice(e0, e0 + 5).join(' | '));
+    await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  }
+
+  check('no page errors',!errs.length, errs.slice(0, 5).join(' | '));
   await b.close();
 });
 if (failed) { console.log(`${failed} check(s) failed`); process.exitCode = 1; } else console.log('all checks passed');
