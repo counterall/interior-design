@@ -95,7 +95,7 @@ export function writeIndex(storage: StorageLike | null, projectId: string, idx: 
 export function pruneIndex(idx: SchemeIndex, o: { bundled: Iterable<string>; build: BuildInfo; now?: number }): SchemeIndex {
   const now = o.now ?? Date.now(), bundled = new Set(o.bundled), out = emptyIndex();
   const keep = (v: CommitInfo) => !isLive(o.build, v) && now - v.savedAt <= SAVED_TTL;
-  for (const [sid, v] of Object.entries(idx.pending)) if (!bundled.has(sid) && keep(v) && !idx.deleted[sid]) out.pending[sid] = v;
+  for (const [sid, v] of Object.entries(idx.pending)) if (!bundled.has(sid) && keep(v) && !Object.hasOwn(idx.deleted, sid)) out.pending[sid] = v;
   for (const [sid, v] of Object.entries(idx.deleted)) if (keep(v)) out.deleted[sid] = v;
   return out;
 }
@@ -116,9 +116,13 @@ export interface SchemeChoice {
 export function pickScheme(search: string, schemes: Record<string, FurnitureFile>, idx: SchemeIndex): SchemeChoice {
   const want = new URLSearchParams(search).get('s');
   if (!want || want === MAIN) return { sid: MAIN };
-  if (idx.deleted[want]) return { sid: MAIN, missing: want, name: idx.deleted[want].name ?? schemes[want]?.name, note: `方案「${idx.deleted[want].name ?? schemes[want]?.name ?? want}」已删除，已打开主方案` };
-  if (Object.hasOwn(schemes, want)) return { sid: want };
-  if (idx.pending[want]) return { sid: want, pending: true };
+  const bundled = Object.hasOwn(schemes, want) ? schemes[want] : undefined;
+  if (Object.hasOwn(idx.deleted, want)) {
+    const name = idx.deleted[want].name ?? bundled?.name;
+    return { sid: MAIN, missing: want, ...(name ? { name } : {}), note: `方案「${name ?? want}」已删除，已打开主方案` };
+  }
+  if (bundled) return { sid: want };
+  if (Object.hasOwn(idx.pending, want)) return { sid: want, pending: true };
   return { sid: MAIN, missing: want, note: `没有找到方案「${want}」（可能已被删除），已打开主方案` };
 }
 
@@ -127,10 +131,11 @@ export interface ListedScheme { sid: string; name: string; pending?: true }
  *  bundled one (a saved base after 改名), by sid */
 export function listSchemes(main: FurnitureFile, schemes: Record<string, FurnitureFile>, idx: SchemeIndex, names: Record<string, string> = {}): ListedScheme[] {
   const rest: ListedScheme[] = [];
-  for (const [sid, f] of Object.entries(schemes)) if (!idx.deleted[sid]) rest.push({ sid, name: names[sid] || schemeName(f, sid) });
-  for (const [sid, p] of Object.entries(idx.pending)) if (!idx.deleted[sid] && !Object.hasOwn(schemes, sid)) rest.push({ sid, name: names[sid] || p.name, pending: true });
+  const gone = (sid: string) => Object.hasOwn(idx.deleted, sid), name = (sid: string) => (Object.hasOwn(names, sid) ? names[sid] : '');
+  for (const [sid, f] of Object.entries(schemes)) if (!gone(sid)) rest.push({ sid, name: name(sid) || schemeName(f, sid) });
+  for (const [sid, p] of Object.entries(idx.pending)) if (!gone(sid) && !Object.hasOwn(schemes, sid)) rest.push({ sid, name: name(sid) || p.name, pending: true });
   rest.sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.sid.localeCompare(b.sid));
-  return [{ sid: MAIN, name: names[MAIN] || schemeName(main, MAIN) }, ...rest];
+  return [{ sid: MAIN, name: name(MAIN) || schemeName(main, MAIN) }, ...rest];
 }
 
 /** the URL of another scheme of the same project: ?s=<sid> (main: no ?s), other query parameters (?p, ?soft) and the hash kept

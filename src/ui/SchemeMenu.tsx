@@ -72,11 +72,13 @@ export function SchemeMenu({ viewer, env, s }: { viewer: Viewer; env: SaveEnv; s
       // the edits are in the new scheme: the source goes back to its saved version (unless it was edited during the save)
       if (viewer.store.edits === before) try { env.storage?.removeItem(storageKey(storageId(env.projectId, s.current))); } catch { /* kept */ }
       if (ok) { s.go(res.sid); return; }
+      // no local storage: the new scheme cannot open before the deploy; the copied edits leave this one (like 保存 does)
+      try { env.storage?.removeItem(savedKey(storageId(env.projectId, res.sid))); } catch { /* ignore */ }
+      if (viewer.store.edits === before) viewer.discardAll();
       setBox({ t: 'message', title: `已创建方案「${name}」`, lines: ['这个浏览器不能本地存储：网站更新后（约 1–2 分钟）刷新页面，就能在方案列表里切换过去。'] });
     } else if (res.status === 'conflicts') setBox({ t: 'conflicts', name, conflicts: res.conflicts });
     else if (res.status === 'invalid') fail('新方案没有通过检查，没有创建：', res.errors);
-    else if (res.status === 'nothing') setBox({ t: 'message', title: '没有创建' });
-    else fail('没有创建新方案', [res.message]);
+    else fail('没有创建新方案', ['message' in res ? res.message : '没有可保存的内容']);
   };
 
   // 改名: one commit on the scheme's file; the saved base gets the new name so the dropdown shows it before the deploy

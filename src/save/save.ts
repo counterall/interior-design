@@ -18,7 +18,7 @@ import type { Catalog, FurnitureFile, ProjectFiles } from '../project.ts';
 import type { SCHEMAS as SchemasT } from '../schema.ts';
 import { crossCheck } from '../validate.ts';
 import { GitHubError, type GitHubClient, type RemoteFile } from './github.ts';
-import { MAIN, asScheme, newSid, schemePath } from '../schemes.ts';
+import { MAIN, asScheme, isSid, newSid, schemeName, schemePath } from '../schemes.ts';
 
 export type Schemas = typeof SchemasT;
 export const loadSchemas = (): Promise<Schemas> => import('../schema.ts').then(m => m.SCHEMAS);
@@ -170,6 +170,7 @@ export async function createScheme(o: SaveOpts & { name: string; /** sids that m
     let sid = newSid(now(), taken);
     const b = await build(o, { sid, transform: f => asScheme(f, sid, o.name.trim()) });
     if (!('furniture' in b)) return b;
+    if ((await repoNames(o.client, o.projectId, o.branch ?? 'main')).includes(o.name.trim())) return nameTaken(o.name.trim());
     const saved = b.conflictIds.length ? splitEdits(o.edits, b.conflictIds).keep : o.edits, count = editCount(saved);
     const src = o.schemeName ?? (o.schemeId ?? MAIN);
     const head = `新方案「${o.name.trim()}」：复制自「${src}」${count ? `，含 ${count} 处未保存改动` : ''}`;
@@ -188,6 +189,19 @@ export async function createScheme(o: SaveOpts & { name: string; /** sids that m
   });
 }
 
+/**
+ * The scheme names in the repo at the branch (main's furniture.json + every schemes/*.json), except `except`'s: 另存为 and 改名
+ * refuse a name another scheme already has there, because check.ts rejects duplicates and would then block every deploy (this
+ * device's list may be stale: another device can have created a scheme the bundle does not have yet)
+ */
+export async function repoNames(client: GitHubClient, projectId: string, branch: string, except?: string): Promise<string[]> {
+  const sids = (await client.listDir(`projects/${projectId}/schemes`, branch)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(isSid);
+  const all = [MAIN, ...sids].filter(s => s !== except);
+  const files = await Promise.all(all.map(s => client.getFile(schemePath(projectId, s), branch).then(f => f.text, () => null)));
+  return files.flatMap((t, i) => { try { return t === null ? [] : [schemeName(JSON.parse(t), all[i])]; } catch { return []; } });
+}
+const nameTaken = (n: string) => ({ status: 'invalid' as const, errors: [`仓库里已经有叫「${n}」的方案了（可能是别的设备刚建的），请换一个名字`] });
+
 export type FileResult = { status: 'done'; commitSha: string; committerDate: string; furniture?: FurnitureFile } | Extract<SaveResult, { status: 'invalid' | 'error' }>;
 
 /** 改名: the scheme's file at main with a new "name" (zod-checked), PUT with its sha (409 -> once more) */
@@ -200,22 +214,25 @@ export async function renameScheme(o: { client: GitHubClient; projectId: string;
     const furniture = asScheme(json, o.schemeId, name), schemas = await (o.schemas ?? loadSchemas)();
     const res = schemas[fileKind(o.schemeId)].safeParse(furniture);
     if (!res.success) return { status: 'invalid', errors: res.error.issues.slice(0, 20).map(i => `${path}: ${i.path.join('.') || '(root)'}: ${i.message}`) };
-    const old = json.name || (o.schemeId === MAIN ? '主方案' : o.schemeId);
+    if ((await repoNames(o.client, o.projectId, branch, o.schemeId)).includes(name)) return nameTaken(name);
+    const old = schemeName(json, o.schemeId);
     const put = await o.client.putFile(path, { text: formatJson(furniture), sha: remote.sha, message: `方案改名：「${old}」→「${name}」`, branch });
     return { status: 'done', ...put, furniture };
   });
 }
 
 /** 删除方案 (never main): DELETE with the file's blob sha (409 -> once more). A file that is already gone (404) counts as done,
- *  with this device's time as the commit date (the tombstone then waits for a newer build or its TTL) */
+ *  with this device's time as the commit date (the tombstone then waits for a newer build or its TTL; a device clock behind
+ *  GitHub's may drop it a little early, until the next deploy). A 404 is only trusted when the repo itself is readable */
 export async function deleteScheme(o: { client: GitHubClient; projectId: string; schemeId: string; name: string; branch?: string; now?: () => number }): Promise<FileResult> {
   if (o.schemeId === MAIN) return { status: 'error', kind: 'unknown', message: '主方案不能删除' };
   const branch = o.branch ?? 'main', path = schemePath(o.projectId, o.schemeId);
   return withRetry(path, async (): Promise<FileResult> => {
     let sha: string;
     try { sha = (await o.client.getFile(path, branch)).sha; } catch (e) {
-      if (e instanceof GitHubError && e.kind === 'notfound') return { status: 'done', commitSha: '', committerDate: new Date((o.now ?? Date.now)()).toISOString() };
-      throw e;
+      if (!(e instanceof GitHubError) || e.kind !== 'notfound') throw e;
+      await o.client.verify(); // throws when the token cannot see the repo at all
+      return { status: 'done', commitSha: '', committerDate: new Date((o.now ?? Date.now)()).toISOString() };
     }
     const del = await o.client.deleteFile(path, { sha, message: `删除方案「${o.name}」`, branch });
     return { status: 'done', ...del };

@@ -48,7 +48,7 @@ if (choice.pending && !base.saved) {
   // a scheme created on this device opens from its saved base until the deploy has it; without one (expired, cleared, failed
   // the catalog check) there is nothing to show yet
   notes.push(...base.notes, `方案「${index.pending[choice.sid].name}」还没有出现在网站上，已打开主方案；网站更新后（约 1–2 分钟）再切换过去`);
-  choice = { sid: MAIN, missing: choice.sid };
+  choice = { sid: MAIN, missing: choice.sid, name: index.pending[choice.sid].name };
   base = pickBase({ storage, projectId, build: BUILD, check });
 }
 if (choice.note) notes.push(choice.note);

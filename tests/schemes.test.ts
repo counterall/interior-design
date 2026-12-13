@@ -54,7 +54,13 @@ function fakeGitHub(extra: Record<string, string> = {}, opts: { status?: (r: Req
     if (forced) return json(forced, { message: 'x' });
     const f = files.get(p);
     const commit = () => ({ commit: { sha: 'c0ffee' + ++commits, committer: { date: '2026-12-13T20:00:00Z' } } });
-    if (r.method === 'GET') return f ? json(200, { type: 'file', encoding: 'base64', content: toBase64(f.text), sha: f.sha }) : json(404, {});
+    if (p === '/repos/counterall/interior-design') return json(200, {});
+    if (r.method === 'GET') {
+      if (f) return json(200, { type: 'file', encoding: 'base64', content: toBase64(f.text), sha: f.sha });
+      const kids = [...files.keys()].filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/'));
+      if (kids.length) return json(200, kids.map(k => ({ type: 'file', name: k.slice(p.length + 1), path: k })));
+      return json(404, {});
+    }
     if (r.method === 'DELETE') {
       if (!f) return json(404, {});
       if (r.body!.sha !== f.sha) return json(409, {});
@@ -211,7 +217,7 @@ describe('save / create / rename / delete', () => {
     expect(gh.reqs.some(q => q.method === 'PUT')).toBe(false);
     const res = (status: number) => ({ status, headers: new Headers() });
     expect(httpError(res(409), SCHEME_PATH).message).toContain(SCHEME_PATH);
-    expect(httpError(res(422), SCHEME_PATH)).toMatchObject({ kind: 'exists' });
+    expect(httpError(res(422), SCHEME_PATH)).toMatchObject({ kind: 'http' }); // 'exists' only from putFile without sha (review fixes)
     expect(httpError(res(404), SCHEME_PATH).message).toContain(SCHEME_PATH);
     const twice = fakeGitHub({ [SCHEME_PATH]: schemeFile() }, { status: q => (q.method === 'PUT' ? 409 : null) });
     const r2 = await saveEdits({ client: github('tok', twice.fetchFn), projectId: 'aoyuan-loft', schemeId: SID, edits: moveOf(furniture, sofa.id, 0.1), names, schemas });
@@ -284,6 +290,34 @@ describe('save / create / rename / delete', () => {
     expect(await deleteScheme({ client: github('tok', gh.fetchFn), projectId: 'aoyuan-loft', schemeId: MAIN, name: 'x' })).toMatchObject({ status: 'error' });
     const gh2 = fakeGitHub({ [SCHEME_PATH]: schemeFile('甲') }, { status: q => (q.method === 'DELETE' ? 403 : null) });
     expect(await deleteScheme({ client: github('tok', gh2.fetchFn), projectId: 'aoyuan-loft', schemeId: SID, name: '甲' })).toMatchObject({ status: 'error', kind: 'forbidden' });
+  });
+});
+
+describe('review fixes', () => {
+  it('另存为 / 改名 refuse a name another scheme already has in the repo (this device\'s list may be stale)', async () => {
+    const gh = fakeGitHub({ [SCHEME_PATH]: schemeFile('甲'), [schemePath('aoyuan-loft', 's-other')]: formatJson(asScheme(clone(furniture), 's-other', '别的设备建的')) });
+    const c = await createScheme({ client: github('tok', gh.fetchFn), projectId: 'aoyuan-loft', edits: emptyEdits(), names, schemas, name: '别的设备建的', taken: [] });
+    expect(c).toMatchObject({ status: 'invalid', errors: [expect.stringContaining('仓库里已经有叫「别的设备建的」的方案了')] });
+    expect(await createScheme({ client: github('tok', gh.fetchFn), projectId: 'aoyuan-loft', edits: emptyEdits(), names, schemas, name: '主方案', taken: [] })).toMatchObject({ status: 'invalid' });
+    const r = await renameScheme({ client: github('tok', gh.fetchFn), projectId: 'aoyuan-loft', schemeId: SID, name: '别的设备建的', schemas });
+    expect(r).toMatchObject({ status: 'invalid' });
+    expect(gh.reqs.some(q => q.method === 'PUT')).toBe(false);
+    // renaming to its own current name is not a clash
+    expect(await renameScheme({ client: github('tok', gh.fetchFn), projectId: 'aoyuan-loft', schemeId: SID, name: '甲', schemas })).toMatchObject({ status: 'done' });
+    expect(await createScheme({ client: github('tok', gh.fetchFn), projectId: 'aoyuan-loft', edits: emptyEdits(), names, schemas, name: '新名字', taken: [] })).toMatchObject({ status: 'saved' });
+  });
+  it('a 422 is "exists" only for a create; on an update it is a plain HTTP error', async () => {
+    const gh = fakeGitHub({ [SCHEME_PATH]: schemeFile('甲') }, { status: q => (q.method === 'PUT' ? 422 : null) });
+    const r = await saveEdits({ client: github('tok', gh.fetchFn), projectId: 'aoyuan-loft', schemeId: SID, edits: moveOf(furniture, sofa.id, 0.1), names, schemas });
+    expect(r).toMatchObject({ status: 'error', kind: 'http' });
+    expect((r as { message: string }).message).not.toContain('已经存在');
+    const created = await github('tok', gh.fetchFn).putFile('x.json', { text: '{}', message: 'm', branch: 'main' }).catch(e => e);
+    expect(created).toMatchObject({ kind: 'exists', message: 'x.json 已经存在' });
+  });
+  it('删除: a 404 counts as already deleted only when the repo itself is readable', async () => {
+    const gh = fakeGitHub({}, { status: q => (q.path === '/repos/counterall/interior-design' ? 404 : null) });
+    const r = await deleteScheme({ client: github('tok', gh.fetchFn), projectId: 'aoyuan-loft', schemeId: SID, name: '甲' });
+    expect(r).toMatchObject({ status: 'error', kind: 'notfound' });
   });
 });
 

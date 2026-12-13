@@ -10,7 +10,7 @@ export const REPO = { owner: 'counterall', repo: 'interior-design', branch: 'mai
 export const ACTIONS_URL = `https://github.com/${REPO.owner}/${REPO.repo}/actions`;
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
-/** exists: 422 on a create (PUT without sha): the file is already there */
+/** exists: 422 on a create (PUT without sha): the file is already there (putFile maps it; any other 422 is 'http') */
 export type ErrorKind = 'token' | 'forbidden' | 'ratelimit' | 'notfound' | 'conflict' | 'exists' | 'network' | 'http';
 
 export class GitHubError extends Error {
@@ -36,7 +36,7 @@ export function fromBase64(b64: string): string {
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /** a failed response -> GitHubError (rate limit is checked before 403 / 429: GitHub uses both for it); file: the repo path the
- *  request was about (named in the 404 / 409 / 422 texts) */
+ *  request was about (named in the 404 / 409 texts) */
 export function httpError(res: { status: number; headers: { get(k: string): string | null } }, file?: string): GitHubError {
   const s = res.status, remaining = res.headers.get('x-ratelimit-remaining'), reset = Number(res.headers.get('x-ratelimit-reset'));
   // secondary rate limit: 403 with retry-after (seconds) while x-ratelimit-remaining is not 0
@@ -50,7 +50,6 @@ export function httpError(res: { status: number; headers: { get(k: string): stri
   if (s === 403) return new GitHubError('forbidden', s, '没有写权限：token 需要这个仓库的 Contents 读写权限（Read and write）');
   if (s === 404) return new GitHubError('notfound', s, file ? `找不到 ${file}（可能已被删除），或者 token 没有授权这个仓库` : '找不到仓库或文件，或者 token 没有授权这个仓库');
   if (s === 409) return new GitHubError('conflict', s, `保存时 ${file ?? '文件'} 刚被别人改过`);
-  if (s === 422) return new GitHubError('exists', s, `${file ?? '文件'} 已经存在`);
   return new GitHubError('http', s, `GitHub 出错（HTTP ${s}），请稍后再试`);
 }
 
@@ -88,8 +87,22 @@ export function github(token: string, fetchFn: FetchLike = (u, i) => fetch(u, i)
     /** write a file as one commit on `branch`; `sha` = the blob it replaces (409 when the file changed meanwhile). Without sha
      *  it creates the file (422 'exists' when it is already there) */
     async putFile(p: string, o: { text: string; sha?: string; message: string; branch: string }): Promise<PutResult> {
-      const res = await call(`${base}/contents/${path(p)}`, { method: 'PUT', body: JSON.stringify({ message: o.message, content: toBase64(o.text), ...(o.sha ? { sha: o.sha } : {}), branch: o.branch }) }, p);
-      return commitOf(await res.json());
+      try {
+        const res = await call(`${base}/contents/${path(p)}`, { method: 'PUT', body: JSON.stringify({ message: o.message, content: toBase64(o.text), ...(o.sha ? { sha: o.sha } : {}), branch: o.branch }) }, p);
+        return commitOf(await res.json());
+      } catch (e) {
+        if (!o.sha && e instanceof GitHubError && e.status === 422) throw new GitHubError('exists', 422, `${p} 已经存在`);
+        throw e;
+      }
+    },
+    /** the file names in a folder at a ref (Contents API listing); a missing folder is empty */
+    async listDir(p: string, ref: string): Promise<string[]> {
+      let j: unknown;
+      try { j = await (await call(`${base}/contents/${path(p)}?ref=${encodeURIComponent(ref)}`, {}, p)).json(); } catch (e) {
+        if (e instanceof GitHubError && e.kind === 'notfound') return [];
+        throw e;
+      }
+      return Array.isArray(j) ? j.filter(x => x?.type === 'file' && typeof x.name === 'string').map(x => x.name as string) : [];
     },
     /** delete a file as one commit on `branch`; `sha` = its blob (409 when it changed meanwhile, 404 when it is gone) */
     async deleteFile(p: string, o: { sha: string; message: string; branch: string }): Promise<PutResult> {

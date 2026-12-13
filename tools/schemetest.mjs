@@ -48,7 +48,12 @@ await withSite(target, async site => {
     const body = req.postData() ? JSON.parse(req.postData()) : undefined;
     reqs.push({ method: req.method(), path: p, body });
     const commit = () => ({ commit: { sha: 'c0ffee' + ++commits, committer: { date: new Date(Date.now() + 3600e3).toISOString().replace(/\.\d+Z$/, 'Z') } } });
-    if (req.method() === 'GET') return f ? json(200, { type: 'file', encoding: 'base64', content: b64(f.text), sha: f.sha }) : json(404, { message: 'Not Found' });
+    if (req.method() === 'GET') {
+      if (f) return json(200, { type: 'file', encoding: 'base64', content: b64(f.text), sha: f.sha });
+      const kids = [...repo.keys()].filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/'));
+      if (kids.length) return json(200, kids.map(k => ({ type: 'file', name: k.slice(p.length + 1), path: k })));
+      return json(404, { message: 'Not Found' });
+    }
     if (req.method() === 'DELETE') {
       if (!f) return json(404, { message: 'Not Found' });
       if (body.sha !== f.sha) return json(409, { message: 'sha mismatch' });
