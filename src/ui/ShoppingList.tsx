@@ -1,7 +1,7 @@
 // 清单 overlay: the IKEA shopping list of the scene's furniture (editor edits included, live) with totals, the budget bar,
 // CSV download and print. The rows come from src/shopping.ts; the items from the edit store (repo items minus deleted ones,
 // moves / floor changes applied, then the added ones), so it follows every unsaved edit.
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Catalog, ProjectFile } from '../project';
 import type { Viewer } from '../viewer';
 import { currencySymbol, datesText, money, shoppingList, toCsv, usesText, type Row } from '../shopping';
@@ -21,6 +21,12 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
   const store = viewer.store;
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [mode, setMode] = useState<Mode>('product');
+  // while the list is open, keys don't reach the plan / walk behind it (the viewer listens on window, bubble phase); Esc closes it
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { e.stopPropagation(); if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
   // snap changes on every edit: recompute from the store's current items
   const list = useMemo(() => shoppingList(store.ids().map(id => store.item(id)!), data.catalog), [snap, store, data.catalog]);
   const sym = currencySymbol(data.project.currency), m = (v?: number) => (v === undefined ? '未定价' : money(v, sym));

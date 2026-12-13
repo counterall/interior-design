@@ -126,9 +126,9 @@ export function csvCell(v: string | number | undefined): string {
 }
 
 export const CSV_HEADER = ['商品', '尺寸', '数量', '单价', '小计', '状态', '楼层/物件', '链接'];
-/** CSV of the rows (UTF-8 with BOM so Excel reads the Chinese, CRLF line ends), then the 要买合计 / 已有 lines */
+/** CSV of the rows (商品 = name, the buy line's note in （） and the priceNote in [ ]; UTF-8 with BOM so Excel reads the Chinese, CRLF line ends), then the 要买合计 / 已有 lines */
 export function toCsv(rows: Row[], totals: Totals): string {
   const line = (cells: (string | number | undefined)[]) => cells.map(csvCell).join(',');
-  const body = rows.map(r => line([r.name + (r.note ? `（${r.note}）` : ''), r.size, r.qty, r.price, r.subtotal, r.price === undefined ? `${STATUS_TEXT[r.status]} · 未定价` : STATUS_TEXT[r.status], usesText(r), r.url]));
+  const body = rows.map(r => line([r.name + (r.note ? `（${r.note}）` : '') + (r.priceNote ? ` [${r.priceNote}]` : ''), r.size, r.qty, r.price, r.subtotal, r.price === undefined ? `${STATUS_TEXT[r.status]} · 未定价` : STATUS_TEXT[r.status], usesText(r), r.url]));
   return '﻿' + [line(CSV_HEADER), ...body, line(['要买合计', '', '', '', totals.buy, '', '', '']), line(['已有', '', '', '', totals.owned, '', '', ''])].join('\r\n') + '\r\n';
 }

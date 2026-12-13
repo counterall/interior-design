@@ -84,7 +84,8 @@ await withSite(target, async site => {
   // ---- delete in the editor: total drops by its price, undo brings it back ----
   await load('plan-f1-dining-chair-1');
   await p.click('#edit');
-  const chair = price('lisabo-chair') ?? 0;
+  const chair = price('lisabo-chair');
+  if (!chair) check('lisabo-chair has a price (the delete checks need one)', false);
   await p.click('#delete');
   check('the chair is deleted', await p.evaluate(() => !window.__dbg.viewer.store.has('dining-chair-1')));
   await p.click('#shop');
@@ -98,10 +99,14 @@ await withSite(target, async site => {
   check('undo: no unsaved note', !(await p.$('#shoplist .sedits')));
   // live update while open: delete with the list open (Delete key acts on the selection)
   await p.evaluate(() => { window.__dbg.viewer.select2D('dining-chair-1'); window.__dbg.viewer.deleteSel(); });
-  await p.waitForFunction(t => document.querySelector('#shop-total')?.textContent !== t, money(expected.totals.buy), { timeout: 3000 }).catch(() => {});
+  await p.waitForFunction(t => document.querySelector('#shop-total')?.textContent !== t, money(expected.totals.buy), { timeout: 3000 });
   check('updates live while open', (await text('#shop-total')) === money(expected.totals.buy - chair));
+  // keys don't reach the plan while the list is open; Esc closes it
+  await p.keyboard.press('Control+z');
+  check('Ctrl+Z ignored while the list is open', await p.evaluate(() => !window.__dbg.viewer.store.has('dining-chair-1')));
+  await p.keyboard.press('Escape');
+  check('Esc closes the list', !(await p.$('#shoplist')));
   await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
-  await p.click('#shop-close');
 
   // ---- phone viewport: full-screen list, opens from the folded panel ----
   await p.setViewportSize({ width: 390, height: 844 });

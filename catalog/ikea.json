@@ -3,40 +3,271 @@
   "schemaVersion": 1,
   "currency": "CNY",
   "products": [
-    {"id": "tjusig-hook", "name": "TJUSIG 挂钩"},
-    {"id": "nissedal-mirror-black-40x150", "name": "NISSEDAL 镜子 黑色", "size": "40×150"},
-    {"id": "lisabo-table-88x78", "name": "LISABO 桌", "size": "88×78"},
-    {"id": "lisabo-chair", "name": "LISABO 椅"},
-    {"id": "frosvi-folding-chair", "name": "FRÖSVI 折叠椅"},
+    {
+      "id": "tjusig-hook",
+      "name": "TJUSIG 挂钩",
+      "price": 49.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/tjusig-tu-xi-ge-men-qiang-gua-gou-jia-hei-se-60242666/",
+      "priceNote": "门/墙挂钩架 60 cm 一条（会员价 ¥39.99 至 2027-01-05）"
+    },
+    {
+      "id": "nissedal-mirror-black-40x150",
+      "name": "NISSEDAL 镜子 黑色",
+      "size": "40×150",
+      "price": 199,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/nissedal-ni-se-da-jing-zi-hei-se-00320313/"
+    },
+    {
+      "id": "lisabo-table-88x78",
+      "name": "LISABO 桌",
+      "size": "88×78",
+      "price": 1299,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/lisabo-li-sa-bo-zhuo-zi-bai-zha-mu-tie-mian-90563774/"
+    },
+    {
+      "id": "lisabo-chair",
+      "name": "LISABO 椅",
+      "price": 299,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/lisabo-li-sa-bo-yi-zi-bai-zha-mu-80457236/"
+    },
+    {
+      "id": "frosvi-folding-chair",
+      "name": "FRÖSVI 折叠椅",
+      "price": 199,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/froesvi-fu-luo-si-wei-zhe-die-yi-shan-mao-ju-50534316/"
+    },
     {"id": "bjorksta-frame-140x100-black", "name": "BJÖRKSTA 框 黑色", "size": "140×100"},
-    {"id": "mosslanda-ledge-115", "name": "MOSSLANDA 图片架", "size": "115cm"},
-    {"id": "kallax-77x77-doors", "name": "KALLAX 搁架 带门", "size": "77×77"},
-    {"id": "stoense-rug-170x240", "name": "STOENSE 地毯", "size": "170×240"},
-    {"id": "lack-coffee-table", "name": "LACK 茶几"},
-    {"id": "kivik-3-seat-sofa", "name": "KIVIK 3 人沙发", "size": "228×95"},
-    {"id": "lill-net-curtain", "name": "LILL 纱帘"},
-    {"id": "majgull-blackout-curtain", "name": "MAJGULL 遮光帘"},
-    {"id": "malm-bed-180x200", "name": "MALM 床", "size": "180×200"},
-    {"id": "hattasen-bedside-table", "name": "HATTÅSEN 床头桌"},
-    {"id": "nymane-wall-lamp", "name": "NYMÅNE 壁灯"},
-    {"id": "silverhojden-gold-61x91", "name": "SILVERHÖJDEN 框 金色", "size": "61×91"},
-    {"id": "silverhojden-gold-50x70", "name": "SILVERHÖJDEN 框 金色", "size": "50×70"},
-    {"id": "silverhojden-gold-30x40", "name": "SILVERHÖJDEN 框 金色", "size": "30×40"},
-    {"id": "lokaltag-rug-80x150", "name": "LOKALTÅG 地毯", "size": "80×150"},
-    {"id": "poang-armchair", "name": "POÄNG 扶手椅 桦木/Knisa 浅米色"},
-    {"id": "ullerslev-sheepskin", "name": "ULLERSLEV 羊皮垫 浅棕"},
-    {"id": "kustfly-cushion", "name": "KUSTFLY 靠垫"},
-    {"id": "sandbrodd-throw", "name": "SANDBRODD 盖毯 橙红"},
-    {"id": "gladom-tray-table", "name": "GLADOM 托盘桌", "size": "Ø45"},
-    {"id": "rodflik-work-lamp", "name": "RÖDFLIK 工作灯 浅米色"},
-    {"id": "lack-wall-shelf-110x26", "name": "LACK 墙搁板 白橡木纹", "size": "110×26"},
-    {"id": "fado-table-lamp", "name": "FADO 台灯"},
+    {
+      "id": "mosslanda-ledge-115",
+      "name": "MOSSLANDA 图片架",
+      "size": "115cm",
+      "price": 49.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/mosslanda-mo-lan-da-bi-shi-tu-pian-jia-bai-se-70297465/"
+    },
+    {
+      "id": "kallax-77x77-doors",
+      "name": "KALLAX 搁架 带门",
+      "size": "77×77",
+      "price": 419,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/kallax-qia-lai-ke-dai-men-ge-jia-dan-yuan-bai-se-s99278273/",
+      "priceNote": "带门组合价（框架 + 门）；门的数量待核对：框架 ¥299 + 4 个门 ¥60/个 = ¥539"
+    },
+    {
+      "id": "stoense-rug-170x240",
+      "name": "STOENSE 地毯",
+      "size": "170×240",
+      "price": 699,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/stoense-si-tuo-en-se-duan-rong-di-tan-hui-bai-00425536/"
+    },
+    {
+      "id": "lack-coffee-table",
+      "name": "LACK 茶几",
+      "price": 149,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/lack-la-ke-cha-ji-bai-se-70449906/",
+      "priceNote": "90×55 白色（白橡木纹 / 黑褐色 ¥199；118×78 ¥299 起）"
+    },
+    {
+      "id": "kivik-3-seat-sofa",
+      "name": "KIVIK 3 人沙发",
+      "size": "228×95",
+      "price": 2499,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/kivik-qi-wei-san-ren-sha-fa-ti-bo-le-bi-mi-se-hui-se-s59440592/",
+      "priceNote": "Tibbleby 米色/灰色套（最便宜的面料；其他 ¥2,799 起）"
+    },
+    {
+      "id": "lill-net-curtain",
+      "name": "LILL 纱帘",
+      "price": 29.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/lill-li-er-wang-lian-liang-fu-bai-se-dai-gan-tao-70171927/",
+      "priceNote": "一对（两幅，每幅 280×250）的价格；数量 1 = 一对"
+    },
+    {
+      "id": "majgull-blackout-curtain",
+      "name": "MAJGULL 遮光帘",
+      "price": 299,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/majgull-mei-ge-er-zhe-guang-chuang-lian-liang-fu-hui-se-dai-da-zhe-dai-10417814/",
+      "priceNote": "一对（两幅，每幅 145×250）的价格；数量 1 = 一对"
+    },
+    {
+      "id": "malm-bed-180x200",
+      "name": "MALM 床",
+      "size": "180×200",
+      "price": 1499,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/malm-ma-er-mu-gao-chuang-jia-bai-se-lu-rui-s59009447/",
+      "priceNote": "高床架 白色，含 LURÖY 床板条，不含床垫（会员价 ¥1,199 至 2027-01-05）"
+    },
+    {
+      "id": "hattasen-bedside-table",
+      "name": "HATTÅSEN 床头桌",
+      "price": 129,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/hattasen-han-tuo-sen-chuang-tou-zhuo-ge-jia-dan-yuan-bai-se-60569980/"
+    },
+    {
+      "id": "nymane-wall-lamp",
+      "name": "NYMÅNE 壁灯",
+      "price": 149,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/nymane-niu-mo-nai-bi-deng-yue-du-deng-bai-se-60356988/"
+    },
+    {
+      "id": "silverhojden-gold-61x91",
+      "name": "SILVERHÖJDEN 框 金色",
+      "size": "61×91",
+      "price": 149,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/silverhoejden-xi-fu-dun-hua-kuang-jin-huang-se-20550015/"
+    },
+    {
+      "id": "silverhojden-gold-50x70",
+      "name": "SILVERHÖJDEN 框 金色",
+      "size": "50×70",
+      "price": 99.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/silverhoejden-xi-fu-dun-hua-kuang-jin-huang-se-90550012/"
+    },
+    {
+      "id": "silverhojden-gold-30x40",
+      "name": "SILVERHÖJDEN 框 金色",
+      "size": "30×40",
+      "price": 49.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/silverhoejden-xi-fu-dun-hua-kuang-jin-huang-se-00370402/"
+    },
+    {
+      "id": "lokaltag-rug-80x150",
+      "name": "LOKALTÅG 地毯",
+      "size": "80×150",
+      "price": 149,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/lokaltag-lu-jia-duo-duan-rong-di-tan-mi-huang-se-hui-se-40623233/"
+    },
+    {
+      "id": "poang-armchair",
+      "name": "POÄNG 扶手椅 桦木/Knisa 浅米色",
+      "price": 499,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/poaeng-bo-ang-dan-ren-sha-fa-fu-shou-yi-hua-mu-tie-mian-ji-ni-sa-qian-mi-se-s19240788/"
+    },
+    {
+      "id": "ullerslev-sheepskin",
+      "name": "ULLERSLEV 羊皮垫 浅棕",
+      "price": 299,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/ullerslev-wu-la-si-la-yang-pi-qian-he-se-00508273/"
+    },
+    {
+      "id": "kustfly-cushion",
+      "name": "KUSTFLY 靠垫",
+      "price": 79.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/kustfly-ku-si-fu-lu-dian-tao-mi-huang-se-hei-se-80506963/",
+      "priceNote": "50×50 垫套，不含垫芯（垫芯另买）"
+    },
+    {
+      "id": "sandbrodd-throw",
+      "name": "SANDBRODD 盖毯 橙红",
+      "price": 79.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/sandbrodd-sang-bu-luo-de-xiu-xian-tan-cheng-hong-se-00582116/"
+    },
+    {
+      "id": "gladom-tray-table",
+      "name": "GLADOM 托盘桌",
+      "size": "Ø45",
+      "price": 99.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/gladom-ge-la-deng-tuo-pan-zhuo-bai-se-50337820/"
+    },
+    {
+      "id": "rodflik-work-lamp",
+      "name": "RÖDFLIK 工作灯 浅米色",
+      "price": 149,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/roedflik-luo-de-fu-li-tai-deng-hui-lu-se-20582709/",
+      "priceNote": "台灯，官网只见灰绿色（浅米色的是落地灯 ¥199）"
+    },
+    {
+      "id": "lack-wall-shelf-110x26",
+      "name": "LACK 墙搁板 白橡木纹",
+      "size": "110×26",
+      "price": 129,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/lack-la-ke-qiang-ge-ban-fang-bai-se-xiang-mu-wen-50418213/"
+    },
+    {
+      "id": "fado-table-lamp",
+      "name": "FADO 台灯",
+      "price": 99.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/fado-fa-duo-tai-deng-bai-se-40096374/"
+    },
     {"id": "fejka-snake-plant", "name": "FEJKA 仿真虎尾兰", "size": "9cm"},
-    {"id": "pax-wardrobe-100x58x201", "name": "PAX 衣柜", "size": "100×58×201"},
-    {"id": "ivar-83-42", "name": "IVAR 搁架组合", "size": "83+42×179×50"},
-    {"id": "samla-box-39x28x28", "name": "SAMLA 收纳箱", "size": "39×28×28"},
-    {"id": "kuggis-box-26x35x15", "name": "KUGGIS 收纳盒", "size": "26×35×15"},
-    {"id": "motion-led", "name": "感应 LED", "note": "不一定是 IKEA 款：带感应、用电池的橱柜灯"},
-    {"id": "skadis-pegboard-76x56", "name": "SKÅDIS 洞洞板", "size": "76×56"}
+    {
+      "id": "pax-wardrobe-100x58x201",
+      "name": "PAX 衣柜",
+      "size": "100×58×201",
+      "price": 850,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/pax-pa-ke-si-yi-gui-kuang-jia-bai-se-10588655/",
+      "priceNote": "仅衣柜框架，不含门和内部配件（现成组合 PAX/BERGSBO 100×60×201 带门 ¥2,380）"
+    },
+    {
+      "id": "ivar-83-42",
+      "name": "IVAR 搁架组合",
+      "size": "83+42×179×50",
+      "price": 1159,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/ivar-yi-wa-2-duan-zu-he-ge-ban-song-mu-s29581965/",
+      "priceNote": "2 段组合 134×50×179 松木（侧板 ×3 + 搁板），搁板数量待核对"
+    },
+    {
+      "id": "samla-box-39x28x28",
+      "name": "SAMLA 收纳箱",
+      "size": "39×28×28",
+      "price": 24.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/samla-sa-mu-la-he-zi-tou-ming-90180940/",
+      "priceNote": "22 L，不含盖（带盖 ¥29.99）"
+    },
+    {
+      "id": "kuggis-box-26x35x15",
+      "name": "KUGGIS 收纳盒",
+      "size": "26×35×15",
+      "price": 59.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/kuggis-ku-ji-si-fu-gai-chu-wu-he-bai-se-s29561199/",
+      "priceNote": "附盖；更低价格至 2027-08-31（原价 ¥79.99）"
+    },
+    {
+      "id": "motion-led",
+      "name": "感应 LED",
+      "note": "不一定是 IKEA 款：带感应、用电池的橱柜灯",
+      "price": 99.99,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/koelvatten-ke-er-wa-teng-led-gan-ying-zhao-ming-bai-se-dian-chi-cao-zuo-00633781/",
+      "priceNote": "KÖLVATTEN LED 感应照明 70 cm，电池款"
+    },
+    {
+      "id": "skadis-pegboard-76x56",
+      "name": "SKÅDIS 洞洞板",
+      "size": "76×56",
+      "price": 129,
+      "priceDate": "2026-12-13",
+      "url": "https://www.ikea.cn/cn/zh/p/skadis-si-kao-di-si-dong-dong-ban-bai-se-90321619/"
+    }
   ]
 }

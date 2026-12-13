@@ -9,7 +9,7 @@ import { formatJson } from '../format.ts';
 import type { FurnitureItem } from '../project.ts';
 import { normRot, samePose, type Pose } from './geom.ts';
 import {
-  editCount, emptyEdits, isAddedItem, migrateItem, isPose, itemHash, itemPose, nextId, nextName, parseEdits, sameExceptPose, stableJson, toFile, withPose,
+  editCount, emptyEdits, isAddedItem, isPose, itemHash, itemPose, migrateItem, nextId, nextName, parseEdits, sameExceptPose, stableJson, toFile, withPose,
   type Added, type Edits, type Move,
 } from './edits.ts';
 

@@ -115,6 +115,8 @@ describe('CSV', () => {
     const byFloor = toCsv(l.byFloor[0].rows, l.totals).slice(1).split('\r\n');
     expect(byFloor[1]).toContain('"1F · =evil"');
     expect(csvCell('=evil')).toBe('"\'=evil"');
+    const withNote = shoppingList([it_('f', 2, [{ product: 'frame', qty: 2, note: '走廊' }])], cat);
+    expect(toCsv(withNote.byFloor[0].rows, withNote.totals).split('\r\n')[1]).toBe('"SILVERHÖJDEN 框（走廊） [单个]","50×70","2","99.9","199.8","要买","2F · f",""');
   });
 });
 

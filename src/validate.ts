@@ -39,8 +39,7 @@ export function crossCheck(proj: ProjectFiles, catalog: Catalog, where: string, 
   const cur = catalog.ikea.currency;
   if (cur && cur !== proj.project.currency) warn(`${where}: catalog/ikea.json prices are in ${cur}, the project uses ${proj.project.currency} (the 清单 shows the catalog prices as they are)`);
   const byId = new Map(catalog.ikea.products.map(p => [p.id, p]));
-  const prefabProducts = items.flatMap(i => (i.prefab && catalog.prefabs.prefabs[i.prefab]?.buy) || []).map(b => b.product);
-  const unpriced = [...new Set([...used.products, ...prefabProducts])].filter(id => byId.has(id) && byId.get(id)!.price === undefined).sort();
+  const unpriced = [...used.products].filter(id => byId.has(id) && byId.get(id)!.price === undefined).sort();
   if (unpriced.length) warn(`${where}: ${unpriced.length} product${unpriced.length > 1 ? 's' : ''} in buy lines without a price (未定价): ${unpriced.join(', ')}`);
   for (const n of BUILDER_MATERIALS) if (!mats[n]) err(`${where}: material "${n}" is used by the builder but missing from the catalog`);
   return used;

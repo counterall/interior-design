@@ -71,11 +71,14 @@ button:disabled{opacity:.45;cursor:default}
 #shoplist .budget.over span{color:#d42a2a;font-weight:600}
 #shoplist .sbtns{display:flex;gap:6px;justify-content:flex-end}
 #shoplist .sbtns button{min-height:40px}
-@media (max-width:600px){#shoplist{left:0;top:0;transform:none;width:100vw;height:100%;max-height:none;border-radius:0}#shoplist .muted.uses{display:block}}
+#shoplist{max-height:calc(100dvh - 24px)}
+#shoplist .sfoot{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+@media (max-width:600px){#shoplist{left:0;top:0;transform:none;width:100vw;height:100%;max-height:none;border-radius:0}}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
   #app,#plan2d,.panel,#hint,#walkpad,#editbar,#editnotes,#copybox,#shop-close,#shoplist .seg,#shoplist .sbtns{display:none!important}
-  #shoplist{position:static;transform:none;width:auto;max-height:none;box-shadow:none;border-radius:0}
+  #shoplist{position:static;display:block;transform:none;width:auto;height:auto;max-height:none;box-shadow:none;border-radius:0}
+  #shoplist tr.floor .muted{display:none}
   #shoplist .sbody{overflow:visible}
   #shoplist th{position:static}
   #shoplist .budget .bar,#shoplist .budget .bar div{-webkit-print-color-adjust:exact;print-color-adjust:exact}
