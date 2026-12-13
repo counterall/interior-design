@@ -88,6 +88,41 @@ describe('edit store: group steps (commitMany / removeMany)', () => {
     s4.commitMany({ a: Q(1.01, 1), b: Q(2.01, 1) }, 'nudge'); s4.commit('a', Q(1.02, 1), 'nudge');
     expect(s4.undo()).toEqual({ ids: ['a'], group: false });
   });
+  it('a group with an added item: commitMany moves it inside `added`, removeMany drops it (no deleted entry), undo restores both', () => {
+    const s = new EditStore(repo);
+    s.add({ id: 'd', name: 'D', level: 1, pos: [4, 1], parts: box }, 'a');
+    expect(s.commitMany({ a: Q(1.1, 1), d: Q(4.1, 1) })).toBe(true);
+    expect(s.edits.added.d.item.pos).toEqual([4.1, 1]); expect(s.edits.moves.d).toBeUndefined();
+    expect(Object.keys(s.edits.moves)).toEqual(['a']);
+    expect(s.removeMany(['a', 'd'])).toBe(true);
+    expect(s.edits.added.d).toBeUndefined(); expect(s.edits.deleted.d).toBeUndefined(); expect(s.edits.deleted.a).toBeDefined();
+    expect(s.undo()).toEqual({ ids: ['a', 'd'], group: true });
+    expect(s.pose('d')).toEqual(Q(4.1, 1)); expect(s.pose('a')).toEqual(Q(1.1, 1));
+  });
+  it('a group step back to the repo pose drops the moves entries (one entry per item, none when unchanged)', () => {
+    const s = new EditStore(repo);
+    s.commitMany({ a: Q(1.5, 1), b: Q(2.5, 1) });
+    s.commitMany({ a: Q(1, 1), b: Q(2, 1) });
+    expect(s.edits.moves).toEqual({}); expect(s.getSnapshot().count).toBe(0);
+    expect(s.getSnapshot().canUndo).toBe(true);
+  });
+  it('group nudges with another merge key, or after the merge window, are separate steps', () => {
+    let t = 0; const s = new EditStore(repo, { now: () => t });
+    s.commitMany({ a: Q(1.01, 1), b: Q(2.01, 1) }, 'nudge');
+    s.commitMany({ a: Q(1.02, 1), b: Q(2.02, 1) }, 'other');
+    t += 10_000;
+    s.commitMany({ a: Q(1.03, 1), b: Q(2.03, 1) }, 'other');
+    s.undo(); expect(s.pose('a')).toEqual(Q(1.02, 1));
+    s.undo(); expect(s.pose('a')).toEqual(Q(1.01, 1));
+    s.undo(); expect(s.getSnapshot().canUndo).toBe(false);
+  });
+  it('a new step after undo clears redo (group steps too)', () => {
+    const s = new EditStore(repo);
+    s.commitMany({ a: Q(1.5, 1), b: Q(2.5, 1) });
+    s.undo();
+    s.commit('c', Q(3.5, 1));
+    expect(s.redo()).toEqual({ ids: [], group: false });
+  });
 });
 
 describe('group geometry (real project: dining table + chairs)', () => {
@@ -141,6 +176,27 @@ describe('group geometry (real project: dining table + chairs)', () => {
       expect(back[id].pos[0]).toBeCloseTo(start[id].pos[0], 3); expect(back[id].pos[1]).toBeCloseTo(start[id].pos[1], 3);
       expect(back[id].rotY).toBe(start[id].rotY ?? 0);
     }
+  });
+  it('rotate: four turns of +90° come back to the start; rotY stays in (−180, 180]', () => {
+    let cur = start;
+    for (let i = 0; i < 4; i++) {
+      cur = groupRotate(r.records, cur, 90);
+      for (const id of ids) { expect(cur[id].rotY).toBeGreaterThan(-180); expect(cur[id].rotY).toBeLessThanOrEqual(180); }
+    }
+    for (const id of ids) {
+      expect(cur[id].pos[0]).toBeCloseTo(start[id].pos[0], 3); expect(cur[id].pos[1]).toBeCloseTo(start[id].pos[1], 3);
+      expect(cur[id].rotY).toBe(start[id].rotY ?? 0);
+    }
+    // the members' relative layout is kept: pairwise centre distances unchanged after a turn
+    const cs = (ps: Record<string, Pose>) => ids.map(id => footprint(r.records[id], ps[id]).obb.c);
+    const d = (ps: Record<string, Pose>) => { const c = cs(ps); return [Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1]), Math.hypot(c[0][0] - c[2][0], c[0][1] - c[2][1])]; };
+    const one = groupRotate(r.records, start, -90);
+    d(one).forEach((v, i) => expect(v).toBeCloseTo(d(start)[i], 3));
+  });
+  it('drag: no walls within 10 cm -> plain delta snap (no wall pull)', () => {
+    const walls = wallRects(r, 1);
+    const out = groupDragPoses(r.records, start, [-0.3, 0], walls);
+    for (const id of ids) expect(out[id].pos[0]).toBeCloseTo(start[id].pos[0] - 0.3, 9);
   });
   it('collides with a skip set: other members never count', () => {
     // chair 1 moved so one of its legs stands on a table leg (the 2 cm table top and seat are flat and never collide)
