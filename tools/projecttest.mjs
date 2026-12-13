@@ -1,6 +1,7 @@
 // E2E for 多项目 (phase 5), Playwright Firefox against the built site with ?soft:
 //   node tools/projecttest.mjs [dist dir | site URL] [screenshot dir]   (a dist dir is served with vite preview in this process)
-// The hidden one-floor example (?p=demo-studio): no floor buttons, no 移到 2F, no ghost outline, #plan-f2 falls back to 1F,
+// The hidden one-floor example (?p=demo-studio): no floor buttons, no 移到 2F, no ghost outline, #plan-f2 / #f2 / setMode(f2)
+// fall back to 1F, an unknown #walk- spot starts at entry,
 // walk buttons from house.json, autosave key / CSV / 下载改动 names use its id, the 清单 row link keeps ?p. Then: no ?p opens
 // the default project (no dropdown: one listed project), an unknown ?p opens the default with a note.
 // Prints ok / FAIL per check; exits 1 on any FAIL.
@@ -61,6 +62,13 @@ await withSite(target, async site => {
   await shot('demo-plan');
   await load('?soft&p=demo-studio', 'f2');
   check('demo: #f2 shows the f1 view', await p.evaluate(() => window.__dbg.viewer.ui.mode === 'f1'));
+  await p.evaluate(() => window.__dbg.viewer.setMode('f2'));
+  check('demo: setMode(f2) stays on f1 (one floor)', await p.evaluate(() => window.__dbg.viewer.ui.mode === 'f1' && window.__dbg.viewer.built.G.f1.visible));
+  const anyItem = demo.furniture.items[0].id;
+  await load('?soft&p=demo-studio', `plan-f2-${anyItem}`);
+  check(`demo: #plan-f2-${anyItem} opens the 1F plan with the item selected`, await p.evaluate(id => { const v = window.__dbg.viewer; return v.ui.view === '2d' && v.ui.mode === 'f1' && v.ui.sel?.id === id; }, anyItem));
+  await load('?soft&p=demo-studio', 'walk-no-such-spot');
+  check('demo: #walk-<unknown spot> starts at entry', await p.evaluate(() => window.__dbg.viewer.ui.walk && window.__dbg.viewer.ui.spot === 'entry'));
 
   // ---- editor: no 移到 2F, generic 添加 text, autosave under demo-studio ----
   const item = demo.furniture.items.find(i => !i.locked && !i.mount).id;

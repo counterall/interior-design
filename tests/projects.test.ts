@@ -11,7 +11,8 @@ import { composeLayout, type ProjectFiles } from '../src/project';
 import { SCHEMAS } from '../src/schema';
 import { checkLevels, crossCheck } from '../src/validate';
 import { buildLayout } from '../src/three/builder';
-import { ProjectSwitcher, wantSoft } from '../src/ui/App';
+import { ProjectSwitcher, spotButtons, wantSoft } from '../src/ui/App';
+import { floorInfo, floorProblem } from '../src/edit/model';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { ID_RE, newProject, scaffold } from '../tools/new-project';
@@ -69,6 +70,13 @@ describe('pickProject', () => {
     expect(r.note).toContain('nope');
     expect(pickProject('?p=constructor', all).id).toBe('a'); // not an inherited property
   });
+  it('an empty ?p= is no ?p: the default project, no note', () => {
+    expect(pickProject('?p=', all)).toMatchObject({ id: 'a' });
+    expect(pickProject('?p=', all).note).toBeUndefined();
+  });
+  it('ids are exact: ?p=B does not open b', () => {
+    expect(pickProject('?p=B', all)).toMatchObject({ id: 'a', note: expect.stringContaining('B') });
+  });
   it('without a default project (check.ts rejects that), the first id', () => {
     expect(pickProject('', { y: proj('y'), x: proj('x') }).id).toBe('x');
   });
@@ -102,6 +110,25 @@ describe('switcher', () => {
   it('projectUrl: same path, other parameters kept, ?p replaced, no hash', () => {
     expect(projectUrl({ pathname: '/interior-design/', search: '?soft&p=a' }, 'b')).toBe('/interior-design/?soft=&p=b');
     expect(projectUrl({ pathname: '/x/', search: '' }, 'demo-studio')).toBe('/x/?p=demo-studio');
+  });
+});
+
+describe('loft-specific UI comes from the data', () => {
+  it('walk buttons: the labelled spots in file order; the loft keeps its 14 buttons of before', () => {
+    expect(spotButtons({ b: { x: 0, z: 0, level: 1, yaw: 0, pitch: 0, label: 'B' }, a: { x: 0, z: 0, level: 1, yaw: 0, pitch: 0 }, c: { x: 0, z: 0, level: 1, yaw: 0, pitch: 0, label: 'C' } }))
+      .toEqual([['b', 'B'], ['c', 'C']]);
+    expect(spotButtons(projects['aoyuan-loft'].house.walkSpots)).toEqual([
+      ['entry', '入户'], ['living', '餐厅看客厅'], ['corridor', '2F 走廊'], ['nook', '读书角'], ['seat', '坐在 POÄNG 上'], ['bedroom', '卧室'],
+      ['sofawall', '看沙发墙'], ['bedview', '床上看对面墙'], ['dining', '看餐桌'], ['mirror', '看穿衣镜'], ['bedwindow', '卧室窗角暖气片'],
+      ['pillar', '走廊柱 + 画墙'], ['shoes', '看鞋柜 + 入户'], ['wardrobe', '衣帽区'],
+    ]);
+    expect(spotButtons(projects['demo-studio'].house.walkSpots).map(([k]) => k)).toEqual(['entry', 'window']);
+  });
+  it('the description is in house.json meta; the static <title> in index.html names no house', () => {
+    expect(projects['aoyuan-loft'].house.meta?.description).toContain('IKEA');
+    expect(projects['demo-studio'].house.meta?.description).toBeTruthy();
+    const title = /<title>([^<]*)<\/title>/.exec(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))![1];
+    expect(title).not.toMatch(/Kan|Loft|西安/);
   });
 });
 
@@ -188,6 +215,18 @@ describe('one-floor houses', () => {
     expect(SCHEMAS.house.safeParse({ ...h, levels: undefined }).success).toBe(false);
     expect(SCHEMAS.house.safeParse({ ...h, levels: 2, dims: { ...h.dims, F2: 2.8 } }).success).toBe(true);
   });
+  it('the editor\'s off-floor note is generic: 超出楼板范围 (no 1F, no entry wall) in a one-floor house', () => {
+    const r = buildLayout(composeLayout(demo(), catalog), new THREE.Scene(), { makeLabel }), f = floorInfo(r, demo().house.floors);
+    expect(f.levels).toBe(1);
+    const rec = r.records['sofa'];
+    expect(floorProblem(rec, { pos: [3, 5.3], rotY: 0, level: 1 }, f)).toBe('超出楼板范围');
+    expect(floorProblem(rec, { pos: [3, 2.5], rotY: 0, level: 1 }, f)).toBeNull();
+    const loft = buildLayout(clone(composeLayout(projects['aoyuan-loft'], catalog)), new THREE.Scene(), { makeLabel });
+    const fl = floorInfo(loft, projects['aoyuan-loft'].house.floors);
+    const msgs = [floorProblem(loft.records['coffee-table'], { pos: [1.7, 9.2], rotY: 0, level: 1 }, fl), floorProblem(loft.records['coffee-table'], { pos: [2.4, 5.0], rotY: 0, level: 2 }, fl)];
+    expect(msgs).toEqual(['超出 1F 楼板范围', '落在楼梯井 / 楼板开洞上方（这里没有楼板）']);
+    expect(msgs.join()).not.toMatch(/入户墙|2F 才有/);
+  });
   it('builds with levels 1; the walker never climbs to a 2F', () => {
     const r = buildLayout(composeLayout(demo(), catalog), new THREE.Scene(), { makeLabel });
     expect(r.levels).toBe(1);
@@ -245,7 +284,10 @@ describe('npm run new-project (tools/new-project.ts)', () => {
     expect(stray.stderr).toContain('expected one id');
     expect(run('x-flat', '--floor', '1').stderr).toContain('unknown option --floor');
     expect(run('y-flat', '--name').stderr).toContain('--name needs a value');
-    for (const id of ['stray-flat', 'x-flat', 'y-flat']) expect(fs.existsSync(path.join(r, 'projects', id))).toBe(false);
+    const npm = spawnSync(process.execPath, ['tools/new-project.ts', 'z-flat', '--root', r], { cwd: root, encoding: 'utf8', env: { ...process.env, npm_config_name: 'X Y' } });
+    expect(npm.status).toBe(1);
+    expect(npm.stderr).toContain('npm took --name');
+    for (const id of ['stray-flat', 'x-flat', 'y-flat', 'z-flat']) expect(fs.existsSync(path.join(r, 'projects', id))).toBe(false);
   });
   it('the CLI: exit 1 with a message on a bad id, nothing written', () => {
     const r = path.join(tmp, 'scaffold');
