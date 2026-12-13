@@ -1,6 +1,7 @@
 {
   "$schema": "../schema/ikea.schema.json",
   "schemaVersion": 1,
+  "currency": "CNY",
   "products": [
     {"id": "tjusig-hook", "name": "TJUSIG 挂钩"},
     {"id": "nissedal-mirror-black-40x150", "name": "NISSEDAL 镜子 黑色", "size": "40×150"},
@@ -9,8 +10,7 @@
     {"id": "frosvi-folding-chair", "name": "FRÖSVI 折叠椅"},
     {"id": "bjorksta-frame-140x100-black", "name": "BJÖRKSTA 框 黑色", "size": "140×100"},
     {"id": "mosslanda-ledge-115", "name": "MOSSLANDA 图片架", "size": "115cm"},
-    {"id": "kallax-77x77", "name": "KALLAX 搁架", "size": "77×77"},
-    {"id": "kallax-door-insert", "name": "KALLAX 门", "size": "33×33"},
+    {"id": "kallax-77x77-doors", "name": "KALLAX 搁架 带门", "size": "77×77"},
     {"id": "stoense-rug-170x240", "name": "STOENSE 地毯", "size": "170×240"},
     {"id": "lack-coffee-table", "name": "LACK 茶几"},
     {"id": "kivik-3-seat-sofa", "name": "KIVIK 3 人沙发", "size": "228×95"},

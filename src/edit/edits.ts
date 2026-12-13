@@ -97,6 +97,21 @@ export const isAddedItem = (id: string, a: unknown): a is Added => {
     && (typeof it.prefab === 'string' || (Array.isArray(it.parts) && it.parts.length > 0));
 };
 
+/** products that left the catalog, by the phase-3 KALLAX fix: ikea.cn sells the 77×77 KALLAX with doors as one product, so
+ *  `kallax-77x77` ×n becomes `kallax-77x77-doors` ×n and the separate `kallax-door-insert` lines go */
+const KALLAX_OLD = 'kallax-77x77', KALLAX_DOOR = 'kallax-door-insert', KALLAX_NEW = 'kallax-77x77-doors';
+/**
+ * An added item from an older draft with the old KALLAX buy lines rewritten (see above); other items are returned as they are.
+ * Used when a saved draft is loaded (reconcile) and when edits are applied (applyEdits), so added or duplicated KALLAX items
+ * still compose with the current catalog.
+ */
+export function migrateItem<T extends { buy?: { product: string; qty?: number }[] }>(item: T): T {
+  const buy = item?.buy;
+  if (!Array.isArray(buy) || !buy.some(b => b?.product === KALLAX_OLD || b?.product === KALLAX_DOOR)) return item;
+  const out = buy.filter(b => b?.product !== KALLAX_DOOR).map(b => (b?.product === KALLAX_OLD ? { ...b, product: KALLAX_NEW } : b));
+  return { ...item, buy: out };
+}
+
 /** parse a serialized Edits v2 object (no validation of the entries: see reconcile / applyEdits); null when it is not one */
 export function parseEdits(raw: unknown): Edits | null {
   const o = raw as EditsFile;

@@ -369,7 +369,7 @@ describe('applyEdits (npm run apply-edits)', () => {
   s.commit('poang', { ...s.pose('poang'), level: 1, pos: [1.0, 6.0] });
   const { label: _l, ...chair } = s.item('dining-chair-1')!;
   s.add({ ...chair, id: s.newId('dining-chair-1'), name: s.newName(chair.name), pos: [2.37, 4.9] }, 'dining-chair-1');
-  s.add({ id: s.newId('kallax'), name: 'KALLAX 搁架', level: 2, pos: [1, 9], rotY: 0, prefab: 'kallax-2x2-doors', buy: [{ product: 'kallax-77x77' }, { product: 'kallax-door-insert', qty: 4 }] }, 'prefab:kallax-2x2-doors');
+  s.add({ id: s.newId('kallax'), name: 'KALLAX 搁架', level: 2, pos: [1, 9], rotY: 0, prefab: 'kallax-2x2-doors', buy: [{ product: 'kallax-77x77-doors' }] }, 'prefab:kallax-2x2-doors');
   s.remove('floor-lamp-sofa');
   const edits = JSON.parse(JSON.stringify(toFile(s.edits)));
 

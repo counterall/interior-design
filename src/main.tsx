@@ -38,4 +38,4 @@ if (storage && store.persist() && loaded.migrated) { try { storage.removeItem(le
 // composed like composeLayout does. Copies: the editor assigns pos / rotY on the viewer's items, never on currentProject's layout
 const items = [...layout.items.filter(i => i.source !== 'furniture').map(i => ({ ...i })), ...store.ids().map(id => composer.item(store.item(id)!, 'furniture'))];
 const viewer = new Viewer({ ...layout, items }, store, { composer });
-createRoot(document.getElementById('root')!).render(<App viewer={viewer} notes={loaded.notes} />);
+createRoot(document.getElementById('root')!).render(<App viewer={viewer} notes={loaded.notes} shop={{ catalog, project: files.project }} />);

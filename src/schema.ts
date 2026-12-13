@@ -55,13 +55,30 @@ export const FurnitureItem = z.strictObject({ ...itemFields, name: z.string(), l
 
 export const Material = z.looseObject({ color: z.string(), emissive: z.string().optional(), side: z.literal('double').optional(), roughness: num.optional(), metalness: num.optional() });
 
-export const Product = z.strictObject({ id: Id, name: z.string(), size: z.string().optional(), note: z.string().optional() });
+const Currency = z.string().regex(/^[A-Z]{3}$/);
+/** a calendar date YYYY-MM-DD (priceDate) */
+const IsoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'dates are YYYY-MM-DD');
 
-export const IkeaCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, products: z.array(Product) });
+/** one IKEA product. price: per unit as sold, in the catalog currency (a set's price covers what priceNote says);
+ *  priceDate: when the price was read (required with price); url: the product page (ikea.cn) */
+export const Product = z.strictObject({
+  id: Id,
+  name: z.string(),
+  size: z.string().optional(),
+  note: z.string().optional(),
+  price: z.number().nonnegative().optional(),
+  priceDate: IsoDate.optional(),
+  url: z.url({ protocol: /^https$/ }).optional(),
+  priceNote: z.string().optional(),
+}).refine(p => p.price === undefined || p.priceDate !== undefined, { message: 'a price needs its priceDate', path: ['priceDate'] })
+  .refine(p => p.priceDate === undefined || p.price !== undefined, { message: 'priceDate is set but there is no price', path: ['price'] });
+
+export const IkeaCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, currency: Currency.optional(), products: z.array(Product) });
 export const PrefabCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, prefabs: z.record(Id, z.strictObject({ note: z.string().optional(), buy: z.array(BuyLine).optional(), parts: z.array(Part) })) });
 export const MaterialCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, materials: z.record(z.string(), Material) });
 
-export const ProjectFile = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, id: Id, name: z.string(), currency: z.string().regex(/^[A-Z]{3}$/) });
+/** budget: what the IKEA list may cost, in the project currency (the 清单 budget bar) */
+export const ProjectFile = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, id: Id, name: z.string(), currency: Currency, budget: z.number().nonnegative().optional() });
 
 const Area = z.strictObject({ x: Range, z: Range, note: z.string().optional() });
 export const HouseFile = z.strictObject({

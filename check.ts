@@ -1,6 +1,7 @@
 // Validate the catalog and every project without a browser, then build each project's scene in Node and print a summary.
 // Fails (exit 1) on schema errors (zod, src/schema.ts), unknown products / prefabs / materials, duplicate item ids, or anything
-// the builder rejects; warns about catalog entries nobody uses. Usage: node check.ts [projects/<id> ...] (default: every project)
+// the builder rejects; warns about catalog entries nobody uses, unpriced products and a catalog currency other than the project's; prints
+// each project's 清单 totals (要买 / 已有 / 未定价, src/shopping.ts). Usage: node check.ts [projects/<id> ...] (default: every project)
 import fs from 'fs';
 import path from 'path';
 import * as THREE from 'three';
@@ -9,6 +10,7 @@ import { buildLayout } from './src/three/builder.ts';
 import { composeLayout, type Catalog, type ProjectFiles } from './src/project.ts';
 import { SCHEMAS, type FileKind } from './src/schema.ts';
 import { crossCheck } from './src/validate.ts';
+import { currencySymbol, datesText, money, shoppingList } from './src/shopping.ts';
 
 const root = import.meta.dirname;
 const errors: string[] = [], warnings: string[] = [];
@@ -35,7 +37,7 @@ for (const dir of dirs) {
   if (!proj.project || !proj.house || !proj.furniture || !catalog.ikea || !catalog.prefabs || !catalog.materials) continue;
   if (proj.project.id !== path.basename(dir)) errors.push(`${dir}/project.json: id "${proj.project.id}" does not match the folder name`);
   const n0 = errors.length;
-  const u = crossCheck(proj as ProjectFiles, catalog as Catalog, dir, m => errors.push(m));
+  const u = crossCheck(proj as ProjectFiles, catalog as Catalog, dir, m => errors.push(m), m => warnings.push(m));
   for (const k of ['materials', 'products', 'prefabs'] as const) u[k].forEach(v => used[k].add(v));
   if (errors.length > n0) continue;
   try {
@@ -47,6 +49,8 @@ for (const dir of dirs) {
     const count = new Map<string, number>();
     for (const i of layout.items) for (const n of i.ikea || []) { const k = `${i.level === 2 ? '2F' : '1F'}  ${n}`; count.set(k, (count.get(k) || 0) + 1); }
     console.log('IKEA items:\n' + [...count].map(([k, n]) => `  ${k}${n > 1 ? `  ×${n}` : ''}`).join('\n'));
+    const { totals: t } = shoppingList(proj.furniture.items, catalog as Catalog), sym = currencySymbol(proj.project.currency), budget = proj.project.budget;
+    console.log(`清单: 要买 ${money(t.buy, sym)}${budget !== undefined ? ` / 预算 ${money(budget, sym)}${t.buy > budget ? '（超出预算）' : ''}` : ''} · 已有 ${money(t.owned, sym)} · 未定价 ${t.unpriced} 件${t.dates ? ' · ' + datesText(t.dates) : ''}`);
   } catch (e) { errors.push(`${dir}: ${(e as Error).message}`); }
 }
 

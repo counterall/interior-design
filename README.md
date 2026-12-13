@@ -8,7 +8,7 @@ The flat is described by JSON data files: the house and its furniture in **`proj
 ```bash
 npm install
 npm run dev            # Vite dev server
-npm run check          # validate catalog/ + every projects/*/, print the IKEA item list (node check.ts)
+npm run check          # validate catalog/ + every projects/*/, print the IKEA item list and the 清单 totals (node check.ts)
 npm run schema         # regenerate schema/*.schema.json from src/schema.ts (a unit test fails when they are stale)
 npm run typecheck      # tsc --noEmit
 npm test               # vitest unit tests (builder transforms, walk physics, 2D plan SVG, schemas, composeLayout, formatter)
@@ -20,6 +20,13 @@ Needs Node ≥ 22.18 (`check.ts` runs TypeScript directly in Node). `dist/` must
 
 Controls: **3D / 2D plan toggle** (2D = top-down plan of one floor with walls, stair treads, door swings, dimension chains in mm, the other floor's outline dashed; tap an item for its size and distance to the side walls), orbit/zoom, 1F / 2F / both-floors toggle, first-person walk (WASD/arrows + mouse; touch on phone). URL hash presets: `#all`, `#f1`, `#f2`, `#plan-f1`, `#plan-f2`, `#plan-f2-<itemId>` (2D with that item selected), `#walk-<spot>` for every key in `walkSpots` (`#walk-entry`, `#walk-nook`, …). `?soft` forces the software renderer (it is also used automatically when WebGL is not available).
 
+**清单 (shopping list)**: the **清单** button next to 收起 (in 3D and 2D, phone and desktop) opens the IKEA list of the furniture in the scene, **including unsaved editor edits** (added, duplicated and deleted items, floor changes; a 「含未保存的改动」 note shows then). It updates live.
+- **按商品**: one row per product (same product and status merged, quantities summed) with the items that use it; **按楼层**: 1F / 2F, one row per buy line; tapping a row opens the 2D plan with that item selected (`#plan-f<level>-<id>`, edit mode not needed).
+- Every row shows qty, unit price (from `catalog/ikea.json`; 「未定价」 when the product has none) and subtotal; the product name links to its ikea.cn page; `priceNote` and the buy line's note are shown under it. Rows with `"status": "owned"` are greyed out and count as 已有.
+- Footer: **要买合计** (priced lines to buy), **已有**, **未定价 N 件** (pieces without a price), 「价格截至 …」 (the oldest – newest `priceDate` in the list) and the budget bar 要买合计 / 预算 (`project.json` `budget`), red when over budget. Delivery and assembly are not in the list or the budget.
+- **下载 CSV**: the rows of the current view as `<projectId>-清单.csv` (UTF-8 with BOM, CRLF, every field quoted; columns 商品, 尺寸, 数量, 单价, 小计, 状态, 楼层/物件, 链接, then 要买合计 / 已有 lines; text starting with `= + - @` gets a leading `'`). **打印**: the browser's print with only the list on the page.
+- Prices are entered by hand from ikea.cn (the agent fills them in, Kan checks them); quantity, status and price are not editable in the app.
+
 **2D editor (编辑)**: in the 2D plan, the **编辑** button (bottom toolbar) turns on edit mode; off, the plan behaves exactly as before.
 - Tap an item to select it; tap the selected item again to select the next item stacked under that point (coffee table → rug); tap empty floor to deselect.
 - Press on the **selected** item (or within 24 px of its outline) and drag to move it, with a mouse or one finger. Moves go in 5 cm steps relative to where the drag started; a footprint edge within 10 cm of a wall face snaps flush to it (only at 0/90/180/270°). Shift-drag = no snapping. Pressing elsewhere pans, two fingers zoom; a second finger ends a drag.
@@ -29,7 +36,7 @@ Controls: **3D / 2D plan toggle** (2D = top-down plan of one floor with walls, s
 - **删除** (delete, or the Delete key): the selected item leaves the scene (no confirmation: undo brings it back). A furniture.json item is kept as a tombstone until the change is applied; an added item just disappears.
 - **移到 2F / 移到 1F**: same x, z on the other floor; the plan switches to it. The outline turns red with a note when the footprint stands over the 2F stairwell void (`house.floors["2"].holes`) or past the 1F end (`dims.D1`, the entry wall).
 - Undo / redo: ↶ / ↷, Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Ctrl+Y (one drag / add / duplicate / delete / floor change = one step, up to 200; 复原这件 and 全部丢弃 are steps too).
-- **Autosave**: unsaved edits are kept in this browser's localStorage as an **Edits v2** JSON (`interior-design:v2:<projectId>:edits`, see below) and applied on the next load. The repo wins whenever it changed since: a move whose base differs from the repo pose, or a delete whose base hash differs from the repo item, is dropped with a note; moves of items no longer in the repo are dropped with a note; entries the repo already has (the change was applied) are dropped silently; an added item whose id now exists in the repo is dropped when the repo item is the same apart from its pose, else renamed to the next free id with a note. A phase-2a autosave (`interior-design:v1:<projectId>:overrides`, moves only) is migrated on load and removed once the v2 key is written. Drafts are per device; two open tabs overwrite each other.
+- **Autosave**: unsaved edits are kept in this browser's localStorage as an **Edits v2** JSON (`interior-design:v2:<projectId>:edits`, see below) and applied on the next load. The repo wins whenever it changed since: a move whose base differs from the repo pose, or a delete whose base hash differs from the repo item, is dropped with a note; moves of items no longer in the repo are dropped with a note; entries the repo already has (the change was applied) are dropped silently; an added item whose id now exists in the repo is dropped when the repo item is the same apart from its pose, else renamed to the next free id with a note. A phase-2a autosave (`interior-design:v1:<projectId>:overrides`, moves only) is migrated on load and removed once the v2 key is written. Drafts are per device; two open tabs overwrite each other. Since phase 3 the 77×77 KALLAX with doors is one product (`kallax-77x77-doors`): added or duplicated KALLAX items in an older draft get their `kallax-77x77` / `kallax-door-insert` buy lines rewritten on load (and in `apply-edits`); a pending delete of `kallax-1` / `kallax-2` from before the change no longer matches the repo item and is dropped with the usual note.
 - **复制改动** copies a list of the changes (moves and floor changes from → to in mm and degrees, `elev` in mm when it is not 0 or changed, added items with their source item or prefab, deleted items) and the Edits v2 JSON, to send to the designer/agent (where the clipboard is not available a text box opens instead). The agent applies it with `npm run apply-edits <file>` (below). **全部丢弃** drops all unsaved edits (asks first; undoable).
 - **Wall items** (furniture with `mount`: pictures, frames, mirrors, picture ledges). In edit mode every wall item on the shown floor is drawn as a purple bar along its wall face, also the ones hung above the plan cut; tap the bar or the wall behind it (a strip at least 44 px wide) to select it. Wall-item hits come after the items under the point, so where a ledge hangs over a shelf, tap again to cycle to it. A wall item only slides along its wall: drag (5 cm steps, Shift = free), ▲▼ or ◀▶ along the wall (the arrows across it are disabled), arrow keys and one distance input (离窗墙 or 离左墙). It stays inside the free stretch of its wall face: the face is joined over every house wall with a face on that line (the entry mirror: bathroom wall + shaft) and cut by every wall, window or door that reaches into the 5 cm in front of it (the 2F corridor pillar, the bedroom partition, the bathroom door). No rotation, no floor change (moving to another wall: ask the designer). **离地** (mm, the bottom of the item above the floor under it: the 2F recess step counts) + ▲ / ▼ (one step = the 1 cm / 5 cm toggle; rapid presses are one undo step); clamped to the floor and the ceiling (`dims.CEIL1` / `CEIL2`); the height is stored as `elev` and the item is rebuilt at it. The outline turns red on furniture, other wall items, house colliders / walls / windows and house fixtures (AC units, radiators, beams) at its height; the wall it hangs on never counts. **复制一件** puts the copy on the same wall stretch next to the original (its width + 10 cm along the wall, else the other side), at the same height.
 - Only furniture moves. House items and furniture with `"locked": true` (curtains; `nook-frames`, which lean on a shelf; the bedroom wall lamps, which belong to the bed; the `entry` label with its TJUSIG hooks) can be selected but not moved, copied or deleted. 3D dragging is parked.
@@ -57,6 +64,7 @@ npm run build
 node tools/shot.mjs dist shots all f1 f2 plan-f1 plan-f2 walk-nook   # screenshots with ?soft into shots/
 node tools/walktest.mjs dist                                          # scripted walks; read the log: no STUCK, every probe "blocked ok"
 node tools/edittest.mjs dist [shots]                                  # 2D editor E2E (drag, undo, autosave, duplicate / add / delete / floor change, v1 migration, wall items, 多选); exits 1 on a failed check
+node tools/listtest.mjs dist [shots]                                  # 清单 E2E (totals computed from the JSON files, 按楼层 + row tap, delete / undo in the editor, CSV, print media, phone); exits 1 on a failed check
 node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-diff two screenshot folders
 ```
 
@@ -66,26 +74,28 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 
 | File | What |
 |---|---|
-| `projects/aoyuan-loft/project.json` | Project id, name, currency |
+| `projects/aoyuan-loft/project.json` | Project id, name, currency, budget |
 | `projects/aoyuan-loft/house.json` | **The house**: dimensions, floors, stairs, camera views, 2D plan dimensions/doors/notes, walk spots, and the fixed items (shell, rooms, built-ins) in absolute coordinates |
 | `projects/aoyuan-loft/furniture.json` | **The furniture**: movable items, each with an origin `pos`, its parts in local coordinates and its IKEA `buy` lines |
-| `catalog/ikea.json`, `catalog/prefabs.json`, `catalog/materials.json` | Shared IKEA products (id, display name, size), prefab part lists, materials |
+| `catalog/ikea.json`, `catalog/prefabs.json`, `catalog/materials.json` | Shared IKEA products (id, display name, size, CNY price + date + ikea.cn link), prefab part lists, materials |
 | `schema/*.schema.json` | JSON Schemas of the data files (generated by `npm run schema`; editors use them through each file's `"$schema"`) |
 | `index.html` | Page shell and CSS; loads `src/main.tsx` |
 | `src/main.tsx` | Entry: takes the composed layout from `src/currentProject.ts`, loads the editor autosave (localStorage, v1 migrated) and builds the scene's furniture from it (deleted items left out, moves applied, added items composed like `composeLayout`), creates the `Viewer` with the edit store, mounts the React app |
 | `src/currentProject.ts` | Imports the project + catalog files (bundled) and composes them |
 | `src/project.ts` | `composeLayout()`: project files + catalog → the in-memory `Layout` (house items first); `itemComposer()` turns one file item into a layout item (`ikea` strings from `buy`), also used by the editor for added items; file types |
 | `src/schema.ts` | zod schemas of the data files (only check.ts, tests and `npm run schema` use them; not in the browser bundle) |
-| `src/validate.ts` | Cross-file checks (products, prefabs, materials incl. the builder's own, duplicate ids) |
+| `src/validate.ts` | Cross-file checks (products, prefabs, materials incl. the builder's own, duplicate ids); warnings: unpriced products, catalog currency ≠ project currency |
 | `src/format.ts` | Deterministic JSON formatter for the data files (2-space indent, objects/arrays up to 120 chars on one line) |
 | `src/layout.ts` | TypeScript types of the composed in-memory `Layout` |
 | `src/viewer.ts` | The viewer (imperative, outside React state): scene, lights, cameras, orbit and 2D plan controls, walk mode, URL presets, 2D picking (items with `pick: false` cannot be clicked), test hooks `window.__dbg` / `__rendered` / `__ready` |
 | `src/ui/App.tsx` | React UI: panel buttons, walk pad, hint line, and the react-three-fiber `<Canvas>` that hosts the renderer (WebGL, or `SoftRenderer` through the `gl` factory with `frameloop="never"`) |
 | `src/ui/Plan2D.tsx` | 2D plan overlay as React SVG elements (all layout texts escaped by React); in edit mode the selection is its rotated outline, red when it collides or stands where its floor has no floor (with a note); a 多选 group = every member's outline + a dashed outer rect and the 「已选 N 件」 card |
+| `src/ui/ShoppingList.tsx` | 清单 overlay: 按商品 / 按楼层 rows from the edit store's items, totals, budget bar, CSV download, print |
+| `src/shopping.ts` | Pure shopping list: `shoppingList(items, catalog)` (rows by product and by floor, totals, price dates), `toCsv`, money format; shared by the UI, check.ts and the tests |
 | `src/ui/EditBar.tsx` | 2D edit toolbar (编辑, undo/redo, 添加 + prefab picker, 多选 toggle + group row, nudge, rotate, wall distances, 复原这件, 复制一件, 移到 2F/1F, 删除, unsaved badge, 复制改动, 全部丢弃) and the autosave notes |
 | `src/edit/geom.ts` | Pure editor geometry: delta snap, wall snap, oriented boxes (SAT), rotation about the footprint centre |
 | `src/edit/model.ts` | Editor rules on top of the builder's item records: which items move (`movable`), footprint, collisions (per-mesh boxes vs other furniture on the floor, house walk colliders and plan walls; meshes under 3 cm such as rugs never collide), drag pose, floor check (`floorProblem`: 2F void, past the 1F end), 多选 group drag (wall snap on the outer rect) and rotate |
-| `src/edit/edits.ts` | Edits v2 data helpers: types, item hash, next free id / name, parse / serialize |
+| `src/edit/edits.ts` | Edits v2 data helpers: types, item hash, next free id / name, parse / serialize, `migrateItem` (old KALLAX buy lines in saved added items) |
 | `src/edit/apply.ts` | `applyEdits(furniture, edits)`: pure, browser-safe; used by `npm run apply-edits` (and phase 4's GitHub save) |
 | `src/edit/store.ts` | Unsaved edits (moves, added, deleted), undo/redo history (group steps for 多选: `commitMany` / `removeMany`), localStorage autosave (load, v1 migration, reconcile with the repo), 复制改动 text |
 | `src/three/builder.ts` | Builds three.js objects, colliders, fading walls, labels and the walking floor-height function from the layout; keeps a record per item; after the build `placeItem()` moves one (group, its colliders in place, labels), `addItem()` / `removeItem()` add or take out one (colliders / plan rects spliced in place, geometries and label textures disposed; shared materials kept) |
@@ -97,7 +107,7 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `tools/schema.ts` | Writes `schema/*.schema.json` |
 | `tools/apply-edits.ts` | `npm run apply-edits <edits.json>`: writes 2D-editor edits (复制改动) into `furniture.json`, validated |
 | `tools/migrate-1b.ts` | One-off phase-1b migration from the old `layout.json` with its acceptance diff (kept until the migration is signed off) |
-| `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, 2D editor E2E, pixel diff, in-process `vite preview` helper |
+| `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/listtest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, 2D editor E2E, 清单 E2E, pixel diff, in-process `vite preview` helper |
 
 ## Data files
 
@@ -106,15 +116,20 @@ Every file has `"$schema"` (its JSON Schema in `schema/`) and `"schemaVersion": 
 `src/project.ts` (`composeLayout`) merges a project and the catalog into one in-memory layout: house items first, then furniture; materials = catalog + the house's `materials` overrides.
 
 ```jsonc
-// catalog/ikea.json — one entry per IKEA product (prices come in a later phase)
-{ "products": [ { "id": "kallax-77x77", "name": "KALLAX 搁架", "size": "77×77", "note"?: "..." } ] }
+// catalog/ikea.json — one entry per IKEA product; currency = the prices' currency (check.ts warns when it is not the project's)
+{ "currency": "CNY",
+  "products": [ { "id": "kallax-77x77-doors", "name": "KALLAX 搁架 带门", "size": "77×77", "note"?: "...",
+    "price"?: 419,                    // per unit as sold on ikea.cn (≥ 0); no price = 「未定价」 in the 清单
+    "priceDate"?: "2026-12-13",       // YYYY-MM-DD the price was read; required with price, not allowed without
+    "url"?: "https://www.ikea.cn/cn/zh/p/…/",   // the product page (https)
+    "priceNote"?: "一对（2 片）" } ] }  // what a set's price covers (shown under the product in the 清单)
 // catalog/prefabs.json — reusable part lists ("$name" materials are filled from the item's "vars")
 { "prefabs": { "lisabo-chair": { "note"?: "...", "buy"?: [{ "product": "lisabo-chair" }], "parts": [...] } } }  // buy: what an item added in the editor (添加) gets
 // catalog/materials.json — MeshStandardMaterial options; "side": "double"
 { "materials": { "oak": { "color": "#c39a6b", "roughness": 0.6 }, ... } }
 
 // projects/<id>/project.json
-{ "id": "aoyuan-loft", "name": "Kan 的西安 Loft", "currency": "CNY" }
+{ "id": "aoyuan-loft", "name": "Kan 的西安 Loft", "currency": "CNY", "budget"?: 50000 }   // budget: the 清单 budget bar, in the project currency (IKEA only; no delivery / assembly)
 
 // projects/<id>/house.json
 {
@@ -151,7 +166,7 @@ Every file has `"$schema"` (its JSON Schema in `schema/`) and `"schemaVersion": 
 
 The 2D size card and `check.ts` list show each `buy` line as the product's `name` + `size`, ` ×qty` when more than 1, and the line's `note` in （）.
 
-`check.ts` fails on: zod schema errors (unknown fields, part types, ids that are not kebab-case …), unknown `buy.product`, prefab or material (in `mat`, poster `frame`, `vars`, `stairs.materials`, and the names the builder uses itself: `glass`, `brass`, `white`, `window`, `bulb`, `wall`, `oak`), duplicate item ids across house + furniture, and anything the builder rejects. It warns about catalog entries no project uses.
+`check.ts` fails on: zod schema errors (unknown fields, part types, ids that are not kebab-case …), unknown `buy.product`, prefab or material (in `mat`, poster `frame`, `vars`, `stairs.materials`, and the names the builder uses itself: `glass`, `brass`, `white`, `window`, `bulb`, `wall`, `oak`), duplicate item ids across house + furniture, and anything the builder rejects. It warns about catalog entries no project uses, products in `buy` lines without a price (one line listing them) and a catalog `currency` other than the project's, and prints each project's 清单 totals (要买 / 已有 / 未定价).
 
 Part types (`"t"`):
 

@@ -190,7 +190,7 @@
       "level": 1,
       "pos": [0, 1.45],
       "prefab": "kallax-2x2-doors",
-      "buy": [{"product": "kallax-77x77"}, {"product": "kallax-door-insert", "qty": 4}]
+      "buy": [{"product": "kallax-77x77-doors"}]
     },
     {
       "id": "kallax-2",
@@ -198,7 +198,7 @@
       "level": 1,
       "pos": [0, 2.22],
       "prefab": "kallax-2x2-doors",
-      "buy": [{"product": "kallax-77x77"}, {"product": "kallax-door-insert", "qty": 4}]
+      "buy": [{"product": "kallax-77x77-doors"}]
     },
     {
       "id": "music",
