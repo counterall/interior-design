@@ -471,9 +471,11 @@ export class Viewer {
     if (!d) return;
     this.drag2 = null; this.ui.dragging = false;
     if (this.controls2) this.controls2.enabled = this.ui.view === '2d' && !this.ui.walk;
-    if (commit && d.moved) this.store.commit(d.id, d.cur);
+    const wasSel = this.ui.sel?.id === d.id;
+    // a wall item's drag may also change its elev (lifted onto the 2F step): syncScene rebuilds it then (the preview only moved it)
+    if (commit && d.moved) { if (this.store.commit(d.id, d.cur)) this.syncScene([d.id]); }
     else if (d.moved) this.place(d.id, d.start);
-    if (this.ui.sel?.id === d.id) this.select2D(d.id); else this.emit();
+    if (wasSel) this.select2D(d.id); else this.emit(); // a rebuild (syncScene) clears the selection: select it again
     this.render2D();
   }
   /** edit-mode tap: the selected item again -> the next item stacked under the point; empty floor -> deselect */
