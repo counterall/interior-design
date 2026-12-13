@@ -157,6 +157,9 @@ export function wallSegment(built: Built, rec: ItemRecord, pose: Pose, face?: nu
       return ([[p1, a.t1], [a.t2, p2]] as [number, number][]).filter(([u, v]) => v - u > 1e-3);
     });
   }
+  // never past the floor's edge along the wall (the end face of the front shell wall shares x 2.4 with the AC-room wall)
+  const tmax = axis === 'x' ? ((pose.level ?? rec.level) === 2 ? built.bounds.D : built.bounds.D1) : built.bounds.W;
+  parts = parts.map(([p1, p2]): [number, number] => [Math.max(0, p1), Math.min(tmax, p2)]).filter(([u, v]) => v - u > 1e-3);
   if (!parts.length) return { n, axis, face: F, seg: null };
   const c = (f.t1 + f.t2) / 2, dist = (p: [number, number]) => (c < p[0] ? p[0] - c : c > p[1] ? c - p[1] : 0);
   const seg = parts.reduce((b, p) => (dist(p) < dist(b) ? p : b));
@@ -194,15 +197,14 @@ export interface HeightInfo { raised2: (Rect & { h: number })[]; ceil: Record<1 
 export const heightInfo = (dims: { CEIL1?: number; CEIL2?: number }, floors?: Record<string, { raised?: { x: [number, number]; z: [number, number]; h: number }[] }>): HeightInfo =>
   ({ raised2: (floors?.['2']?.raised ?? []).map(a => ({ x1: a.x[0], x2: a.x[1], z1: a.z[0], z2: a.z[1], h: a.h })), ceil: { 1: dims.CEIL1 ?? Infinity, 2: dims.CEIL2 ?? Infinity } });
 
-/** height of the floor under a plan point above its level's floor (the 2F recess step is 18 cm up) */
-export const floorUnder = (hi: HeightInfo, level: number, [x, z]: XZ): number =>
-  level === 2 ? (hi.raised2.find(a => x >= a.x1 && x < a.x2 && z >= a.z1 && z <= a.z2)?.h ?? 0) : 0;
+/** height of the floor under a plan rect above its level's floor: the highest raised area it overlaps (the 2F recess step is 18 cm up) */
+export const floorUnder = (hi: HeightInfo, level: number, r: Rect): number =>
+  level === 2 ? Math.max(0, ...hi.raised2.filter(a => Math.min(r.x2, a.x2) - Math.max(r.x1, a.x1) > EPS && Math.min(r.z2, a.z2) - Math.max(r.z1, a.z1) > EPS).map(a => a.h)) : 0;
 
-/** an item's height at `pose`: bottom of its boxes above the floor under it (离地), top above its level's floor, the floor step */
+/** an item's height at `pose`: bottom of its boxes above the floor under its footprint (离地), top above its level's floor, the step */
 export function itemHeight(rec: ItemRecord, pose: Pose, hi: HeightInfo): { bottom: number; top: number; step: number } {
-  const u = unionBox(rec.boxes), e = pose.elev ?? 0, r = footprint(rec, pose).rect;
-  // the point just in front of the item's footprint centre (a wall item's floor is the room's, not the wall's)
-  const step = floorUnder(hi, pose.level ?? rec.level, [(r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2]);
+  const u = unionBox(rec.boxes), e = pose.elev ?? 0;
+  const step = floorUnder(hi, pose.level ?? rec.level, footprint(rec, pose).rect);
   return { bottom: e + u.min[1] - step, top: e + u.max[1], step };
 }
 
@@ -212,6 +214,12 @@ export function elevFor(rec: ItemRecord, pose: Pose, bottom: number, hi: HeightI
   const lo = step - u.min[1], up = ceil - u.max[1];
   return roundPos(Math.max(lo, Math.min(up, bottom + step - u.min[1])));
 }
+
+/** the pose with its elev clamped as elevFor does (after a slide onto the step its bottom must not sink into it) */
+export const clampElev = (rec: ItemRecord, pose: Pose, hi: HeightInfo): Pose => {
+  const e = elevFor(rec, pose, itemHeight(rec, pose, hi).bottom, hi);
+  return Math.abs(e - (pose.elev ?? 0)) < 1e-9 ? pose : { ...pose, elev: e };
+};
 
 /** a wall item's own boxes for collisions: the part behind its wall face (up to WALL_CONTACT inside the wall) trimmed off, so the
  *  wall it hangs on never counts; flat boxes (picture ledges) count too */
@@ -247,7 +255,8 @@ export function wallCollides(built: Built, id: string, pose: Pose, poses: (id: s
   if (!mine.length) return false;
   const w = wallSegment(built, rec, pose), others: Obb[] = [];
   for (const o of house) {
-    if (!w || Math.abs(o.u[0]) !== 1) { others.push(o); continue; } // rotated: keep as it is
+    const ux = Math.abs(o.u[0]);
+    if (!w || (Math.abs(ux - 1) > 1e-9 && ux > 1e-9)) { others.push(o); continue; } // rotated off the axes: keep as it is
     const r = obbRect(o), a = along(r, w.axis), s = w.n[0] || w.n[1];
     if (!(a.n1 < w.face - EPS && a.n2 > w.face + EPS)) { others.push(o); continue; }
     const n1 = s > 0 ? w.face + WALL_CONTACT : a.n1, n2 = s > 0 ? a.n2 : w.face - WALL_CONTACT;
@@ -261,12 +270,14 @@ export function wallCollides(built: Built, id: string, pose: Pose, poses: (id: s
 }
 
 /** 复制一件 of a wall item: on the same wall stretch next to the original, its width + WALL_DUP_GAP along the wall (the + side
- *  first, else the − side); when neither fits, the + side kept inside the stretch. Same height, rotY and level */
-export function wallDupPose(built: Built, rec: ItemRecord, p0: Pose): Pose {
+ *  first, else the − side); a side where the copy overlaps nothing (`clear`, e.g. !wallCollides) wins over one that only fits the
+ *  stretch; when neither fits, the + side kept inside the stretch. Same height, rotY and level */
+export function wallDupPose(built: Built, rec: ItemRecord, p0: Pose, clear: (p: Pose) => boolean = () => true): Pose {
   const w = wallSegment(built, rec, p0), r = footprint(rec, p0).rect, ti = w?.axis === 'z' ? 0 : 1;
   const off = (ti === 1 ? r.z2 - r.z1 : r.x2 - r.x1) + WALL_DUP_GAP;
   const cands = [off, -off].map(d => { const pos: XZ = [p0.pos[0], p0.pos[1]]; pos[ti] = roundPos(pos[ti] + d); return { ...p0, pos }; });
-  return (w?.seg && cands.find(c => fitsWall(built, rec, p0, c))) || constrainWall(built, rec, p0, cands[0]);
+  const fit = w?.seg ? cands.filter(c => fitsWall(built, rec, p0, c)) : [];
+  return fit.find(clear) ?? fit[0] ?? constrainWall(built, rec, p0, cands[0]);
 }
 
 /**

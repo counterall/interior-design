@@ -65,7 +65,7 @@ export function EditBar({ viewer, edit, dragging, step, sel }: { viewer: Viewer;
   const badge = st.count > 0 && <span className="badge" id="edit-count">有 {st.count} 处未保存改动</span>;
   const nudge = (k: string, dx: number, dz: number, label: string, title: string, disabled?: boolean) => <Btn data-nudge={k} title={title} disabled={disabled} onClick={() => viewer.nudge(dx, dz)}>{label}</Btn>;
   // wall items slide along their wall only: the arrows across it are disabled
-  const wallAxis = sel?.wall?.axis, across = (axis: 'x' | 'z') => !!wallAxis && wallAxis !== axis;
+  const wallAxis = sel?.wall?.slide, across = (axis: 'x' | 'z') => !!wallAxis && wallAxis !== axis;
 
   return (
     <>

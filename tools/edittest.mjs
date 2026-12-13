@@ -488,7 +488,7 @@ await withSite(target, async site => {
     await p.mouse.click(ms.x, ms.y);
     let s = await sel();
     check('2c: tap on the wall strip selects mosslanda (hidden, above the cut)', s?.id === 'mosslanda' && s.movable === true, JSON.stringify(s && { id: s.id }));
-    check('2c: mosslanda selection: bounds from the footprint, 离地 1500 mm, slides along z', near(s.x1, 0) && near(s.x2, 0.12) && Math.round(s.height * 1000) === 1500 && s.wall?.axis === 'z', JSON.stringify(s));
+    check('2c: mosslanda selection: bounds from the footprint, 离地 1500 mm, slides along z', near(s.x1, 0) && near(s.x2, 0.12) && Math.round(s.height * 1000) === 1500 && s.wall?.slide === 'z', JSON.stringify(s));
     check('2c: wall item toolbar: ▲▼ only, no rotation / floor / 离左墙, 离窗墙 + 离地', await p.evaluate(() => {
       const d = k => document.querySelector(`[data-nudge="${k}"]`)?.disabled;
       return d('l') && d('r') && !d('u') && !d('d') && !document.querySelector('#rot, #rot-cw, #rot-ccw, #move-level, #dist-x') && !!document.querySelector('#dist-z') && !!document.querySelector('#elev') && document.querySelector('#sel-height')?.textContent.includes('1500');

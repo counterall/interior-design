@@ -21,7 +21,7 @@ export interface PlanSel {
   added?: boolean;
   moved?: boolean;
   /** wall items (mount): the axis they slide along (x: a wall along x, 离左墙; z: 离窗墙) */
-  wall?: { axis: 'x' | 'z' };
+  wall?: { slide: 'x' | 'z' };
   /** wall items: bottom of the item above the floor under it (离地) and its top above the level's floor, m */
   height?: number;
   top?: number;

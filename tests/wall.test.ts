@@ -7,7 +7,7 @@ import type { Layout } from '../src/layout';
 import { layout as realLayout, files, catalog } from '../src/currentProject';
 import type { Pose } from '../src/edit/geom';
 import {
-  constrainWall, elevFor, faceDir, fitsWall, footprint, heightInfo, itemHeight, nearestWallPose, poseOf, wallCollides, wallDupPose, wallItemObbs, wallSegment,
+  clampElev, constrainWall, elevFor, faceDir, fitsWall, footprint, heightInfo, itemHeight, nearestWallPose, poseOf, wallCollides, wallDupPose, wallItemObbs, wallSegment,
   type HeightInfo,
 } from '../src/edit/model';
 import { EditStore, changesText } from '../src/edit/store';
@@ -49,8 +49,17 @@ describe('wall segment (real project)', () => {
   });
   it('1F: sofa-art on the right wall between the AC room and the shaft; mosslanda on the left wall up to the kitchen wall', () => {
     expect(seg('sofa-art')).toMatchObject({ axis: 'x', face: 3.4, seg: [1, 8.57] });
+    expect(seg('mosslanda')!.seg![0]).toBe(0); // the window reveal (z < 0) is past the floor edge
     expect(seg('mosslanda')!.seg![0]).toBeCloseTo(0, 6);
     expect(seg('mosslanda')!.seg![1]).toBeCloseTo(5.15, 6);
+  });
+  it('the AC-room wall face (x 2.4, facing −x) stops at the floor edge, not in the window reveal', () => {
+    const it: FurnitureItem = { id: 'probe', name: 'p', level: 1, pos: [2.4, 0.3], mount: '+x', prefab: 'silverhojden-50x70', rotY: 180 };
+    const b2 = build({ ...realLayout, items: [...realLayout.items, { ...it, source: 'furniture' }] });
+    const s = wallSegment(b2, b2.records.probe, { pos: [2.4, 0.5], rotY: 180, level: 1 })!;
+    expect(s).toMatchObject({ axis: 'x', face: 2.4, n: [-1, 0] });
+    expect(s.seg![0]).toBe(0);
+    expect(s.seg![1]).toBeCloseTo(1, 6);
   });
   it('a window breaks a stretch too (a frame on the 2F front wall, facing +z)', () => {
     const it: FurnitureItem = { id: 'probe', name: 'p', level: 2, pos: [3, 0], mount: '+x', prefab: 'silverhojden-50x70', rotY: -90 };
@@ -95,6 +104,13 @@ describe('height (离地)', () => {
     const m = itemHeight(rec('recess-mirror'), cur('recess-mirror'), hi);
     expect(m.step).toBeCloseTo(0.18, 6);
     expect(m.bottom).toBeCloseTo(0.12, 6);
+  });
+  it('a slide onto the step: clampElev lifts the bottom back onto it; an item over the step edge counts the step', () => {
+    const p = { ...cur('recess-mirror'), pos: [0.03, 8.5] as [number, number], elev: -0.3 }; // bottom on the slab, off the step
+    expect(itemHeight(rec('recess-mirror'), p, hi).bottom).toBeCloseTo(0, 6);
+    const on = clampElev(rec('recess-mirror'), { ...p, pos: [0.03, 9.7] }, hi);
+    expect(on.elev).toBeCloseTo(-0.12, 6);
+    expect(itemHeight(rec('recess-mirror'), { ...p, pos: [0.03, 9.5] }, hi).step).toBeCloseTo(0.18, 6); // z 9.3–9.7 over the edge 9.47
   });
   it('elevFor: wanted bottom -> elev, clamped to the floor (step included) and the ceiling (CEIL1 / CEIL2)', () => {
     expect(elevFor(rec('frame-2'), cur('frame-2'), 1.2, hi)).toBeCloseTo(0.15, 6);
@@ -195,7 +211,13 @@ describe('duplicate / add on a wall', () => {
   const b = build(), rec = (id: string) => b.records[id], cur = (id: string): Pose => ({ ...poseOf(rec(id).item), level: rec(id).level as 1 | 2, elev: 0 });
   it('a copy goes next to the original on the same stretch (width + 10 cm), else the other side', () => {
     expect(wallDupPose(b, rec('frame-3'), cur('frame-3')).pos).toEqual([0, 5.75 + 0.6]); // + side fits (stretch to z 11.07)
-    expect(wallDupPose(b, rec('frame-2'), cur('frame-2')).pos).toEqual([0, 3.885]); // + side hits the pillar: − side (over frame-1: red, not blocked)
+    expect(wallDupPose(b, rec('frame-2'), cur('frame-2')).pos).toEqual([0, 3.885]); // + side hits the pillar: − side (only fits)
+    // a side that overlaps nothing wins: frame-3's + side (z 6.35) lands on frame-4, its − side (z 5.15) is past the pillar: + kept
+    const clearOf = (id: string) => (p: Pose) => !wallCollides(b, id, p, i => poseOf(b.records[i].item));
+    expect(clearOf('frame-3')(wallDupPose(b, rec('frame-3'), cur('frame-3')))).toBe(false);
+    expect(wallDupPose(b, rec('frame-1'), cur('frame-1'), clearOf('frame-1')).pos).toEqual([0, 3.835 + 0.6]); // only + fits (partition)
+    const one = wallDupPose(b, rec('frame-4'), cur('frame-4'), clearOf('frame-4'));
+    expect(one.pos).toEqual([0, 7]); // + side: clear of frame-3 (− side z 5.8 lands on it)
     const e = { ...cur('frame-2'), elev: 0.2 };
     expect(wallDupPose(b, rec('frame-2'), e).elev).toBe(0.2);
   });

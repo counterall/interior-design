@@ -13,7 +13,7 @@ import type { FurnitureItem, ItemComposer } from './project';
 import { EditStore, changesText } from './edit/store';
 import { withPose } from './edit/edits';
 import {
-  collides, constrainWall, dragPose, elevFor, floorInfo, floorProblem, footprint, heightInfo, houseObstacles, isWallItem, itemHeight, movable,
+  clampElev, collides, constrainWall, dragPose, elevFor, floorInfo, floorProblem, footprint, heightInfo, houseObstacles, isWallItem, itemHeight, movable,
   nearestWallPose, wallCollides, wallDupPose, wallObstacles, wallRects, wallSegment, type FloorInfo, type HeightInfo,
 } from './edit/model';
 import { distToPoly, normRot, roundPos, rotateAbout, snapDelta, type Obb, type Pose, type Rect, type XZ } from './edit/geom';
@@ -375,7 +375,7 @@ export class Viewer {
     const lv = this.lv2(), out: { id: string; a: XZ; b: XZ; hit: Rect }[] = [];
     const [ax] = this.P(0, 0), [bx] = this.P(1, 0), pxPerM = Math.abs(bx - ax) || 1, deep = WALL_HIT_PX / pxPerM;
     for (const rec of Object.values(this.built.records)) {
-      if (rec.level !== lv || rec.item.source !== 'furniture' || !isWallItem(rec.item) || !rec.boxes.length) continue;
+      if (rec.level !== lv || rec.item.source !== 'furniture' || !isWallItem(rec.item) || !pickable(rec.item) || !rec.boxes.length) continue;
       const id = rec.item.id, pose = this.livePose(id), w = wallSegment(this.built, rec, pose);
       if (!w) continue;
       const r = footprint(rec, pose).rect, s = w.n[0] || w.n[1];
@@ -428,7 +428,7 @@ export class Viewer {
       });
       if (wall) { // bounds from the footprint: frames hidden above the plan cut have no visible meshes
         const w = wallSegment(this.built, rec, pose), h = itemHeight(rec, pose, this.heights);
-        Object.assign(this.ui.sel, { ...fp.rect, wall: { axis: w?.axis === 'z' ? 'x' : 'z' }, height: h.bottom, top: h.top });
+        Object.assign(this.ui.sel, { ...fp.rect, wall: { slide: w?.axis === 'z' ? 'x' : 'z' }, height: h.bottom, top: h.top }); // slides across its normal axis
       }
     }
     this.emit();
@@ -496,7 +496,7 @@ export class Viewer {
     const cur = this.store.pose(sel.id), rec = this.built.records[sel.id];
     let pose = f(cur, sel.id);
     pose.pos = [roundPos(pose.pos[0]), roundPos(pose.pos[1])];
-    if (rec && isWallItem(rec.item)) pose = constrainWall(this.built, rec, cur, pose); // wall items stay on their wall line and stretch
+    if (rec && isWallItem(rec.item)) pose = clampElev(rec, constrainWall(this.built, rec, cur, pose), this.heights); // on their wall line and stretch, above the floor under them
     if (!this.store.commit(sel.id, pose, merge)) return;
     this.syncScene([sel.id]); this.select2D(sel.id); this.render2D();
   }
@@ -514,7 +514,7 @@ export class Viewer {
     const rec = this.built.records[id], w = wallSegment(this.built, rec, start), ti = w?.axis === 'z' ? 0 : 1;
     const dt = free ? delta[ti] : snapDelta(delta[ti]), pos: XZ = [start.pos[0], start.pos[1]];
     pos[ti] += dt;
-    return constrainWall(this.built, rec, start, { ...start, pos });
+    return clampElev(rec, constrainWall(this.built, rec, start, { ...start, pos }), this.heights);
   }
   /** 离地: the selected wall item's bottom (mm) above the floor under it, clamped to the floor and the ceiling */
   setHeight(mm: number, id?: string) {
@@ -602,7 +602,8 @@ export class Viewer {
     let pose: Pose;
     if (isWallItem(rec.item)) {
       // wall item: next to the original on the same wall stretch, its width + 10 cm along the wall (else the other side), same height
-      pose = wallDupPose(this.built, rec, p0);
+      const wo = this.wallObs[rec.level] ??= wallObstacles(this.built, rec.level);
+      pose = wallDupPose(this.built, rec, p0, p => !wallCollides(this.built, id, p, i => this.livePose(i), wo));
     } else {
       const depth = (p0.level === 2 ? this.floor.D : this.floor.D1) + 1e-6, W = this.floor.W + 1e-6;
       const fits = (p: typeof p0) => { const r = footprint(rec, p).rect; return r.x1 >= -1e-6 && r.x2 <= W && r.z1 >= -1e-6 && r.z2 <= depth; };
@@ -660,8 +661,8 @@ export class Viewer {
   moveSelToLevel(lv: 1 | 2) {
     const id = this.editable();
     if (!id) return;
-    const p = this.store.pose(id);
     if (this.selWall()) return; // wall items stay on their wall (moving one to another wall / floor: ask the designer)
+    const p = this.store.pose(id);
     if (p.level !== lv && this.store.commit(id, { ...p, level: lv })) this.applyStore([id]);
   }
   /** 复制改动 text */
