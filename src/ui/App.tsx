@@ -129,7 +129,8 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
     const el = hintRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(placeCard); ro.observe(el);
-    return () => ro.disconnect();
+    addEventListener('resize', placeCard); // the hint also moves without changing size (the 600 px breakpoint)
+    return () => { ro.disconnect(); removeEventListener('resize', placeCard); };
   }, [placeCard]);
   const is2d = s.view === '2d' && !s.walk, is3d = s.view === '3d' && !s.walk;
   const { layout } = viewer, twoFloors = viewer.built.levels === 2, stairs = layout.stairs ? ' · 楼梯可以走上去' : '';
