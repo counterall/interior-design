@@ -1,61 +1,129 @@
-// Edit state of the 2D furniture editor (pure: no DOM; storage is injected). Holds the unsaved overrides of furniture
-// poses (pos + rotY) on top of the repo's furniture.json, the undo/redo history (snapshots of the overrides map) and the
-// "copy changes" text. React reads it through subscribe()/getSnapshot() like the Viewer.
+// Edit state of the 2D furniture editor (pure: no DOM; storage is injected). Holds the unsaved Edits (src/edit/edits.ts:
+// moves, added and deleted items) on top of the repo's furniture.json, the undo/redo history (snapshots of the whole Edits
+// object) and the "copy changes" text. React reads it through subscribe()/getSnapshot() like the Viewer.
 //
-// Autosave format (localStorage key `interior-design:v1:<projectId>:overrides`):
-//   { [itemId]: { base: {pos, rotY}, value: {pos, rotY} } }   base = the repo values when the edit started
+// Autosave: localStorage key `interior-design:v2:<projectId>:edits` = an Edits v2 JSON ({ version: 2, moves, added, deleted }).
+// The phase-2a key `interior-design:v1:<projectId>:overrides` ({ [id]: { base: {pos, rotY}, value: {pos, rotY} } }) is
+// migrated on load; main.tsx removes it once the v2 write has succeeded.
 import { formatJson } from '../format.ts';
+import type { FurnitureItem } from '../project.ts';
 import { normRot, samePose, type Pose } from './geom.ts';
+import {
+  editCount, emptyEdits, isAddedItem, isPose, itemHash, itemPose, nextId, nextName, parseEdits, sameExceptPose, stableJson, toFile, withPose,
+  type Added, type Edits, type Move,
+} from './edits.ts';
 
-export type Override = { base: Pose; value: Pose };
-export type Overrides = Record<string, Override>;
+export type { Edits } from './edits.ts';
 export interface StorageLike { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
-export interface EditSnapshot { count: number; canUndo: boolean; canRedo: boolean; overrides: Overrides; warning: string | null }
+export interface EditSnapshot { count: number; canUndo: boolean; canRedo: boolean; edits: Edits; warning: string | null }
 
 export const MAX_HISTORY = 200;
 /** rapid nudges of one item within this many ms merge into one undo step */
 export const MERGE_MS = 800;
-export const storageKey = (projectId: string) => `interior-design:v1:${projectId}:overrides`;
+export const storageKey = (projectId: string) => `interior-design:v2:${projectId}:edits`;
+/** the phase-2a autosave key (moves only), migrated on load */
+export const legacyStorageKey = (projectId: string) => `interior-design:v1:${projectId}:overrides`;
+const NO_STORAGE = '浏览器不允许本地存储：改动不会自动保存，关闭页面前请先「复制改动」';
 
-const copyPose = (p: Pose): Pose => ({ pos: [p.pos[0], p.pos[1]], rotY: p.rotY });
-const isPose = (p: unknown): p is Pose => {
-  const o = p as Pose;
-  return !!o && Array.isArray(o.pos) && o.pos.length === 2 && o.pos.every(n => typeof n === 'number' && Number.isFinite(n)) && typeof o.rotY === 'number' && Number.isFinite(o.rotY);
-};
+const copyPose = (p: Pose): Pose => ({ pos: [p.pos[0], p.pos[1]], rotY: p.rotY, level: p.level ?? 1, elev: p.elev ?? 0 });
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+
+export interface ReconcileOpts {
+  /** ids that are not furniture but taken (house items, the stairs) */
+  reserved?: Iterable<string>;
+  names?: Record<string, string>;
+  /** extra check of an added item (e.g. it composes: known prefab / products); returns an error text or null */
+  validate?: (item: FurnitureItem) => string | null;
+}
 
 /**
- * Saved overrides vs the current repo values: drop overrides equal to the repo value (silently), overrides whose base
- * differs from the repo value (the agent changed the item since: the repo wins) and unknown ids, with a note for each.
+ * Saved edits vs the current repo (furniture.json items by id). The repo wins whenever it changed since the edit started:
+ * - moves: equal to the repo now -> dropped silently (the copied change was committed); base differs -> dropped with a note;
+ * - deletes: base hash differs from the repo item -> dropped with a note;
+ * - moves of items no longer in the repo: dropped with a note; deletes of them: dropped silently (the delete was applied);
+ * - added: an id now in the repo is dropped silently when the repo item equals the local one apart from pos / rotY / level
+ *   (it was committed), otherwise renamed to the next free id, with a note.
  */
-export function reconcile(saved: unknown, repo: Record<string, Pose>, names: Record<string, string> = {}): { overrides: Overrides; notes: string[] } {
-  const overrides: Overrides = {}, notes: string[] = [];
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return { overrides, notes };
-  for (const [id, o] of Object.entries(saved as Record<string, Override>)) {
-    if (!repo[id]) { notes.push(`「${id}」已不在家具清单里，丢弃了它的本地改动`); continue; }
-    if (!o || !isPose(o.base) || !isPose(o.value)) { notes.push(`「${names[id] || id}」的本地改动格式不对，已丢弃`); continue; }
-    if (samePose(o.value, repo[id])) continue; // already in the repo (e.g. the agent committed the copied change): nothing to keep
-    if (!samePose(o.base, repo[id])) { notes.push(`「${names[id] || id}」在仓库里已被修改，以仓库为准，丢弃了本地改动`); continue; }
-    overrides[id] = { base: copyPose(o.base), value: copyPose(o.value) };
+export function reconcile(saved: unknown, repo: Record<string, FurnitureItem>, opts: ReconcileOpts = {}): { edits: Edits; notes: string[] } {
+  const edits = emptyEdits(), notes: string[] = [], names = opts.names ?? {}, reserved = new Set(opts.reserved ?? []);
+  const parsed = parseEdits(saved);
+  if (!parsed) return { edits, notes };
+  const nm = (id: string) => names[id] || repo[id]?.name || id;
+  for (const [id, o] of Object.entries(parsed.deleted as Record<string, { base?: unknown }>)) {
+    if (!repo[id]) continue; // already gone from the repo (the agent applied the delete): nothing to keep
+    if (!o || typeof o.base !== 'string') { notes.push(`「${nm(id)}」的本地删除格式不对，已丢弃`); continue; }
+    if (o.base !== itemHash(repo[id])) { notes.push(`「${nm(id)}」在仓库里已被修改，以仓库为准，没有删除它`); continue; }
+    edits.deleted[id] = { base: o.base };
   }
-  return { overrides, notes };
+  for (const [id, o] of Object.entries(parsed.moves as Record<string, Move>)) {
+    if (edits.deleted[id]) continue; // a delete wins over a move of the same item
+    if (!repo[id]) { notes.push(`「${id}」已不在家具清单里，丢弃了它的本地改动`); continue; }
+    if (!o || !isPose(o.base) || !isPose(o.value)) { notes.push(`「${nm(id)}」的本地改动格式不对，已丢弃`); continue; }
+    const now = itemPose(repo[id]), base = copyPose(o.base), value = copyPose(o.value);
+    if (samePose(value, now)) continue; // already in the repo (e.g. the agent applied the copied change): nothing to keep
+    if (!samePose(base, now)) { notes.push(`「${nm(id)}」在仓库里已被修改，以仓库为准，丢弃了本地改动`); continue; }
+    edits.moves[id] = { base, value };
+  }
+  const taken = new Set([...reserved, ...Object.keys(repo), ...Object.keys(parsed.added), ...Object.keys(edits.deleted)]);
+  for (const [id, a] of Object.entries(parsed.added as Record<string, Added>)) {
+    if (!isAddedItem(id, a)) { notes.push(`新增的「${(a as Added)?.item?.name || id}」本地数据格式不对，已丢弃`); continue; }
+    const bad = opts.validate?.(a.item);
+    if (bad) { notes.push(`新增的「${a.item.name}」无法显示（${bad}），已丢弃`); continue; }
+    let item = clone(a.item);
+    if (repo[id] || reserved.has(id)) {
+      if (repo[id] && sameExceptPose(repo[id], item)) continue; // the agent committed this added item
+      const nid = nextId(id, taken);
+      taken.add(nid);
+      notes.push(`仓库里已有「${id}」：本地新增的「${item.name}」改名为 ${nid}`);
+      item = { ...item, id: nid };
+    }
+    edits.added[item.id] = { item, ...(a.from ? { from: a.from } : {}) };
+  }
+  return { edits, notes };
 }
 
-/** read + reconcile the autosaved overrides; storage errors (Safari private mode …) become a warning */
-export function loadOverrides(storage: StorageLike | null, key: string, repo: Record<string, Pose>, names?: Record<string, string>): { overrides: Overrides; notes: string[]; warning: string | null } {
-  if (!storage) return { overrides: {}, notes: [], warning: null };
-  let raw: string | null;
-  try { raw = storage.getItem(key); } catch { return { overrides: {}, notes: [], warning: '浏览器不允许本地存储：改动不会自动保存，关闭页面前请先「复制改动」' }; }
-  if (!raw) return { overrides: {}, notes: [], warning: null };
+/** phase-2a autosave ({ [id]: { base: {pos, rotY}, value: {pos, rotY} } }) -> Edits v2. v1 poses have no level / elev: both
+ *  base and value get the repo item's (moves never changed them), so the base check still matches */
+export function migrateV1(saved: unknown, repo: Record<string, FurnitureItem>): unknown {
+  const moves: Record<string, unknown> = {};
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    for (const [id, o] of Object.entries(saved as Record<string, { base?: Pose; value?: Pose }>)) {
+      const r = repo[id], fill = (p?: Pose) => (p && typeof p === 'object' ? { ...p, level: r?.level ?? 1, elev: r?.elev ?? 0 } : p);
+      moves[id] = { base: fill(o?.base), value: fill(o?.value) };
+    }
+  }
+  return { version: 2, moves, added: {}, deleted: {} };
+}
+
+/** read + reconcile the autosaved edits (v2 key, else the v1 key migrated: `migrated` = remove the v1 key once v2 is written);
+ *  storage errors (Safari private mode …) become a warning */
+export function loadEdits(storage: StorageLike | null, projectId: string, repo: Record<string, FurnitureItem>, opts: ReconcileOpts = {}):
+  { edits: Edits; notes: string[]; warning: string | null; migrated: boolean } {
+  const none = (warning: string | null, notes: string[] = []) => ({ edits: emptyEdits(), notes, warning, migrated: false });
+  if (!storage) return none(null);
+  let raw: string | null, v1: string | null = null;
+  try {
+    raw = storage.getItem(storageKey(projectId));
+    if (raw === null) v1 = storage.getItem(legacyStorageKey(projectId));
+  } catch { return none(NO_STORAGE); }
+  const migrated = raw === null && v1 !== null;
+  const text = raw ?? v1;
+  if (!text) return none(null);
   let saved: unknown;
-  try { saved = JSON.parse(raw); } catch { return { overrides: {}, notes: ['本地保存的改动无法读取，已丢弃'], warning: null }; }
-  return { ...reconcile(saved, repo, names), warning: null };
+  try { saved = JSON.parse(text); } catch { return { ...none(null, ['本地保存的改动无法读取，已丢弃']), migrated }; }
+  return { ...reconcile(migrated ? migrateV1(saved, repo) : saved, repo, opts), warning: null, migrated };
 }
 
-type Step = { before: Overrides; after: Overrides; ids: string[]; merge?: string; t: number };
+type Step = { before: Edits; after: Edits; ids: string[]; merge?: string; t: number };
+/** everything the edits say about one id (merge check: a merged step that ends where it started is dropped) */
+const entryOf = (e: Edits, id: string) => stableJson([e.moves[id] ?? null, e.added[id] ?? null, e.deleted[id] ?? null]);
 
 export class EditStore {
-  readonly repo: Record<string, Pose>;
-  private ov: Overrides;
+  /** furniture.json items by id (the repo state the edits apply to) */
+  readonly repo: Record<string, FurnitureItem>;
+  private readonly order: string[];
+  private readonly reserved: Set<string>;
+  private ed: Edits;
   private past: Step[] = [];
   private future: Step[] = [];
   private listeners = new Set<() => void>();
@@ -65,10 +133,14 @@ export class EditStore {
   private key: string;
   private now: () => number;
 
-  constructor(repo: Record<string, Pose>, opts: { overrides?: Overrides; storage?: StorageLike | null; key?: string; warning?: string | null; now?: () => number } = {}) {
-    this.repo = Object.fromEntries(Object.entries(repo).map(([k, p]) => [k, copyPose(p)]));
-    this.ov = { ...(opts.overrides || {}) };
-    this.storage = opts.storage ?? null; this.key = opts.key ?? 'overrides';
+  constructor(repo: FurnitureItem[] | Record<string, FurnitureItem>, opts: { edits?: Edits; storage?: StorageLike | null; key?: string; warning?: string | null; now?: () => number; reserved?: Iterable<string> } = {}) {
+    const list = Array.isArray(repo) ? repo : Object.values(repo);
+    this.repo = Object.fromEntries(list.map(i => [i.id, i]));
+    this.order = list.map(i => i.id);
+    this.reserved = new Set(opts.reserved ?? []);
+    const e = opts.edits ?? emptyEdits();
+    this.ed = { moves: { ...e.moves }, added: { ...e.added }, deleted: { ...e.deleted } };
+    this.storage = opts.storage ?? null; this.key = opts.key ?? 'edits';
     this.warning = opts.warning ?? null;
     this.now = opts.now ?? (() => Date.now());
     this.snap = this.makeSnapshot();
@@ -77,79 +149,132 @@ export class EditStore {
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   getSnapshot = () => this.snap;
   private makeSnapshot(): EditSnapshot {
-    return { count: Object.keys(this.ov).length, canUndo: this.past.length > 0, canRedo: this.future.length > 0, overrides: this.ov, warning: this.warning };
+    return { count: editCount(this.ed), canUndo: this.past.length > 0, canRedo: this.future.length > 0, edits: this.ed, warning: this.warning };
   }
   private changed() {
     this.persist();
     this.snap = this.makeSnapshot();
     for (const fn of this.listeners) fn();
   }
-  /** write the overrides to storage (removes the key when there are none); a failure becomes the warning */
-  persist() {
-    if (!this.storage) return;
+  /** write the edits to storage (removes the key when there are none); a failure becomes the warning. Returns success */
+  persist(): boolean {
+    if (!this.storage) return false;
     try {
-      if (Object.keys(this.ov).length) this.storage.setItem(this.key, JSON.stringify(this.ov)); else this.storage.removeItem(this.key);
-    } catch { this.warning = '浏览器不允许本地存储：改动不会自动保存，关闭页面前请先「复制改动」'; }
+      if (editCount(this.ed)) this.storage.setItem(this.key, JSON.stringify(toFile(this.ed))); else this.storage.removeItem(this.key);
+      return true;
+    } catch { this.warning = NO_STORAGE; return false; }
   }
 
-  /** current pose of an item: its override, else the repo value */
-  pose(id: string): Pose { return copyPose(this.ov[id]?.value ?? this.repo[id]); }
-  get overrides(): Overrides { return this.ov; }
-
-  /** set an item's pose as one undo step; returns false (no step) when nothing changes. `merge`: a key that merges
-   *  rapid repeated steps of the same item (nudge presses) into one */
-  commit(id: string, pose: Pose, merge?: string): boolean {
+  get edits(): Edits { return this.ed; }
+  /** is the item in the scene (a repo item not deleted, or an added one)? */
+  has(id: string): boolean { return (!!this.repo[id] && !this.ed.deleted[id]) || !!this.ed.added[id]; }
+  isAdded(id: string): boolean { return !!this.ed.added[id]; }
+  /** ids in the scene: repo order without the deleted ones, then the added ones */
+  ids(): string[] { return [...this.order.filter(id => !this.ed.deleted[id]), ...Object.keys(this.ed.added)]; }
+  /** current pose of an item: its move, the added item's own pose, else the repo value */
+  pose(id: string): Pose {
+    const m = this.ed.moves[id], a = this.ed.added[id];
+    if (m) return copyPose(m.value);
+    if (a) return itemPose(a.item);
     if (!this.repo[id]) throw new Error(`edit: unknown item "${id}"`);
-    const value: Pose = { pos: [pose.pos[0], pose.pos[1]], rotY: normRot(pose.rotY) };
-    if (samePose(value, this.pose(id))) return false;
-    const before = this.ov, after = { ...before };
-    if (samePose(value, this.repo[id])) delete after[id];
-    else after[id] = { base: copyPose(this.repo[id]), value };
-    this.apply(before, after, [id], merge);
+    return itemPose(this.repo[id]);
+  }
+  /** the item as it should be in the scene now (repo item + move, or the added item); null when deleted / unknown */
+  item(id: string): FurnitureItem | null {
+    if (this.ed.added[id]) return this.ed.added[id].item;
+    if (!this.repo[id] || this.ed.deleted[id]) return null;
+    return this.ed.moves[id] ? withPose(this.repo[id], this.ed.moves[id].value) : this.repo[id];
+  }
+  /** every id in use or reserved (house, repo furniture, added, deleted) */
+  takenIds(): string[] { return [...this.reserved, ...this.order, ...Object.keys(this.ed.added)]; }
+  /** names of the items in the scene */
+  names(): string[] { return this.ids().map(id => this.item(id)!.name); }
+  newId(src: string) { return nextId(src, this.takenIds()); }
+  newName(name: string) { return nextName(name, this.names()); }
+
+  /** set an item's pose as one undo step; returns false (no step) when nothing changes. Missing level / elev keep the current
+   *  ones. `merge`: a key that merges rapid repeated steps of the same item (nudge presses) into one */
+  commit(id: string, pose: Pose, merge?: string): boolean {
+    if (!this.has(id)) throw new Error(`edit: unknown item "${id}"`);
+    const cur = this.pose(id);
+    const value: Pose = { pos: [pose.pos[0], pose.pos[1]], rotY: normRot(pose.rotY), level: pose.level ?? cur.level, elev: pose.elev ?? cur.elev };
+    if (samePose(value, cur)) return false;
+    const after = this.copy();
+    const a = this.ed.added[id];
+    if (a) after.added[id] = { ...a, item: withPose(a.item, value) };
+    else {
+      const base = itemPose(this.repo[id]);
+      if (samePose(value, base)) delete after.moves[id]; else after.moves[id] = { base, value };
+    }
+    this.apply(after, [id], merge);
     return true;
   }
-  /** 复原这件: back to the repo value (one step) */
-  revert(id: string): boolean { return this.ov[id] ? this.commit(id, this.repo[id]) : false; }
-  /** 全部丢弃: drop every override (one step) */
+  /** 复原这件: a moved repo item back to the repo pose (one step) */
+  revert(id: string): boolean { return this.ed.moves[id] ? this.commit(id, itemPose(this.repo[id])) : false; }
+  /** add an item (复制一件 / 添加) as one step; `from` = source id or "prefab:<name>". The id must be free */
+  add(item: FurnitureItem, from?: string): void {
+    if (this.has(item.id) || this.takenIds().includes(item.id)) throw new Error(`edit: id "${item.id}" is taken`);
+    const after = this.copy();
+    after.added[item.id] = { item: clone(item), ...(from ? { from } : {}) };
+    this.apply(after, [item.id]);
+  }
+  /** 删除: an added item disappears, a repo item becomes a tombstone (its move goes with it); one step */
+  remove(id: string): boolean {
+    if (!this.has(id)) return false;
+    const after = this.copy();
+    if (after.added[id]) delete after.added[id];
+    else { delete after.moves[id]; after.deleted[id] = { base: itemHash(this.repo[id]) }; }
+    this.apply(after, [id]);
+    return true;
+  }
+  /** 全部丢弃: drop every edit (one step); returns the ids it touched */
   discardAll(): string[] {
-    const ids = Object.keys(this.ov);
-    if (ids.length) this.apply(this.ov, {}, ids);
+    const ids = [...new Set([...Object.keys(this.ed.moves), ...Object.keys(this.ed.added), ...Object.keys(this.ed.deleted)])];
+    if (ids.length) this.apply(emptyEdits(), ids);
     return ids;
   }
-  private apply(before: Overrides, after: Overrides, ids: string[], merge?: string) {
-    const t = this.now(), last = this.past[this.past.length - 1];
+  private copy(): Edits { return { moves: { ...this.ed.moves }, added: { ...this.ed.added }, deleted: { ...this.ed.deleted } }; }
+  private apply(after: Edits, ids: string[], merge?: string) {
+    const before = this.ed, t = this.now(), last = this.past[this.past.length - 1];
     if (merge && last && last.merge === merge && last.ids.length === 1 && last.ids[0] === ids[0] && t - last.t < MERGE_MS) {
       last.after = after; last.t = t;
-      if (JSON.stringify(last.after[ids[0]] ?? null) === JSON.stringify(last.before[ids[0]] ?? null)) this.past.pop(); // ◀ then ▶: no step
+      if (entryOf(last.after, ids[0]) === entryOf(last.before, ids[0])) this.past.pop(); // ◀ then ▶: no step
     } else {
       this.past.push({ before, after, ids, merge, t });
       if (this.past.length > MAX_HISTORY) this.past.shift();
     }
     this.future = [];
-    this.ov = after;
+    this.ed = after;
     this.changed();
   }
-  /** undo the last step; returns the ids whose pose changed (empty: nothing to undo) */
+  /** undo the last step; returns the ids it touched (empty: nothing to undo) */
   undo(): string[] {
     const s = this.past.pop();
     if (!s) return [];
-    this.future.push(s); this.ov = s.before; this.changed();
+    this.future.push(s); this.ed = s.before; this.changed();
     return s.ids;
   }
   redo(): string[] {
     const s = this.future.pop();
     if (!s) return [];
-    this.past.push(s); this.ov = s.after; this.changed();
+    this.past.push(s); this.ed = s.after; this.changed();
     return s.ids;
   }
   dismissWarning() { if (this.warning) { this.warning = null; this.snap = this.makeSnapshot(); for (const fn of this.listeners) fn(); } }
 }
 
 const mm = (v: number) => Math.round(v * 1000);
-const poseText = (p: Pose) => `(${mm(p.pos[0])}, ${mm(p.pos[1])}) mm, ${normRot(p.rotY)}°`;
-/** 复制改动 text: one line per item (name, from -> to in mm / degrees), then the overrides as JSON for the agent */
-export function changesText(ov: Overrides, names: Record<string, string>): string {
-  const ids = Object.keys(ov).sort();
-  const lines = ids.map(id => `${names[id] || id}（${id}）：${poseText(ov[id].base)} → ${poseText(ov[id].value)}`);
-  return [`家具位置改动 ${ids.length} 处（x = 离左墙，z = 离窗墙，原点 pos）：`, ...lines, '', formatJson(ov).trimEnd()].join('\n');
+const poseText = (p: Pose) => `${p.level === 2 ? '2F' : '1F'} (${mm(p.pos[0])}, ${mm(p.pos[1])}) mm, ${normRot(p.rotY)}°`;
+/** 复制改动 text: one line per moved / added / deleted item, then the Edits v2 JSON for the agent (npm run apply-edits) */
+export function changesText(e: Edits, names: Record<string, string>): string {
+  const nm = (id: string) => names[id] || id;
+  const lines = [
+    ...Object.keys(e.moves).sort().map(id => `移动 ${nm(id)}（${id}）：${poseText(e.moves[id].base)} → ${poseText(e.moves[id].value)}`),
+    ...Object.keys(e.added).map(id => {
+      const a = e.added[id], from = a.from?.startsWith('prefab:') ? `添加自 ${a.from.slice(7)}` : a.from ? `复制自 ${nm(a.from)}（${a.from}）` : '新增';
+      return `新增 ${a.item.name}（${id}，${from}）：${poseText(itemPose(a.item))}`;
+    }),
+    ...Object.keys(e.deleted).sort().map(id => `删除 ${nm(id)}（${id}）`),
+  ];
+  return [`家具改动 ${lines.length} 处（x = 离左墙，z = 离窗墙，原点 pos）：`, ...lines, '', formatJson(toFile(e)).trimEnd()].join('\n');
 }

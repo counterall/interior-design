@@ -69,7 +69,8 @@ export interface Layout {
   materials: Record<string, MaterialDef>;
   floors?: Record<string, { holes?: { x: Range; z: Range }[]; raised?: { x: Range; z: Range; h: number }[] }>;
   stairs?: Stairs;
-  prefabs?: Record<string, { parts: Part[] }>;
+  /** catalog/prefabs.json: parts, and the shopping-list lines an item added from the prefab gets (2D editor 添加) */
+  prefabs?: Record<string, { parts: Part[]; buy?: NonNullable<Item['buy']>; note?: string }>;
   items: Item[];
   views: Record<string, View>;
   plan2d?: Record<string, PlanLevel>;

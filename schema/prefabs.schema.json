@@ -11,6 +11,20 @@
         "type": "object",
         "properties": {
           "note": {"type": "string"},
+          "buy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+                "qty": {"type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991},
+                "status": {"type": "string", "enum": ["buy", "owned"]},
+                "note": {"type": "string"}
+              },
+              "required": ["product"],
+              "additionalProperties": false
+            }
+          },
           "parts": {
             "type": "array",
             "items": {

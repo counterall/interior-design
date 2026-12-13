@@ -1,11 +1,13 @@
-// E2E for the 2D furniture editor (phase 2a), Playwright Firefox against the built site with ?soft:
+// E2E for the 2D furniture editor (phases 2a + 2b), Playwright Firefox against the built site with ?soft:
 //   node tools/edittest.mjs <dist dir | site URL> [screenshot dir]
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // Mouse drag of the coffee table, synthetic touch drag (PointerEvent pointerType "touch": Playwright Firefox can only tap) of a
 // floor lamp, pan on empty floor, walk-collider probe, undo, autosave across a reload, 全部丢弃; then keyboard nudge / undo /
 // redo (ignored while an input has focus), nudge buttons + step toggle, ±90° and the angle input, 离左墙 / 离窗墙 inputs,
 // red outline when dragged into the sofa, floor / walk buttons disabled mid-drag, Shift-drag, locked items, 复制改动 textarea
-// fallback, 全部丢弃 cancelled, and edit off = the old tap toggle / pan.
+// fallback, 全部丢弃 cancelled, and edit off = the old tap toggle / pan. Phase 2b: 复制一件, 删除 (walk collider gone, undo),
+// Delete key, 添加 from the prefab picker, 移到 2F / 1F (plan follows, red outline + note over the void / past the 1F end),
+// drafts across a reload, 复制改动 list, 全部丢弃 + undo, v1 autosave migration.
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import { withSite } from './preview.mjs';
@@ -310,6 +312,127 @@ await withSite(target, async site => {
   const ct3 = await scr(r0.pos[0], r0.pos[1]);
   await p.mouse.click(ct3.x, ct3.y);
   check('edit off: tap the selected item again deselects (old toggle)', (await selId()) === null);
+  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+
+  // ================= phase 2b: 复制一件, 删除, 添加, 移到 2F / 1F, reload, v1 migration =================
+  await p.evaluate(() => localStorage.clear());
+  await load('plan-f1-dining-chair-1');
+  await p.click('#edit');
+  const has = id => p.evaluate(id => !!window.__dbg.viewer.built.records[id] && !!window.__dbg.itemGroups[id] && window.__dbg.layout.items.some(i => i.id === id), id);
+  const gone = id => p.evaluate(id => !window.__dbg.viewer.built.records[id] && !window.__dbg.itemGroups[id] && !window.__dbg.layout.items.some(i => i.id === id), id);
+  const ncol = lv => p.evaluate(lv => window.__dbg.viewer.built.colliders[lv].length, lv);
+  const item = id => p.evaluate(id => window.__dbg.viewer.store.item(id), id);
+  const lvOf = id => p.evaluate(id => window.__dbg.viewer.built.records[id]?.level, id);
+  const mode = () => p.evaluate(() => window.__dbg.viewer.ui.mode);
+
+  // ---- 复制一件 ----
+  const ch1 = await pose('dining-chair-1');
+  await p.click('#duplicate');
+  const ch3 = await pose('dining-chair-3').catch(() => null);
+  check('复制一件: dining-chair-3 is built and selected', (await selId()) === 'dining-chair-3' && await has('dining-chair-3'));
+  check('复制一件: 30 cm away in +x, same rotation and floor', !!ch3 && near(ch3.pos[0], ch1.pos[0] + 0.3) && near(ch3.pos[1], ch1.pos[1]) && ch3.rotY === ch1.rotY && ch3.level === 1, JSON.stringify([ch1, ch3]));
+  const it3 = await item('dining-chair-3');
+  check('复制一件: name + " 2", prefab and buy copied, no label', it3?.name === '餐椅 2' && it3.prefab === 'lisabo-chair' && it3.buy?.[0]?.product === 'lisabo-chair' && !('label' in it3), JSON.stringify(it3));
+  check('复制一件: the size card lists its IKEA product', (await p.evaluate(() => window.__dbg.viewer.ui.sel?.sub))?.includes('LISABO'));
+  check('复制一件: badge counts one change', (await p.textContent('#edit-count'))?.includes('1 处未保存改动'));
+  await shot('edit-duplicate');
+  await p.click('#undo');
+  check('undo of 复制一件 removes the copy and its selection', await gone('dining-chair-3') && (await selId()) === null);
+  await p.click('#redo');
+  check('redo brings the copy back, selected', await has('dining-chair-3') && (await selId()) === 'dining-chair-3');
+
+  // ---- 删除 (coffee table: its walk collider goes too) ----
+  await p.evaluate(() => window.__dbg.viewer.select2D('coffee-table'));
+  const c1 = await ncol(1), ctPose = await pose('coffee-table');
+  await p.click('#delete');
+  check('删除: the coffee table leaves the scene, nothing selected, no confirm', await gone('coffee-table') && (await selId()) === null);
+  check('删除: its walk collider is gone', (await ncol(1)) < c1, `${c1} -> ${await ncol(1)}`);
+  const walkTo = () => p.evaluate(() => {
+    const { player, keys, stepWalk } = window.__dbg;
+    Object.assign(player, { x: 1.775, z: 3.8, h: 0, yaw: 0 }); keys.KeyW = true; for (let i = 0; i < 200; i++) stepWalk(0.02); keys.KeyW = false;
+    return player.z;
+  });
+  const zFree = await walkTo();
+  check('删除: a walker passes where the table stood', zFree < ctPose.pos[1] - 0.45, `stopped at z ${zFree.toFixed(3)}`);
+  await shot('edit-deleted');
+  await p.click('#undo');
+  check('undo of 删除 rebuilds the table, selected, collider back', await has('coffee-table') && (await selId()) === 'coffee-table' && (await ncol(1)) === c1);
+  const zBack = await walkTo();
+  check('after undo the walker stops at the table again', Math.abs(zBack - (ctPose.pos[1] + 0.45 + 0.18)) < 0.05, `stopped at z ${zBack.toFixed(3)}`);
+  // Delete key = 删除, Ctrl+Z brings it back
+  await p.evaluate(() => window.__dbg.viewer.select2D('dining-chair-3'));
+  await p.keyboard.press('Delete');
+  check('Delete key deletes the selected item', await gone('dining-chair-3'));
+  await p.keyboard.press('Control+z');
+  check('Ctrl+Z brings it back', await has('dining-chair-3'));
+  // a deleted repo item that stays deleted (for the reload check below)
+  await p.evaluate(() => window.__dbg.viewer.select2D('floor-lamp-sofa'));
+  await p.click('#delete');
+
+  // ---- 添加 (KALLAX from the picker): centred in the view, on the shown floor ----
+  await p.click('#add');
+  const pk = await p.$$eval('[data-prefab]', b => b.map(x => x.getAttribute('data-prefab')));
+  check('添加 opens the prefab picker (the 3 floor-standing prefabs, no wall frame)', same(pk, ['lisabo-chair', 'kallax-2x2-doors', 'pax-100']), JSON.stringify(pk));
+  await p.click('[data-prefab="kallax-2x2-doors"]');
+  const kx = await p.evaluate(() => { const v = window.__dbg.viewer, t = v.controls2.target, s = v.ui.sel; const xs = s.poly.map(q => q[0]), zs = s.poly.map(q => q[1]); return { id: s.id, sub: s.sub, c: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t: [t.x, t.z] }; });
+  check('添加: kallax-3 built, selected, footprint centred in the view', kx.id === 'kallax-3' && await has('kallax-3') && Math.hypot(kx.c[0] - Math.min(3.1, Math.max(0.3, kx.t[0])), kx.c[1] - kx.t[1]) < 0.011, JSON.stringify(kx));
+  check('添加: on 1F, with the prefab\'s shopping list', (await lvOf('kallax-3')) === 1 && kx.sub.includes('KALLAX') && kx.sub.includes('×4'), kx.sub);
+  check('添加: the picker closes', !(await p.$('#add-picker')));
+  await shot('edit-added-kallax');
+
+  // ---- 移到 2F over the stairwell void: view follows, red outline + note; then back ----
+  await p.fill('#dist-x', '2000'); await p.press('#dist-x', 'Enter');
+  await p.fill('#dist-z', '5000'); await p.press('#dist-z', 'Enter');
+  check('移到 2F button on a 1F item', (await p.textContent('#move-level'))?.trim() === '移到 2F');
+  const kp = await pose('kallax-3');
+  await p.click('#move-level');
+  const kp2 = await pose('kallax-3');
+  check('移到 2F: same x, z on level 2; the plan switches to 2F; still selected', kp2.level === 2 && near(kp2.pos[0], kp.pos[0]) && near(kp2.pos[1], kp.pos[1]) && (await lvOf('kallax-3')) === 2 && (await mode()) === 'f2' && (await selId()) === 'kallax-3');
+  check('移到 2F over the void: red outline (offfloor) and a note', (await p.getAttribute('[data-sel]', 'data-sel')) === 'offfloor' && (await p.textContent('#floor-warn'))?.includes('楼梯井') && !!(await p.$('#floorwarn')));
+  await shot('edit-moved-2f-void');
+  await p.fill('#dist-x', '200'); await p.press('#dist-x', 'Enter');
+  check('moved off the void on 2F: no floor note', (await p.getAttribute('[data-sel]', 'data-sel')) !== 'offfloor' && !(await p.$('#floor-warn')));
+  check('移到 1F button on a 2F item', (await p.textContent('#move-level'))?.trim() === '移到 1F');
+  await p.click('#undo'); await p.click('#undo');
+  check('undo of 移到 2F: back on 1F, the plan follows', (await lvOf('kallax-3')) === 1 && (await mode()) === 'f1' && (await pose('kallax-3')).level === 1);
+  await p.click('#redo');
+  check('redo of 移到 2F: on 2F again', (await lvOf('kallax-3')) === 2 && (await mode()) === 'f2');
+  // 1F past the entry wall (D1): the copy of the chair taken to z 9.1
+  await p.evaluate(() => window.__dbg.viewer.setMode('f1'));
+  await p.evaluate(() => window.__dbg.viewer.select2D('dining-chair-3'));
+  await p.fill('#dist-z', '9100'); await p.press('#dist-z', 'Enter');
+  check('1F past the entry wall: red outline and the 超出 1F note', (await p.getAttribute('[data-sel]', 'data-sel')) === 'offfloor' && (await p.textContent('#floor-warn'))?.includes('超出 1F'));
+  await p.click('#undo');
+
+  // ---- the drafts survive a reload ----
+  const before = await p.evaluate(() => ({ count: window.__dbg.viewer.store.getSnapshot().count, k: window.__dbg.viewer.store.pose('kallax-3'), c: window.__dbg.viewer.store.pose('dining-chair-3') }));
+  await load('plan-f1');
+  const after = await p.evaluate(() => ({ count: window.__dbg.viewer.store.getSnapshot().count, k: window.__dbg.viewer.store.pose('kallax-3'), c: window.__dbg.viewer.store.pose('dining-chair-3') }));
+  check('reload keeps added / moved / deleted drafts', same(before, after) && await has('kallax-3') && await has('dining-chair-3') && await gone('floor-lamp-sofa') && (await lvOf('kallax-3')) === 2, JSON.stringify([before, after]));
+  check('autosave uses the v2 key', await p.evaluate(() => { const v = localStorage.getItem('interior-design:v2:aoyuan-loft:edits'); return !!v && JSON.parse(v).version === 2 && !localStorage.getItem('interior-design:v1:aoyuan-loft:overrides'); }));
+
+  // ---- 复制改动 lists every kind of change ----
+  await p.click('#edit');
+  await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
+  await p.click('#copy-changes');
+  await p.waitForSelector('#copybox textarea', { timeout: 5000 });
+  const t2 = await p.inputValue('#copybox textarea');
+  check('复制改动: added (with source / prefab), deleted, Edits v2 JSON', t2.includes('新增 餐椅 2（dining-chair-3，复制自 餐椅（dining-chair-1））') && t2.includes('添加自 kallax-2x2-doors') && t2.includes('删除 沙发旁落地灯（floor-lamp-sofa）') && t2.includes('"version": 2'), t2.slice(0, 300));
+  await p.click('#copybox button');
+
+  // ---- 全部丢弃 restores everything; undo brings it all back ----
+  await p.click('#discard-all');
+  check('全部丢弃: added items gone, deleted item back', await gone('kallax-3') && await gone('dining-chair-3') && await has('floor-lamp-sofa') && (await snap()).count === 0);
+  await p.click('#undo');
+  check('undo of 全部丢弃: all drafts back', await has('kallax-3') && await has('dining-chair-3') && await gone('floor-lamp-sofa') && (await lvOf('kallax-3')) === 2);
+  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+
+  // ---- a phase-2a (v1) autosave is migrated on load ----
+  await p.evaluate(base => localStorage.setItem('interior-design:v1:aoyuan-loft:overrides', JSON.stringify({ 'coffee-table': { base: { pos: base.pos, rotY: base.rotY }, value: { pos: [base.pos[0], base.pos[1] + 0.2], rotY: base.rotY } } })), ctPose);
+  await load('plan-f1');
+  const mig = await pose('coffee-table');
+  check('v1 autosave migrated: the move is kept', near(mig.pos[1], ctPose.pos[1] + 0.2) && mig.level === 1, JSON.stringify(mig));
+  check('v1 key removed, v2 key written', await p.evaluate(() => !localStorage.getItem('interior-design:v1:aoyuan-loft:overrides') && JSON.parse(localStorage.getItem('interior-design:v2:aoyuan-loft:edits')).moves['coffee-table'] !== undefined));
   await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
 
   check('no page errors', !errs.length, errs.slice(0, 5).join(' | '));

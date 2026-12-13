@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildLayout } from '../src/three/builder';
 import type { Layout } from '../src/layout';
-import { layout as realLayout, files } from '../src/currentProject';
+import { layout as realLayout, files, catalog } from '../src/currentProject';
 import { corners, distToPoly, normRot, obbOf, obbOverlap, rectObb, rotateAbout, snapDelta, wallSnap, type Pose } from '../src/edit/geom';
 import { collides, collisionList, dragPose, footprint, houseObstacles, movable, poseOf, wallRects } from '../src/edit/model';
-import { EditStore, MAX_HISTORY, changesText, loadOverrides, reconcile, storageKey, type StorageLike } from '../src/edit/store';
+import { EditStore, MAX_HISTORY, changesText, legacyStorageKey, loadEdits, migrateV1, reconcile, storageKey, type StorageLike } from '../src/edit/store';
+import { emptyEdits, itemHash, nextId, nextName, parseEdits, toFile, withPose } from '../src/edit/edits';
+import { applyEdits } from '../src/edit/apply';
+import { floorInfo, floorProblem } from '../src/edit/model';
+import { formatJson } from '../src/format';
+import { FurnitureFile } from '../src/schema';
+import { composeLayout, type FurnitureItem } from '../src/project';
 
 const makeLabel = () => { const s = new THREE.Sprite(); s.userData.base = s.scale.clone(); return s; };
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -151,84 +157,311 @@ describe('editor model (real project)', () => {
   });
 });
 
-describe('edit store', () => {
-  const repo = { a: P(1, 1), b: P(2, 2, 90) };
+describe('edit store v2', () => {
+  const box = [{ t: 'box', x: [-0.2, 0.2], y: [0, 0.5], z: [-0.2, 0.2], mat: 'white' }] as FurnitureItem['parts'];
+  const A: FurnitureItem = { id: 'a', name: '茶几', level: 1, pos: [1, 1], parts: box };
+  const B: FurnitureItem = { id: 'b', name: '床', level: 1, pos: [2, 2], rotY: 90, parts: box, buy: [{ product: 'p' }] };
+  const C: FurnitureItem = { id: 'chair-1', name: '餐椅', level: 2, pos: [3, 3], prefab: 'lisabo-chair' };
+  const repoList = [A, B, C], repo = Object.fromEntries(repoList.map(i => [i.id, i]));
+  /** a full store pose (level / elev filled) */
+  const Q = (x: number, z: number, rotY = 0, level: 1 | 2 = 1): Pose => ({ pos: [x, z], rotY, level, elev: 0 });
   const memStorage = () => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) } satisfies StorageLike & { m: Map<string, string> }; };
+  const copyOf = (s: EditStore, src: string, pos: [number, number]): FurnitureItem => {
+    const { label: _l, ...it } = s.item(src)!;
+    return { ...it, id: s.newId(src), name: s.newName(it.name), pos };
+  };
+
   it('one step per commit; a no-op commit makes no step; redo cleared by a new edit', () => {
-    const s = new EditStore(repo);
+    const s = new EditStore(repoList);
     expect(s.commit('a', P(1, 1))).toBe(false);
     expect(s.getSnapshot().canUndo).toBe(false);
     s.commit('a', P(1.5, 1)); s.commit('a', P(2, 1));
-    expect(s.undo()).toEqual(['a']); expect(s.pose('a')).toEqual(P(1.5, 1));
+    expect(s.undo()).toEqual(['a']); expect(s.pose('a')).toEqual(Q(1.5, 1));
     expect(s.getSnapshot().canRedo).toBe(true);
     s.commit('b', P(3, 3, 90));
     expect(s.getSnapshot().canRedo).toBe(false);
   });
+  it('a commit without level / elev keeps the current ones; samePose compares level', () => {
+    const s = new EditStore(repoList);
+    s.commit('chair-1', P(3.5, 3));
+    expect(s.pose('chair-1')).toEqual(Q(3.5, 3, 0, 2));
+    expect(s.commit('chair-1', { ...Q(3.5, 3, 0, 2) })).toBe(false);
+    expect(s.commit('chair-1', Q(3.5, 3, 0, 1))).toBe(true); // floor change
+    expect(s.item('chair-1')!.level).toBe(1);
+  });
   it('history is capped at 200 steps', () => {
-    const s = new EditStore(repo);
+    const s = new EditStore(repoList);
     for (let i = 1; i <= MAX_HISTORY + 20; i++) s.commit('a', P(1 + i / 100, 1));
     let n = 0; while (s.undo().length) n++;
     expect(n).toBe(MAX_HISTORY);
   });
-  it('rapid nudges merge into one step; slow ones do not', () => {
-    let t = 0; const s = new EditStore(repo, { now: () => t });
+  it('rapid nudges merge into one step; slow ones do not; ◀ then ▶ leaves no step', () => {
+    let t = 0; const s = new EditStore(repoList, { now: () => t });
     s.commit('a', P(1.01, 1), 'nudge'); t += 100; s.commit('a', P(1.02, 1), 'nudge'); t += 2000; s.commit('a', P(1.03, 1), 'nudge');
-    s.undo(); expect(s.pose('a')).toEqual(P(1.02, 1));
-    s.undo(); expect(s.pose('a')).toEqual(P(1, 1));
-    // ◀ then ▶ within the merge window: back where it started, no undo step left
-    const s2 = new EditStore(repo, { now: () => t });
+    s.undo(); expect(s.pose('a')).toEqual(Q(1.02, 1));
+    s.undo(); expect(s.pose('a')).toEqual(Q(1, 1));
+    const s2 = new EditStore(repoList, { now: () => t });
     s2.commit('a', P(0.99, 1), 'nudge'); s2.commit('a', P(1, 1), 'nudge');
     expect(s2.getSnapshot().canUndo).toBe(false);
+    // nudges of an added item merge too
+    const s3 = new EditStore(repoList, { now: () => t });
+    s3.add(copyOf(s3, 'a', [1.3, 1]), 'a');
+    s3.commit('a-2', P(1.31, 1), 'nudge'); s3.commit('a-2', P(1.32, 1), 'nudge');
+    s3.undo(); expect(s3.pose('a-2')).toEqual(Q(1.3, 1));
   });
-  it('a value equal to the repo drops the override; 复原 and 全部丢弃 are undoable steps', () => {
-    const s = new EditStore(repo);
+  it('a value equal to the repo drops the move; 复原 and 全部丢弃 are undoable steps', () => {
+    const s = new EditStore(repoList);
     s.commit('a', P(1.5, 1)); s.commit('b', P(2, 2, 0));
     expect(s.getSnapshot().count).toBe(2);
     s.commit('b', P(2, 2, 450)); // = 90°: back to the repo value
-    expect(s.overrides.b).toBeUndefined();
+    expect(s.edits.moves.b).toBeUndefined();
     expect(s.revert('a')).toBe(true); expect(s.getSnapshot().count).toBe(0);
-    s.undo(); expect(s.pose('a')).toEqual(P(1.5, 1));
+    s.undo(); expect(s.pose('a')).toEqual(Q(1.5, 1));
     s.commit('b', P(0, 0, 90));
     expect(s.discardAll().sort()).toEqual(['a', 'b']); expect(s.getSnapshot().count).toBe(0);
     expect(s.undo().sort()).toEqual(['a', 'b']); expect(s.getSnapshot().count).toBe(2);
   });
-  it('autosave round trip: overrides written on every change, key removed when empty', () => {
-    const st = memStorage(), key = storageKey('aoyuan-loft');
-    expect(key).toBe('interior-design:v1:aoyuan-loft:overrides');
-    const s = new EditStore(repo, { storage: st, key });
+  it('duplicate (add with from): new id, deep copy, pose lives in the added item; undo / redo', () => {
+    const s = new EditStore(repoList);
+    const copy = copyOf(s, 'b', [2.3, 2]);
+    expect(copy.id).toBe('b-2'); expect(copy.name).toBe('床 2');
+    s.add(copy, 'b');
+    expect(s.has('b-2')).toBe(true); expect(s.isAdded('b-2')).toBe(true);
+    expect(s.pose('b-2')).toEqual(Q(2.3, 2, 90));
+    expect(s.ids()).toEqual(['a', 'b', 'chair-1', 'b-2']);
+    (copy.buy as { product: string }[])[0].product = 'changed'; // the store keeps its own copy
+    expect(s.item('b-2')!.buy![0].product).toBe('p');
+    s.commit('b-2', P(2.5, 2, 90));
+    expect(s.edits.moves['b-2']).toBeUndefined(); // added items keep their pose in added[id].item
+    expect(s.item('b-2')!.pos).toEqual([2.5, 2]);
+    expect(s.getSnapshot().count).toBe(1);
+    expect(s.undo()).toEqual(['b-2']); expect(s.pose('b-2')).toEqual(Q(2.3, 2, 90));
+    expect(s.undo()).toEqual(['b-2']); expect(s.has('b-2')).toBe(false);
+    expect(s.redo()).toEqual(['b-2']); expect(s.has('b-2')).toBe(true);
+    expect(() => s.add({ ...copy, id: 'a' })).toThrow(/taken/);
+    expect(() => s.commit('nope', P(0, 0))).toThrow(/unknown item/);
+  });
+  it('delete: a repo item becomes a tombstone (its move goes with it), an added one disappears; both undoable', () => {
+    const s = new EditStore(repoList);
     s.commit('a', P(1.5, 1));
-    expect(JSON.parse(st.m.get(key)!)).toEqual({ a: { base: P(1, 1), value: P(1.5, 1) } });
-    const back = loadOverrides(st, key, repo);
-    expect(back).toEqual({ overrides: { a: { base: P(1, 1), value: P(1.5, 1) } }, notes: [], warning: null });
+    expect(s.remove('a')).toBe(true);
+    expect(s.edits.deleted.a).toEqual({ base: itemHash(A) });
+    expect(s.edits.moves.a).toBeUndefined();
+    expect(s.has('a')).toBe(false); expect(s.item('a')).toBeNull();
+    expect(s.ids()).toEqual(['b', 'chair-1']);
+    expect(s.remove('a')).toBe(false);
+    expect(() => s.commit('a', P(1, 1))).toThrow(/unknown item/);
+    s.undo(); expect(s.has('a')).toBe(true); expect(s.pose('a')).toEqual(Q(1.5, 1));
+    s.add(copyOf(s, 'a', [1.3, 1]), 'a');
+    s.remove('a-2');
+    expect(s.edits.added['a-2']).toBeUndefined(); expect(s.edits.deleted['a-2']).toBeUndefined();
+    s.undo(); expect(s.has('a-2')).toBe(true);
+  });
+  it('floor change is one step and undoable', () => {
+    const s = new EditStore(repoList);
+    s.commit('a', { ...s.pose('a'), level: 2 });
+    expect(s.edits.moves.a).toEqual({ base: Q(1, 1), value: Q(1, 1, 0, 2) });
+    expect(s.item('a')).toMatchObject({ level: 2, pos: [1, 1] });
+    s.undo(); expect(s.item('a')).toBe(A);
+  });
+  it('ids: next free number (house, repo, added and deleted ids count); names: next free " N"', () => {
+    expect(nextId('dining-chair-1', ['dining-chair-1', 'dining-chair-2'])).toBe('dining-chair-3');
+    expect(nextId('sofa', ['sofa'])).toBe('sofa-2');
+    expect(nextId('kallax', ['kallax-1', 'kallax-2'])).toBe('kallax-3');
+    expect(nextId('pax', ['sofa'])).toBe('pax-2');
+    expect(nextName('餐椅', ['餐椅', '餐椅 2'])).toBe('餐椅 3');
+    expect(nextName('餐椅 2', ['餐椅', '餐椅 2'])).toBe('餐椅 3');
+    const s = new EditStore(repoList, { reserved: ['b-2'] }); // e.g. a house item called b-2
+    expect(s.newId('b')).toBe('b-3');
+    s.remove('chair-1');
+    expect(s.newId('chair-1')).toBe('chair-2'); // the deleted chair-1 still counts
+    s.add({ ...A, id: 'chair-2', name: 'x' });
+    expect(s.newId('chair-1')).toBe('chair-3');
+  });
+  it('autosave v2: { version: 2, moves, added, deleted } written on every change, key removed when empty', () => {
+    const st = memStorage(), key = storageKey('aoyuan-loft');
+    expect(key).toBe('interior-design:v2:aoyuan-loft:edits');
+    const s = new EditStore(repoList, { storage: st, key });
+    s.commit('a', P(1.5, 1)); s.remove('b'); s.add(copyOf(s, 'a', [1.8, 1]), 'a');
+    const saved = JSON.parse(st.m.get(key)!);
+    expect(saved).toEqual(toFile(s.edits));
+    expect(saved.version).toBe(2);
+    const back = loadEdits(st, 'aoyuan-loft', repo);
+    expect(back).toEqual({ edits: s.edits, notes: [], warning: null, migrated: false });
     s.discardAll(); expect(st.m.has(key)).toBe(false);
   });
-  it('reconcile: equal-to-repo dropped silently, base mismatch (repo changed) and unknown ids dropped with a note', () => {
+  it('v1 autosave is migrated (level / elev from the repo) without losing moves', () => {
+    const st = memStorage();
+    st.setItem(legacyStorageKey('p'), JSON.stringify({ 'chair-1': { base: P(3, 3), value: P(3.25, 3, 90) }, b: { base: P(2, 2, 0), value: P(9, 9) } }));
+    const r = loadEdits(st, 'p', repo);
+    expect(r.migrated).toBe(true);
+    expect(r.edits.moves).toEqual({ 'chair-1': { base: Q(3, 3, 0, 2), value: Q(3.25, 3, 90, 2) } }); // b: the repo has rotY 90 now -> note
+    expect(r.notes).toHaveLength(1);
+    expect(migrateV1('junk', repo)).toEqual({ version: 2, moves: {}, added: {}, deleted: {} });
+    // the v2 key wins over v1
+    st.setItem(storageKey('p'), JSON.stringify(toFile(emptyEdits())));
+    expect(loadEdits(st, 'p', repo).migrated).toBe(false);
+  });
+  it('reconcile: moves / deletes vs the repo, unknown ids, added ids that now exist in the repo', () => {
+    const changedB = { ...B, buy: [{ product: 'q' }] };
     const r = reconcile({
-      a: { base: P(1, 1), value: P(1, 1) },
-      b: { base: P(2, 2, 0), value: P(5, 5, 0) },       // repo now has rotY 90: the repo wins
-      gone: { base: P(0, 0), value: P(1, 0) },
-    }, repo, { b: '床' });
-    expect(r.overrides).toEqual({});
-    expect(r.notes).toHaveLength(2);
-    expect(r.notes.join()).toContain('床');
-    expect(r.notes.join()).toContain('gone');
-    expect(reconcile('junk', repo)).toEqual({ overrides: {}, notes: [] });
-    // the copied change was committed to the repo: base is the old repo value, value = the repo now -> dropped silently
-    expect(reconcile({ b: { base: P(2, 2, 0), value: P(2, 2, 90) } }, repo)).toEqual({ overrides: {}, notes: [] });
+      version: 2,
+      moves: {
+        a: { base: Q(1, 1), value: Q(1, 1) },               // equal to the repo: dropped silently
+        b: { base: Q(2, 2), value: Q(5, 5) },               // repo has rotY 90: the repo wins, note
+        gone: { base: Q(0, 0), value: Q(1, 0) },            // unknown: note
+        'chair-1': { base: Q(3, 3, 0, 2), value: Q(3, 3, 0, 1) },
+      },
+      deleted: { b: { base: itemHash(changedB) }, a: { base: itemHash(A) }, gone2: { base: 'x' } },
+      added: {
+        'a-2': { item: { ...A, id: 'a-2', pos: [1.3, 1] }, from: 'a' },
+        b: { item: { ...B, pos: [9, 9] }, from: 'b' },                    // committed by the agent (same apart from pose): dropped silently
+        'chair-1': { item: { ...C, name: 'other chair' }, from: 'prefab:lisabo-chair' }, // a different repo item took the id: renamed
+        bad: { item: { id: 'bad' } },
+      },
+    }, repo, { names: { b: '床' } });
+    expect(Object.keys(r.edits.moves)).toEqual(['chair-1']);
+    expect(r.edits.deleted).toEqual({ a: { base: itemHash(A) } });
+    expect(Object.keys(r.edits.added)).toEqual(['a-2', 'chair-2']);
+    expect(r.edits.added['chair-2'].item.id).toBe('chair-2');
+    expect(r.notes.join('\n')).toContain('chair-2');
+    expect(r.notes.join('\n')).toContain('床');
+    expect(r.notes).toHaveLength(5); // b move, gone move, b delete, rename, bad (gone2: already deleted, silent)
+    expect(reconcile('junk', repo)).toEqual({ edits: emptyEdits(), notes: [] });
+    expect(reconcile({ moves: {} }, repo)).toEqual({ edits: emptyEdits(), notes: [] }); // no version: not v2
+    // validate hook (unknown prefab / product) drops an added item with a note
+    const v = reconcile({ version: 2, added: { x: { item: { ...A, id: 'x' } } } }, repo, { validate: () => 'unknown product' });
+    expect(v.edits.added).toEqual({}); expect(v.notes[0]).toContain('unknown product');
   });
   it('storage errors become a warning and editing still works', () => {
     const bad: StorageLike = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('QuotaExceeded'); }, removeItem: () => {} };
-    expect(loadOverrides(bad, 'k', repo).warning).toBeTruthy();
-    const s = new EditStore(repo, { storage: bad, key: 'k' });
+    expect(loadEdits(bad, 'k', repo).warning).toBeTruthy();
+    const s = new EditStore(repoList, { storage: bad, key: 'k' });
     expect(s.commit('a', P(2, 1))).toBe(true);
+    expect(s.persist()).toBe(false);
     expect(s.getSnapshot().warning).toBeTruthy();
-    expect(s.pose('a')).toEqual(P(2, 1));
+    expect(s.pose('a')).toEqual(Q(2, 1));
   });
-  it('copy text: name, from -> to in mm and degrees, then the overrides JSON', () => {
-    const s = new EditStore(repo);
-    s.commit('a', P(1.25, 1, 90));
-    const t = changesText(s.overrides, { a: '茶几' });
-    expect(t).toContain('茶几（a）：(1000, 1000) mm, 0° → (1250, 1000) mm, 90°');
-    expect(JSON.parse(t.slice(t.indexOf('{')))).toEqual(s.overrides);
+  it('copy text: moves (with floors), added items with their source, deletes, then the Edits v2 JSON', () => {
+    const s = new EditStore(repoList);
+    s.commit('a', P(1.25, 1, 90)); s.commit('chair-1', Q(3, 3, 0, 1));
+    s.add(copyOf(s, 'b', [2.3, 2]), 'b'); s.add({ id: 'pax-1', name: 'PAX 衣柜', level: 2, pos: [1, 9], prefab: 'pax-100' }, 'prefab:pax-100');
+    s.remove('b');
+    const t = changesText(s.edits, { a: '茶几', b: '床', 'chair-1': '餐椅' });
+    expect(t).toContain('移动 茶几（a）：1F (1000, 1000) mm, 0° → 1F (1250, 1000) mm, 90°');
+    expect(t).toContain('移动 餐椅（chair-1）：2F (3000, 3000) mm, 0° → 1F (3000, 3000) mm, 0°');
+    expect(t).toContain('新增 床 2（b-2，复制自 床（b））');
+    expect(t).toContain('新增 PAX 衣柜（pax-1，添加自 pax-100）：2F (1000, 9000) mm');
+    expect(t).toContain('删除 床（b）');
+    expect(parseEdits(JSON.parse(t.slice(t.indexOf('\n{') + 1)))).toEqual(s.edits);
+  });
+});
+
+describe('applyEdits (npm run apply-edits)', () => {
+  const furniture = clone(files.furniture);
+  const s = new EditStore(furniture.items, { reserved: files.house.items.map(i => i.id) });
+  s.commit('coffee-table', { ...s.pose('coffee-table'), pos: [1.8, 2.5] });
+  s.commit('poang', { ...s.pose('poang'), level: 1, pos: [1.0, 6.0] });
+  const { label: _l, ...chair } = s.item('dining-chair-1')!;
+  s.add({ ...chair, id: s.newId('dining-chair-1'), name: s.newName(chair.name), pos: [2.37, 4.9] }, 'dining-chair-1');
+  s.add({ id: s.newId('kallax'), name: 'KALLAX 搁架', level: 2, pos: [1, 9], rotY: 0, prefab: 'kallax-2x2-doors', buy: [{ product: 'kallax-77x77' }, { product: 'kallax-door-insert', qty: 4 }] }, 'prefab:kallax-2x2-doors');
+  s.remove('floor-lamp-sofa');
+  const edits = JSON.parse(JSON.stringify(toFile(s.edits)));
+
+  it('furniture + edits -> a valid, formatJson-stable furniture.json; the input is not mutated', () => {
+    const before = JSON.stringify(furniture);
+    const r = applyEdits(furniture, parseEdits(edits)!);
+    expect(r.conflicts).toEqual([]);
+    expect(JSON.stringify(furniture)).toBe(before);
+    expect(FurnitureFile.safeParse(r.furniture).success).toBe(true);
+    const text = formatJson(r.furniture);
+    expect(formatJson(JSON.parse(text))).toBe(text);
+    const out = Object.fromEntries(r.furniture.items.map(i => [i.id, i]));
+    expect(out['coffee-table'].pos).toEqual([1.8, 2.5]);
+    expect(out['coffee-table'].rotY).toBeUndefined(); // no "rotY": 0 added to an item that never had one
+    expect(out.poang).toMatchObject({ level: 1, pos: [1.0, 6.0] });
+    expect(out['floor-lamp-sofa']).toBeUndefined();
+    expect(out['dining-chair-3']).toMatchObject({ prefab: 'lisabo-chair', pos: [2.37, 4.9], name: '餐椅 2' });
+    expect(out['kallax-3']).toMatchObject({ level: 2, prefab: 'kallax-2x2-doors' });
+    const ids = r.furniture.items.map(i => i.id);
+    expect(ids.indexOf('dining-chair-3')).toBe(ids.indexOf('dining-chair-1') + 1); // after its source
+    expect(ids[ids.length - 1]).toBe('kallax-3');
+    // the composed project still builds, and its items equal the editor's view of the scene
+    const l = composeLayout({ ...files, furniture: r.furniture }, catalog);
+    expect(() => build(l)).not.toThrow();
+    expect(r.furniture.items.map(i => i.id).sort()).toEqual(s.ids().sort());
+    for (const id of s.ids()) expect(out[id], id).toEqual(JSON.parse(JSON.stringify(s.item(id))));
+    // applying again is a no-op (everything "already there")
+    const again = applyEdits(r.furniture, parseEdits(edits)!);
+    expect(again.conflicts).toEqual([]);
+    expect(formatJson(again.furniture)).toBe(text);
+    // and the reloaded editor drops every entry silently (the agent applied them)
+    expect(reconcile(edits, Object.fromEntries(r.furniture.items.map(i => [i.id, i])))).toEqual({ edits: emptyEdits(), notes: [] });
+  });
+  it('conflicts: the repo changed since the edit', () => {
+    const changed = clone(furniture);
+    const ct = changed.items.find(i => i.id === 'coffee-table')!; ct.pos = [0.5, 0.5];
+    const lamp = changed.items.find(i => i.id === 'floor-lamp-sofa')!; lamp.name = 'renamed';
+    changed.items.push({ id: 'kallax-3', name: 'other', level: 1, pos: [0, 0], parts: [{ t: 'box' }] });
+    const r = applyEdits(changed, parseEdits(edits)!);
+    expect(r.conflicts.map(c => c.split(':')[0]).sort()).toEqual(['add kallax-3', 'delete floor-lamp-sofa', 'move coffee-table']);
+    expect(r.furniture.items.find(i => i.id === 'coffee-table')!.pos).toEqual([0.5, 0.5]);
+    expect(r.furniture.items.find(i => i.id === 'floor-lamp-sofa')).toBeTruthy();
+  });
+  it('withPose keeps key order and only writes elev when it changes', () => {
+    const q: Pose = { pos: [1, 1], rotY: 90, level: 1, elev: 0 };
+    expect(Object.keys(withPose({ id: 'x', pos: [0, 0] as [number, number], level: 1, name: 'n' }, q))).toEqual(['id', 'pos', 'level', 'name', 'rotY']);
+    expect(withPose({ id: 'x', pos: [0, 0] as [number, number] }, { ...q, rotY: 0 })).toEqual({ id: 'x', pos: [1, 1], level: 1 });
+  });
+});
+
+describe('floor checks (移到 2F / 1F)', () => {
+  const r = build(), f = floorInfo(r, realLayout.floors);
+  it('2F: a footprint over the stairwell void is flagged; 1F: past the entry wall (D1) is flagged', () => {
+    const rec = r.records['coffee-table'];
+    expect(floorProblem(rec, { pos: [2.4, 5.0], rotY: 0, level: 2 }, f)).toContain('楼梯井');
+    expect(floorProblem(rec, { pos: [0.6, 2.0], rotY: 0, level: 2 }, f)).toBeNull();
+    expect(floorProblem(rec, { pos: [1.7, 9.2], rotY: 0, level: 1 }, f)).toContain('超出 1F');
+    expect(floorProblem(rec, { pos: [1.7, 6.5], rotY: 0, level: 1 }, f)).toBeNull();
+  });
+});
+
+describe('builder addItem / removeItem', () => {
+  /** everything the walk world, the plan and the labels see, as sorted multisets */
+  const state = (b: ReturnType<typeof build>) => {
+    const r6 = (v: number) => Math.round(v * 1e6) / 1e6, sort = (a: string[]) => a.sort();
+    const col = (lv: number) => sort(b.colliders[lv].map(c => JSON.stringify([r6(c.x1), r6(c.x2), r6(c.z1), r6(c.z2), c.maxH ?? null])));
+    const pl = (lv: number) => sort(b.plan[lv].map(p => JSON.stringify([p.kind, p.item, r6(p.x1), r6(p.x2), r6(p.z1), r6(p.z2)])));
+    const labels = sort(b.labelSprites.map(sp => JSON.stringify([sp.userData.text, sp.userData.level, sp.position.toArray().map(r6), sp.parent?.name])));
+    const recs = sort(Object.values(b.records).map(rc => JSON.stringify([rc.item.id, rc.level, rc.base, rc.boxes.length, rc.colliders.length, rc.plans.length, rc.labels.length, rc.g.parent?.name])));
+    let meshes = 0; for (const g of [b.G.f1, b.G.f2]) g.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes++; });
+    return { c1: col(1), c2: col(2), p1: pl(1), p2: pl(2), labels, recs, groups: sort(Object.keys(b.itemGroups)), meshes };
+  };
+  it('add, remove and a floor change equal a fresh build of the edited layout', () => {
+    const b = build();
+    const arrays = () => [b.colliders[1], b.colliders[2], b.plan[1], b.plan[2]];
+    const walkArrays = arrays();
+    // delete the sofa (has a label), move the coffee table (label) to 2F, add a copy of nook-shelves (point lights, label dropped)
+    b.removeItem('sofa');
+    const ct = clone(b.records['coffee-table'].item);
+    b.removeItem('coffee-table');
+    b.addItem({ ...ct, level: 2, pos: [0.6, 2.0] });
+    const { label: _l, ...shelves } = clone(b.records['nook-shelves'].item);
+    b.addItem({ ...shelves, id: 'nook-shelves-2', pos: [shelves.pos![0], shelves.pos![1] - 0.5] });
+    // the same arrays (the walk world holds them), mutated in place
+    arrays().forEach((a, i) => expect(a).toBe(walkArrays[i]));
+    const l = clone(realLayout);
+    l.items = l.items.filter(i => i.id !== 'sofa').map(i => (i.id === 'coffee-table' ? { ...i, level: 2, pos: [0.6, 2.0] } : i));
+    l.items.push({ ...clone(shelves), id: 'nook-shelves-2', pos: [shelves.pos![0], shelves.pos![1] - 0.5] });
+    expect(state(b)).toEqual(state(build(l)));
+    expect(b.itemGroups.sofa).toBeUndefined(); expect(b.records.sofa).toBeUndefined();
+    let lights = 0; b.itemGroups['nook-shelves-2'].traverse(o => { if ((o as THREE.PointLight).isPointLight) lights++; });
+    expect(lights).toBeGreaterThan(0);
+  });
+  it('refuses the house shell, unknown ids and taken ids', () => {
+    const b = build();
+    expect(() => b.removeItem('shell-1f')).toThrow(/fading walls/);
+    expect(() => b.removeItem('nope')).toThrow(/unknown item/);
+    expect(() => b.addItem(clone(b.records.sofa.item))).toThrow(/exists/);
   });
 });

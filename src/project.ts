@@ -25,12 +25,13 @@ export function buyText(b: BuyLine, p: Product): string {
   return p.name + (p.size ? ' ' + p.size : '') + ((b.qty ?? 1) > 1 ? ' ×' + b.qty : '') + (b.note ? '（' + b.note + '）' : '');
 }
 
-/** project files + catalog -> Layout. Regenerates each item's `ikea` strings from `buy` (size card, check.ts list) and tags
- *  each item with the file it came from (`source`: only furniture can be moved in the editor). */
-export function composeLayout({ house, furniture }: ProjectFiles, catalog: Catalog): Layout {
+/** turns file items into Layout items: regenerates each item's `ikea` strings from `buy` (size card, check.ts list) and tags
+ *  it with the file it came from (`source`: only furniture can be moved in the editor). Shared by composeLayout and the 2D
+ *  editor, which composes added / re-added items the same way (src/viewer.ts) */
+export function itemComposer(catalog: Catalog) {
   const products = new Map(catalog.ikea.products.map(p => [p.id, p]));
   // shallow copies: pos / parts stay the imported arrays, so never mutate them (the editor replaces pos, never edits it)
-  const toItem = (it: HouseItem | FurnitureItem, source: Item['source']): Item => {
+  const item = (it: HouseItem | FurnitureItem, source: Item['source']): Item => {
     const out: Item = { ...it, source } as Item;
     if (it.buy?.length) out.ikea = it.buy.map(b => {
       const p = products.get(b.product);
@@ -39,11 +40,18 @@ export function composeLayout({ house, furniture }: ProjectFiles, catalog: Catal
     });
     return out;
   };
+  return { item, productName: (id: string) => products.get(id)?.name };
+}
+export type ItemComposer = ReturnType<typeof itemComposer>;
+
+/** project files + catalog -> Layout (house items first, then furniture), see itemComposer */
+export function composeLayout({ house, furniture }: ProjectFiles, catalog: Catalog): Layout {
+  const { item } = itemComposer(catalog);
   const { $schema: _s, schemaVersion: _v, items, materials, ...rest } = house;
   return {
     ...rest,
     materials: { ...catalog.materials.materials, ...materials },
     prefabs: catalog.prefabs.prefabs,
-    items: [...items.map(it => toItem(it, 'house')), ...furniture.items.map(it => toItem(it, 'furniture'))],
+    items: [...items.map(it => item(it, 'house')), ...furniture.items.map(it => item(it, 'furniture'))],
   } as Layout;
 }

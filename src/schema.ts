@@ -54,7 +54,7 @@ export const Material = z.looseObject({ color: z.string(), emissive: z.string().
 export const Product = z.strictObject({ id: Id, name: z.string(), size: z.string().optional(), note: z.string().optional() });
 
 export const IkeaCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, products: z.array(Product) });
-export const PrefabCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, prefabs: z.record(Id, z.strictObject({ note: z.string().optional(), parts: z.array(Part) })) });
+export const PrefabCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, prefabs: z.record(Id, z.strictObject({ note: z.string().optional(), buy: z.array(BuyLine).optional(), parts: z.array(Part) })) });
 export const MaterialCatalog = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, materials: z.record(z.string(), Material) });
 
 export const ProjectFile = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, id: Id, name: z.string(), currency: z.string().regex(/^[A-Z]{3}$/) });

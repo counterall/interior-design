@@ -15,6 +15,11 @@ export interface PlanSel {
   rotY?: number;
   poly?: XZ[];
   collides?: boolean;
+  /** furniture only: the footprint stands where its floor has no floor (2F void, past the 1F end); the note to show */
+  floorWarn?: string | null;
+  /** furniture only: added in the editor (复制一件 / 添加) / moved from its repo pose (复原这件 applies) */
+  added?: boolean;
+  moved?: boolean;
 }
 export interface PlanInput {
   lv: 1 | 2;
@@ -103,8 +108,9 @@ export function planElements(o: PlanInput): ReactElement[] {
   if (o.sel) {
     const s = o.sel, zc = (s.z1 + s.z2) / 2, xc = (s.x1 + s.x2) / 2;
     if (o.edit && s.poly) {
-      const bad = !!s.collides;
-      out.push(<polygon key={k()} points={s.poly.map(([x, z]) => P(x, z).join(',')).join(' ')} fill={bad ? 'rgba(220,40,40,.2)' : 'rgba(255,170,0,.18)'} stroke={bad ? '#d42a2a' : '#e08a00'} strokeWidth="2" {...(s.movable ? {} : { strokeDasharray: '5 3' })} data-sel={bad ? 'collides' : 'ok'} />);
+      const bad = !!s.collides || !!s.floorWarn;
+      out.push(<polygon key={k()} points={s.poly.map(([x, z]) => P(x, z).join(',')).join(' ')} fill={bad ? 'rgba(220,40,40,.2)' : 'rgba(255,170,0,.18)'} stroke={bad ? '#d42a2a' : '#e08a00'} strokeWidth="2" {...(s.movable ? {} : { strokeDasharray: '5 3' })} data-sel={s.floorWarn ? 'offfloor' : bad ? 'collides' : 'ok'} />);
+      if (s.floorWarn) { const [a, b] = P((s.x1 + s.x2) / 2, s.z1); out.push(<text key={k()} id="floorwarn" x={a} y={b - 10} fill="#d42a2a" fontSize="12" fontWeight="600" textAnchor="middle" stroke="rgba(255,255,255,.9)" strokeWidth="3" paintOrder="stroke">{s.floorWarn}</text>); }
     } else rect(s, { fill: 'rgba(255,170,0,.18)', stroke: '#e08a00', strokeWidth: '2' });
     dim([s.x1, s.z1], [s.x2, s.z1], { side: -1, color: '#c26b00' });
     dim([s.x2, s.z1], [s.x2, s.z2], { side: -1, color: '#c26b00' });

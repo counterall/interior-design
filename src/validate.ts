@@ -33,6 +33,7 @@ export function crossCheck(proj: ProjectFiles, catalog: Catalog, where: string, 
     }
     for (const n of names) { used.materials.add(n); if (!mats[n]) err(`${where}: item ${it.id}: unknown material "${n}"`); }
   }
+  for (const [name, pf] of Object.entries(catalog.prefabs.prefabs)) for (const b of pf.buy || []) if (!products.has(b.product)) err(`catalog/prefabs.json: ${name}: unknown product "${b.product}"`);
   for (const n of Object.values(proj.house.stairs?.materials || {})) if (n) { used.materials.add(n); if (!mats[n]) err(`${where}: stairs: unknown material "${n}"`); }
   for (const n of BUILDER_MATERIALS) if (!mats[n]) err(`${where}: material "${n}" is used by the builder but missing from the catalog`);
   return used;

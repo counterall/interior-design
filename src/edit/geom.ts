@@ -3,7 +3,9 @@
 import { localToWorld } from '../three/builder.ts';
 
 export type XZ = [number, number];
-export type Pose = { pos: XZ; rotY: number };
+/** an item's placement: origin (x, z), rotation in degrees, and (editor store, phase 2b) its floor and height above it.
+ *  `level` / `elev` are optional for plain plan geometry; missing = 1 / 0 */
+export type Pose = { pos: XZ; rotY: number; level?: 1 | 2; elev?: number };
 export type Rect = { x1: number; x2: number; z1: number; z2: number };
 /** local axis-aligned box of one mesh in its item's frame (metres; y measured from the item origin) */
 export type LocalBox = { min: [number, number, number]; max: [number, number, number] };
@@ -24,7 +26,8 @@ export function normRot(deg: number): number {
   if (r > 180) r -= 360;
   return Math.round(r * 100) / 100 || 0;
 }
-export const samePose = (a: Pose, b: Pose) => Math.abs(a.pos[0] - b.pos[0]) < 1e-7 && Math.abs(a.pos[1] - b.pos[1]) < 1e-7 && Math.abs(normRot(a.rotY) - normRot(b.rotY)) < 1e-7;
+export const samePose = (a: Pose, b: Pose) => Math.abs(a.pos[0] - b.pos[0]) < 1e-7 && Math.abs(a.pos[1] - b.pos[1]) < 1e-7 && Math.abs(normRot(a.rotY) - normRot(b.rotY)) < 1e-7
+  && (a.level ?? 1) === (b.level ?? 1) && Math.abs((a.elev ?? 0) - (b.elev ?? 0)) < 1e-7;
 
 /** snap a drag delta to whole steps (positions that are not on a grid stay off it: the delta is snapped, not the result) */
 export const snapDelta = (d: number, step = SNAP_STEP) => Math.round(d / step) * step;
@@ -104,7 +107,7 @@ export function rotateAbout(pose: Pose, lc: XZ, rotY: number): Pose {
   const r0 = pose.rotY * DEG, r1 = normRot(rotY) * DEG;
   const [wx, , wz] = localToWorld(pose.pos[0], 0, pose.pos[1], r0)(lc[0], 0, lc[1]);
   const [ox, , oz] = localToWorld(0, 0, 0, r1)(lc[0], 0, lc[1]);
-  return { pos: [roundPos(wx - ox), roundPos(wz - oz)], rotY: normRot(rotY) };
+  return { ...pose, pos: [roundPos(wx - ox), roundPos(wz - oz)], rotY: normRot(rotY) };
 }
 
 /** distance (m) from point p to polygon poly; 0 inside */
