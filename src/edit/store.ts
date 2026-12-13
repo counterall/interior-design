@@ -9,7 +9,7 @@ import { formatJson } from '../format.ts';
 import type { FurnitureItem } from '../project.ts';
 import { normRot, samePose, type Pose } from './geom.ts';
 import {
-  editCount, emptyEdits, isAddedItem, isPose, itemHash, itemPose, nextId, nextName, parseEdits, sameExceptPose, stableJson, toFile, withPose,
+  editCount, emptyEdits, isAddedItem, isPose, itemHash, itemPose, migrateItem, nextId, nextName, parseEdits, sameExceptPose, stableJson, toFile, withPose,
   type Added, type Edits, type Move,
 } from './edits.ts';
 
@@ -42,7 +42,7 @@ export interface ReconcileOpts {
  * - deletes: base hash differs from the repo item -> dropped with a note;
  * - moves of items no longer in the repo: dropped with a note; deletes of them: dropped silently (the delete was applied);
  * - added: an id now in the repo is dropped silently when the repo item equals the local one apart from pos / rotY / level
- *   (it was committed), otherwise renamed to the next free id, with a note.
+ *   (it was committed), otherwise renamed to the next free id, with a note. Old KALLAX buy lines are rewritten first (migrateItem).
  */
 export function reconcile(saved: unknown, repo: Record<string, FurnitureItem>, opts: ReconcileOpts = {}): { edits: Edits; notes: string[] } {
   const edits = emptyEdits(), notes: string[] = [], names = opts.names ?? {}, reserved = new Set(opts.reserved ?? []);
@@ -65,7 +65,8 @@ export function reconcile(saved: unknown, repo: Record<string, FurnitureItem>, o
     edits.moves[id] = { base, value };
   }
   const taken = new Set([...reserved, ...Object.keys(repo), ...Object.keys(parsed.added), ...Object.keys(edits.deleted)]);
-  for (const [id, a] of Object.entries(parsed.added as Record<string, Added>)) {
+  for (const [id, a0] of Object.entries(parsed.added as Record<string, Added>)) {
+    const a = isAddedItem(id, a0) ? { ...a0, item: migrateItem(a0.item) } : a0; // old KALLAX buy lines (phase 3)
     if (!isAddedItem(id, a)) { notes.push(`新增的「${(a as Added)?.item?.name || id}」本地数据格式不对，已丢弃`); continue; }
     const bad = opts.validate?.(a.item);
     if (bad) { notes.push(`新增的「${a.item.name}」无法显示（${bad}），已丢弃`); continue; }

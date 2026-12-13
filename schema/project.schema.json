@@ -6,7 +6,8 @@
     "schemaVersion": {"type": "number", "const": 1},
     "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
     "name": {"type": "string"},
-    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+    "budget": {"type": "number", "minimum": 0}
   },
   "required": ["schemaVersion", "id", "name", "currency"],
   "additionalProperties": false,

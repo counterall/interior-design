@@ -384,7 +384,7 @@ await withSite(target, async site => {
   // the middle of the visible plan: right of the 350 px panel, above the edit toolbar
   const kx = await p.evaluate(() => { const v = window.__dbg.viewer, s = v.ui.sel, t = v.planPoint((350 + innerWidth) / 2, (innerHeight - v.inset) / 2); const xs = s.poly.map(q => q[0]), zs = s.poly.map(q => q[1]); return { id: s.id, sub: s.sub, c: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t, x: [Math.min(...xs), Math.max(...xs)] }; });
   check('添加: kallax-3 built, selected, footprint centred in the visible plan', kx.id === 'kallax-3' && await has('kallax-3') && Math.hypot(kx.c[0] - kx.t[0], kx.c[1] - kx.t[1]) < 0.011 && kx.t[0] > 0.6, JSON.stringify(kx));
-  check('添加: on 1F, with the prefab\'s shopping list', (await lvOf('kallax-3')) === 1 && kx.sub.includes('KALLAX') && kx.sub.includes('×4'), kx.sub);
+  check('添加: on 1F, with the prefab\'s shopping list', (await lvOf('kallax-3')) === 1 && kx.sub === 'KALLAX 搁架 带门 77×77', kx.sub);
   check('添加: the picker closes', !(await p.$('#add-picker')));
   await shot('edit-added-kallax');
 

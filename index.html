@@ -38,6 +38,50 @@ button:disabled{opacity:.45;cursor:default}
 #editnotes button{margin-top:6px}
 #copybox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));background:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px;font-size:13px}
 #copybox textarea{width:100%;box-sizing:border-box;font:12px/1.4 monospace}
+.panel .hbtns{display:inline-flex;gap:6px;flex:none}
+#shop{padding:0 8px;font-size:12px}
+#shoplist{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.25);font-size:13px;color:#26282b;z-index:20}
+#shoplist .shead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #e4e6ea}
+#shoplist h2{font-size:15px;margin:0;flex:1}
+#shoplist .seg{display:inline-flex;gap:4px}
+#shoplist .seg button,#shop-close{min-height:36px}
+#shoplist .sedits{background:#fff3d6;color:#8a5a00;padding:4px 12px;font-size:12px}
+#shoplist .sbody{overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
+#shoplist table{width:100%;border-collapse:collapse}
+#shoplist th{position:sticky;top:0;background:#f5f6f8;text-align:left;font-weight:600;font-size:12px;padding:6px 8px}
+#shoplist td{padding:6px 8px;border-top:1px solid #eef0f2;vertical-align:top}
+#shoplist .num{text-align:right;white-space:nowrap}
+#shoplist .size{color:#6b6f75}
+#shoplist .muted{color:#6b6f75;font-size:11px}
+#shoplist .tag{margin-left:6px;font-size:11px;background:#e4e6ea;border-radius:4px;padding:0 4px}
+#shoplist .nop{color:#b06000}
+#shoplist tr.owned td{color:#9a9ea5}
+#shoplist tr.owned a{color:#9a9ea5}
+#shoplist tr.pick{cursor:pointer}
+#shoplist tr.pick:hover td{background:#f5f8ff}
+#shoplist tr.floor td{background:#f0f2f5;font-weight:600}
+#shoplist a{color:#0058a3;text-decoration:none}
+#shoplist .sfoot{border-top:1px solid #e4e6ea;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+#shoplist .totals{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+#shoplist .totals b{font-size:15px}
+#shoplist .budget{display:flex;align-items:center;gap:8px;font-size:12px}
+#shoplist .budget .bar{flex:1;height:8px;background:#e4e6ea;border-radius:4px;overflow:hidden;min-width:80px}
+#shoplist .budget .bar div{height:100%;background:#3a8a4f}
+#shoplist .budget.over .bar div{background:#d42a2a}
+#shoplist .budget.over span{color:#d42a2a;font-weight:600}
+#shoplist .sbtns{display:flex;gap:6px;justify-content:flex-end}
+#shoplist .sbtns button{min-height:40px}
+#shoplist{max-height:calc(100dvh - 24px)}
+@media (max-width:600px){#shoplist{left:0;top:0;transform:none;width:100vw;height:100%;max-height:none;border-radius:0}}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff}
+  #app,#plan2d,.panel,#hint,#walkpad,#editbar,#editnotes,#copybox,#shop-close,#shoplist .seg,#shoplist .sbtns{display:none!important}
+  #shoplist{position:static;display:block;transform:none;width:auto;height:auto;max-height:none;box-shadow:none;border-radius:0}
+  #shoplist tr.floor .muted{display:none}
+  #shoplist .sbody{overflow:visible}
+  #shoplist th{position:static}
+  #shoplist .budget .bar,#shoplist .budget .bar div{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style></head><body>
 <div id="root"></div>
 <script type="module" src="/src/main.tsx"></script>

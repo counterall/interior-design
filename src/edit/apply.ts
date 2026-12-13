@@ -4,7 +4,7 @@
 // Erasable TS with .ts import extensions (runs under plain `node`).
 import type { FurnitureFile, FurnitureItem } from '../project.ts';
 import { samePose } from './geom.ts';
-import { isAddedItem, isPose, itemHash, itemPose, sameExceptPose, withPose, type Edits } from './edits.ts';
+import { isAddedItem, isPose, itemHash, itemPose, migrateItem, sameExceptPose, withPose, type Edits } from './edits.ts';
 
 export interface ApplyResult {
   furniture: FurnitureFile;
@@ -21,7 +21,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
  * - deleted: removed when the item's hash still equals the delete's base, else a conflict;
  * - moves: pos / rotY / level (/ elev) set when the item's pose still equals the move's base; already at the value = nothing to do;
  * - added: inserted after its source item (or at the end); an id already in the file is skipped when that item equals the added
- *   one apart from its pose (applied before), else a conflict.
+ *   one apart from its pose (applied before), else a conflict. Old KALLAX buy lines in added items are rewritten (migrateItem).
  */
 export function applyEdits(furniture: FurnitureFile, edits: Edits): ApplyResult {
   const out = clone(furniture), applied: string[] = [], conflicts: string[] = [];
@@ -41,8 +41,9 @@ export function applyEdits(furniture: FurnitureFile, edits: Edits): ApplyResult 
     if (!samePose({ ...m.base, level: m.base.level ?? now.level, elev: m.base.elev ?? now.elev }, now)) { conflicts.push(`move ${id}: the item moved in the repo since the edit`); continue; }
     out.items[i] = withPose(out.items[i], value); applied.push(`move ${id}`);
   }
-  for (const [id, a] of Object.entries(edits.added)) {
-    if (!isAddedItem(id, a)) { conflicts.push(`add ${id}: malformed`); continue; }
+  for (const [id, a0] of Object.entries(edits.added)) {
+    if (!isAddedItem(id, a0)) { conflicts.push(`add ${id}: malformed`); continue; }
+    const a = { ...a0, item: migrateItem(a0.item) }; // old KALLAX buy lines (phase 3)
     const i = at(id);
     if (i >= 0) {
       if (sameExceptPose(out.items[i], a.item)) applied.push(`add ${id}: already there`);

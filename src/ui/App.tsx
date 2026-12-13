@@ -1,10 +1,11 @@
 // React UI around the 3D viewer: control panel, walk pad, hint line, 2D plan SVG, and the react-three-fiber <Canvas>.
-import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SoftRenderer } from '../three/soft';
 import { PlanSvg } from './Plan2D';
 import { EditBar, EditNotes } from './EditBar';
+import { ShoppingList, type ShopData } from './ShoppingList';
 import type { AnyRenderer, Mode, Viewer } from '../viewer';
 
 // walk start buttons (the key must exist in layout.walkSpots; other spots still work via #walk-<name>)
@@ -80,9 +81,12 @@ const Scene3D = memo(function Scene3D({ viewer }: { viewer: Viewer }) {
   );
 });
 
-export function App({ viewer, notes = [] }: { viewer: Viewer; notes?: string[] }) {
+/** shop: catalog + project for the 清单 (no 清单 button without it) */
+export function App({ viewer, notes = [], shop }: { viewer: Viewer; notes?: string[]; shop?: ShopData }) {
   const s = useSyncExternalStore(viewer.subscribe, viewer.getSnapshot);
   const [folded, setFolded] = useState(() => innerWidth < 600);
+  const [shopOpen, setShopOpen] = useState(false);
+  const closeShop = useCallback(() => setShopOpen(false), []);
   const is2d = s.view === '2d' && !s.walk;
   const hint = is2d && s.edit && s.multi
     ? '多选：点家具加入或移出 · 拖动任一件一起移动（5 cm 一格，整体离墙 10 cm 内贴墙）· ' + (s.touch ? '拖空白处平移' : '方向键微调 · Esc 清空')
@@ -105,7 +109,7 @@ export function App({ viewer, notes = [] }: { viewer: Viewer; notes?: string[] }
       <Scene3D viewer={viewer} />
       <PlanSvg input={s.plan} />
       <div className={'panel' + (folded ? ' folded' : '')}>
-        <h1><span>{title}</span><Btn id="fold" onClick={() => setFolded(f => !f)} /></h1>
+        <h1><span>{title}</span><span className="hbtns">{shop && <Btn id="shop" on={shopOpen} onClick={() => setShopOpen(o => !o)}>清单</Btn>}<Btn id="fold" onClick={() => setFolded(f => !f)} /></span></h1>
         <p>按平面图和 v9 方案搭的示意模型。家具按 IKEA 真实尺寸做成简化体块；楼梯位置、走廊宽度、读书角大小等是估算，待实测。</p>
         <div className="row">
           <Btn data-view="3d" on={s.view === '3d'} onClick={() => viewer.setView('3d')}>3D</Btn>
@@ -126,6 +130,7 @@ export function App({ viewer, notes = [] }: { viewer: Viewer; notes?: string[] }
       </div>
       {is2d && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.plan?.sel ?? null} multi={s.multi} group={s.plan?.group ?? null} note={s.note} />}
       <EditNotes viewer={viewer} notes={notes} />
+      {shop && shopOpen && <ShoppingList viewer={viewer} data={shop} onClose={closeShop} />}
       <div id="hint" style={is2d && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
     </>
   );

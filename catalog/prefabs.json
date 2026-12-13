@@ -16,7 +16,7 @@
     },
     "kallax-2x2-doors": {
       "note": "KALLAX 77×77 with 4 doors, back to the wall at x 0, doors facing +x; origin = back-left corner",
-      "buy": [{"product": "kallax-77x77"}, {"product": "kallax-door-insert", "qty": 4}],
+      "buy": [{"product": "kallax-77x77-doors"}],
       "parts": [
         {"t": "box", "x": [0, 0.39], "y": [0, 0.77], "z": [0, 0.77], "mat": "white", "collide": true},
         {"t": "box", "x": [0.39, 0.395], "y": [0.03, 0.385], "z": [0.02, 0.375], "mat": "greige"},

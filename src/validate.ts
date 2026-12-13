@@ -7,8 +7,9 @@ import type { Part } from './layout.ts';
  *  spiralChandelier bulb, wall/shapeWall default wall, panelXY + stair body default white, stair tread default oak) */
 export const BUILDER_MATERIALS = ['glass', 'brass', 'white', 'window', 'bulb', 'wall', 'oak'];
 
-/** cross-file checks that zod cannot do; returns the material / product / prefab names used */
-export function crossCheck(proj: ProjectFiles, catalog: Catalog, where: string, err: (m: string) => void) {
+/** cross-file checks that zod cannot do; returns the material / product / prefab names used. warn: things that do not stop the
+ *  build (the catalog currency differs from the project's; products in buy lines without a price, as one line) */
+export function crossCheck(proj: ProjectFiles, catalog: Catalog, where: string, err: (m: string) => void, warn: (m: string) => void = () => {}) {
   const used = { materials: new Set(BUILDER_MATERIALS), products: new Set<string>(), prefabs: new Set<string>() };
   const mats = { ...catalog.materials.materials, ...proj.house.materials };
   const products = new Set(catalog.ikea.products.map(p => p.id));
@@ -35,6 +36,11 @@ export function crossCheck(proj: ProjectFiles, catalog: Catalog, where: string, 
   }
   for (const [name, pf] of Object.entries(catalog.prefabs.prefabs)) for (const b of pf.buy || []) if (!products.has(b.product)) err(`catalog/prefabs.json: ${name}: unknown product "${b.product}"`);
   for (const n of Object.values(proj.house.stairs?.materials || {})) if (n) { used.materials.add(n); if (!mats[n]) err(`${where}: stairs: unknown material "${n}"`); }
+  const cur = catalog.ikea.currency;
+  if (cur && cur !== proj.project.currency) warn(`${where}: catalog/ikea.json prices are in ${cur}, the project uses ${proj.project.currency} (the 清单 shows the catalog prices as they are)`);
+  const byId = new Map(catalog.ikea.products.map(p => [p.id, p]));
+  const unpriced = [...used.products].filter(id => byId.has(id) && byId.get(id)!.price === undefined).sort();
+  if (unpriced.length) warn(`${where}: ${unpriced.length} product${unpriced.length > 1 ? 's' : ''} in buy lines without a price (未定价): ${unpriced.join(', ')}`);
   for (const n of BUILDER_MATERIALS) if (!mats[n]) err(`${where}: material "${n}" is used by the builder but missing from the catalog`);
   return used;
 }

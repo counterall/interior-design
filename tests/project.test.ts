@@ -100,7 +100,7 @@ describe('composeLayout', () => {
   });
   it('regenerates the ikea display strings from buy + catalog', () => {
     const ikea = (id: string) => layout.items.find(i => i.id === id)?.ikea;
-    expect(ikea('kallax-1')).toEqual(['KALLAX 搁架 77×77', 'KALLAX 门 33×33 ×4']);
+    expect(ikea('kallax-1')).toEqual(['KALLAX 搁架 带门 77×77']);
     expect(ikea('dining-table')).toEqual(['LISABO 桌 88×78', 'FRÖSVI 折叠椅 ×2（收在梯下柜）']);
     expect(ikea('storage')).toContain('IVAR 搁架组合 83+42×179×50（侧板 ×3）');
     expect(ikea('music')).toBeUndefined();
