@@ -20,6 +20,11 @@ export interface PlanSel {
   /** furniture only: added in the editor (复制一件 / 添加) / moved from its repo pose (复原这件 applies) */
   added?: boolean;
   moved?: boolean;
+  /** wall items (mount): the axis they slide along (x: a wall along x, 离左墙; z: 离窗墙) */
+  wall?: { axis: 'x' | 'z' };
+  /** wall items: bottom of the item above the floor under it (离地) and its top above the level's floor, m */
+  height?: number;
+  top?: number;
 }
 export interface PlanInput {
   lv: 1 | 2;
@@ -38,6 +43,8 @@ export interface PlanInput {
   edit?: boolean;
   /** px at the bottom of the screen taken by the edit toolbar: the size card stays above it */
   inset?: number;
+  /** edit mode: wall items on this floor as bars along their wall face (a -> b in plan metres) */
+  wallItems?: { id: string; a: XZ; b: XZ; sel: boolean }[];
 }
 
 const mm = (v: number) => Math.round(v * 1000);
@@ -104,6 +111,11 @@ export function planElements(o: PlanInput): ReactElement[] {
   dim([0, -1.0], [W, -1.0], { side: -1, color: '#1f2d3d' });
   for (const n of o.level?.notes || []) { const [a, b] = P(n.at[0], n.at[1]); out.push(<text key={k()} x={a} y={b} fill={n.color || '#555'} fontSize="11" textAnchor="middle" dominantBaseline="middle">{n.text}</text>); }
   for (const l of o.labels) { const [a, b] = P(l.x, l.z); out.push(<text key={k()} x={a} y={b} fill="#26282b" fontSize="11" textAnchor="middle" dominantBaseline="middle" stroke="rgba(255,255,255,.85)" strokeWidth="3" paintOrder="stroke">{l.text}</text>); }
+  // wall items (edit mode): a bar along the wall face, so pictures hung above the plan cut can be seen and tapped
+  for (const w of o.wallItems || []) {
+    const [a, b] = P(...w.a), [c, d] = P(...w.b);
+    out.push(<line key={k()} x1={a} y1={b} x2={c} y2={d} stroke={w.sel ? '#e08a00' : '#8a5cc2'} strokeWidth="5" strokeLinecap="round" opacity=".85" data-wall={w.id} />);
+  }
   // selected item: footprint, size, distances to the side walls
   if (o.sel) {
     const s = o.sel, zc = (s.z1 + s.z2) / 2, xc = (s.x1 + s.x2) / 2;

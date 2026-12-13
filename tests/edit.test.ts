@@ -129,10 +129,12 @@ describe('builder placeItem', () => {
 
 describe('editor model (real project)', () => {
   const r = build(), poses = (id: string) => poseOf(r.records[id].item);
-  it('movable: furniture that is not locked; house items and the locked wall-hung things are not', () => {
-    const LOCKED = ['curtains-1f', 'curtains-2f', 'frame-1', 'frame-2', 'frame-3', 'frame-4', 'sofa-art', 'bedroom-art', 'nook-frames', 'entry', 'recess-mirror', 'mosslanda', 'bedroom-wall-lamps'];
+  it('movable: furniture that is not locked; house items and the locked things are not; wall items (mount) are movable', () => {
+    const LOCKED = ['curtains-1f', 'curtains-2f', 'nook-frames', 'entry', 'bedroom-wall-lamps'];
+    const WALL = { 'sofa-art': '-x', 'bedroom-art': '+x', 'frame-1': '+x', 'frame-2': '+x', 'frame-3': '+x', 'frame-4': '+x', mosslanda: '+x', 'recess-mirror': '+x', 'entry-mirror': '-x' };
     for (const it of realLayout.items) expect(movable(it), it.id).toBe(it.source === 'furniture' && !LOCKED.includes(it.id));
     expect(files.furniture.items.filter(i => i.locked).map(i => i.id).sort()).toEqual([...LOCKED].sort());
+    expect(Object.fromEntries(files.furniture.items.filter(i => i.mount).map(i => [i.id, i.mount]))).toEqual(WALL);
   });
   it('collision snapshot of the current layout (documents existing overlaps: none today)', () => {
     expect(collisionList(r, poses)).toEqual([]);

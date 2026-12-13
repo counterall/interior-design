@@ -12,8 +12,11 @@ import type { Item, Layout } from './layout';
 import type { FurnitureItem, ItemComposer } from './project';
 import { EditStore, changesText } from './edit/store';
 import { withPose } from './edit/edits';
-import { collides, dragPose, floorInfo, floorProblem, footprint, houseObstacles, movable, wallRects, type FloorInfo } from './edit/model';
-import { distToPoly, normRot, roundPos, rotateAbout, type Obb, type Pose, type XZ } from './edit/geom';
+import {
+  collides, constrainWall, dragPose, elevFor, floorInfo, floorProblem, footprint, heightInfo, houseObstacles, isWallItem, itemHeight, movable,
+  nearestWallPose, wallCollides, wallDupPose, wallObstacles, wallRects, wallSegment, type FloorInfo, type HeightInfo,
+} from './edit/model';
+import { distToPoly, normRot, roundPos, rotateAbout, snapDelta, type Obb, type Pose, type Rect, type XZ } from './edit/geom';
 
 export type Mode = 'all' | 'f1' | 'f2';
 export type ViewKind = '3d' | '2d';
@@ -39,13 +42,18 @@ const PLAN_HIDE_ABOVE = 1.4;
 /** can the item be clicked in the 2D plan? Items with `pick: false` (shell, rooms, fixed parts) cannot */
 export const pickable = (item: { pick?: boolean }) => item.pick !== false;
 
-/** prefabs the 2D editor can add (添加): floor-standing furniture only (wall items such as silverhojden-50x70 come in 2c).
- *  idBase: the new item's id is the next free idBase-N; the name is the prefab's first product name */
-export const ADD_PREFABS: { prefab: string; idBase: string; label: string }[] = [
+/** prefabs the 2D editor can add (添加). idBase: the new item's id is the next free idBase-N; the name is the prefab's first
+ *  product name. wall: a wall item (mount = the prefab's face direction, parts = the item's own extra parts, e.g. the picture),
+ *  placed on the wall face nearest the view centre */
+export const ADD_PREFABS: { prefab: string; idBase: string; label: string; wall?: { mount: NonNullable<Item['mount']>; parts: NonNullable<FurnitureItem['parts']> } }[] = [
   { prefab: 'lisabo-chair', idBase: 'dining-chair', label: 'LISABO 椅' },
   { prefab: 'kallax-2x2-doors', idBase: 'kallax', label: 'KALLAX 2×2 带门' },
   { prefab: 'pax-100', idBase: 'pax', label: 'PAX 衣柜 100' },
+  { prefab: 'silverhojden-50x70', idBase: 'frame', label: 'SILVERHÖJDEN 50×70 画框',
+    wall: { mount: '+x', parts: [{ t: 'poster', at: [0.038, 1.4, 0.25], size: [0.44, 0.64], face: '+x', style: 'landscape', scene: 'fells-dawn' }] } },
 ];
+/** a wall item's touch / click strip in the 2D plan: at least this many px, over the wall side of its face */
+export const WALL_HIT_PX = 44;
 /** how far 复制一件 puts the copy from the original (m) */
 export const DUP_OFFSET = 0.3;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -76,7 +84,9 @@ export class Viewer {
   private down2: { x: number; y: number } | null = null;
   private drag2: { id: string; pointerId: number; start: Pose; cur: Pose; p0: XZ; sx: number; sy: number; moved: boolean } | null = null;
   private houseObs: Record<number, Obb[]> = {};
+  private wallObs: Record<number, Obb[]> = {};
   private floor: FloorInfo;
+  private heights: HeightInfo;
   private composer: Pick<ItemComposer, 'item' | 'productName'>;
 
   /** store: the edit store (main.tsx passes one with the repo items and the autosave); default = the layout's furniture, no storage.
@@ -115,6 +125,7 @@ export class Viewer {
       });
     }
     this.floor = floorInfo(this.built, layout.floors);
+    this.heights = heightInfo(layout.dims, layout.floors);
     // ---- first-person walk presets ----
     const F2 = this.built.F2;
     this.presets = Object.fromEntries(Object.entries(layout.walkSpots).map(([k, s]) => [k, { x: s.x, z: s.z, h: s.level === 2 ? F2 : 0, yaw: s.yaw, pitch: s.pitch, ...(s.eye ? { eye: s.eye } : {}) }]));
@@ -183,7 +194,8 @@ export class Viewer {
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= TAP_PX) return;
       d.moved = true;
       const p = this.planPoint(e.clientX, e.clientY), rec = this.built.records[d.id];
-      d.cur = dragPose(rec, d.start, [p[0] - d.p0[0], p[1] - d.p0[1]], wallRects(this.built, rec.level), e.shiftKey);
+      const delta: XZ = [p[0] - d.p0[0], p[1] - d.p0[1]];
+      d.cur = isWallItem(rec.item) ? this.wallDrag(d.id, d.start, delta, e.shiftKey) : dragPose(rec, d.start, delta, wallRects(this.built, rec.level), e.shiftKey);
       this.place(d.id, d.cur); this.select2D(d.id); this.render2D();
     });
     const up = (e: PointerEvent) => {
@@ -355,7 +367,26 @@ export class Viewer {
       stairSteps: this.layout.stairs?.steps, level: this.layout.plan2d?.[lv],
       labels: this.ui.labels ? labelSprites.filter(sp => sp.userData.level === lv && sp.userData.text).map(sp => ({ x: sp.position.x, z: sp.position.z, text: String(sp.userData.text) })) : [],
       sel: this.ui.sel, edit: this.ui.edit, inset: this.ui.edit ? this.inset : 0,
+      wallItems: this.ui.edit ? this.wallBars().map(b => ({ id: b.id, a: b.a, b: b.b, sel: b.id === this.ui.sel?.id })) : undefined,
     };
+  }
+  /** wall items on the shown floor as bars along their wall face (plan points a -> b), with their hit strips (plan rects) */
+  private wallBars(): { id: string; a: XZ; b: XZ; hit: Rect }[] {
+    const lv = this.lv2(), out: { id: string; a: XZ; b: XZ; hit: Rect }[] = [];
+    const [ax] = this.P(0, 0), [bx] = this.P(1, 0), pxPerM = Math.abs(bx - ax) || 1, deep = WALL_HIT_PX / pxPerM;
+    for (const rec of Object.values(this.built.records)) {
+      if (rec.level !== lv || rec.item.source !== 'furniture' || !isWallItem(rec.item) || !rec.boxes.length) continue;
+      const id = rec.item.id, pose = this.livePose(id), w = wallSegment(this.built, rec, pose);
+      if (!w) continue;
+      const r = footprint(rec, pose).rect, s = w.n[0] || w.n[1];
+      const [t1, t2] = w.axis === 'x' ? [r.z1, r.z2] : [r.x1, r.x2], [n1, n2] = w.axis === 'x' ? [r.x1, r.x2] : [r.z1, r.z2];
+      const pad = Math.max(0, (deep - (t2 - t1)) / 2); // narrow items: the strip is still WALL_HIT_PX long
+      const h1 = s > 0 ? w.face - deep : Math.min(w.face, n1), h2 = s > 0 ? Math.max(w.face, n2) : w.face + deep;
+      const pt = (n: number, t: number): XZ => (w.axis === 'x' ? [n, t] : [t, n]);
+      const hit: Rect = w.axis === 'x' ? { x1: h1, x2: h2, z1: t1 - pad, z2: t2 + pad } : { x1: t1 - pad, x2: t2 + pad, z1: h1, z2: h2 };
+      out.push({ id, a: pt(w.face, t1), b: pt(w.face, t2), hit });
+    }
+    return out;
   }
   private ray = new THREE.Raycaster();
   /** every pickable item under a screen point, nearest first (each once) */
@@ -366,6 +397,15 @@ export class Viewer {
       if (!h.object.visible) continue;
       let o: THREE.Object3D | null = h.object; while (o && !o.userData.item) o = o.parent;
       if (o && pickable(o.userData.item) && !out.includes(o)) out.push(o);
+    }
+    // edit mode: wall items whose strip is under the point, after the raycast hits (a tap again on the spot cycles to them;
+    // the raycast misses frames hidden above the plan cut and flat pictures)
+    if (this.ui.edit && this.ui.view === '2d' && !this.ui.walk) {
+      const [x, z] = this.planPoint(clientX, clientY);
+      for (const b of this.wallBars()) {
+        const g = this.built.itemGroups[b.id];
+        if (g && x >= b.hit.x1 && x <= b.hit.x2 && z >= b.hit.z1 && z <= b.hit.z2 && !out.includes(g)) out.push(g);
+      }
     }
     return out;
   }
@@ -378,12 +418,18 @@ export class Viewer {
     this.ui.sel = { id: it.id, name: it.name || it.id, sub: (it.ikea || []).join(' · '), x1: Math.max(0, bb.min.x), x2: Math.min(W, bb.max.x), z1: bb.min.z, z2: bb.max.z };
     const rec = this.built.records[it.id];
     if (it.source === 'furniture' && rec?.boxes.length) {
-      const pose = this.livePose(it.id);
+      const pose = this.livePose(it.id), fp = footprint(rec, pose), wall = isWallItem(it);
       Object.assign(this.ui.sel, {
-        movable: movable(it), rotY: normRot(pose.rotY), poly: footprint(rec, pose).poly,
-        collides: collides(this.built, it.id, pose, id => this.livePose(id), this.houseObs[rec.level] ??= houseObstacles(this.built, rec.level)),
-        floorWarn: floorProblem(rec, pose, this.floor), added: this.store.isAdded(it.id), moved: !!this.store.edits.moves[it.id],
+        movable: movable(it), rotY: normRot(pose.rotY), poly: fp.poly,
+        collides: wall
+          ? wallCollides(this.built, it.id, pose, id => this.livePose(id), this.wallObs[rec.level] ??= wallObstacles(this.built, rec.level))
+          : collides(this.built, it.id, pose, id => this.livePose(id), this.houseObs[rec.level] ??= houseObstacles(this.built, rec.level)),
+        floorWarn: wall ? null : floorProblem(rec, pose, this.floor), added: this.store.isAdded(it.id), moved: !!this.store.edits.moves[it.id],
       });
+      if (wall) { // bounds from the footprint: frames hidden above the plan cut have no visible meshes
+        const w = wallSegment(this.built, rec, pose), h = itemHeight(rec, pose, this.heights);
+        Object.assign(this.ui.sel, { ...fp.rect, wall: { axis: w?.axis === 'z' ? 'x' : 'z' }, height: h.bottom, top: h.top });
+      }
     }
     this.emit();
   }
@@ -447,18 +493,43 @@ export class Viewer {
   private commitSel(f: (p: Pose, id: string) => Pose, merge?: string) {
     const sel = this.ui.sel;
     if (!sel?.movable || this.drag2) return;
-    const pose = f(this.store.pose(sel.id), sel.id);
+    const cur = this.store.pose(sel.id), rec = this.built.records[sel.id];
+    let pose = f(cur, sel.id);
     pose.pos = [roundPos(pose.pos[0]), roundPos(pose.pos[1])];
+    if (rec && isWallItem(rec.item)) pose = constrainWall(this.built, rec, cur, pose); // wall items stay on their wall line and stretch
     if (!this.store.commit(sel.id, pose, merge)) return;
     this.syncScene([sel.id]); this.select2D(sel.id); this.render2D();
   }
   nudge(dx: number, dz: number) { this.commitSel(p => ({ ...p, pos: [p.pos[0] + dx * this.ui.step, p.pos[1] + dz * this.ui.step] }), 'nudge'); }
   /** rotate to rotY degrees about the footprint centre */
   setRotation(deg: number, id?: string) {
-    if (!Number.isFinite(deg) || (id && this.ui.sel?.id !== id)) return;
+    if (!Number.isFinite(deg) || (id && this.ui.sel?.id !== id) || this.selWall()) return;
     this.commitSel((p, id) => rotateAbout(p, footprint(this.built.records[id], p).centre, deg));
   }
   rotateBy(deg: number) { const sel = this.ui.sel; if (sel) this.setRotation(this.store.pose(sel.id).rotY + deg); }
+  /** is the selection a wall item (slides along its wall, has a height; no rotation, no floor change)? */
+  private selWall(): boolean { const rec = this.ui.sel && this.built.records[this.ui.sel.id]; return !!rec && isWallItem(rec.item); }
+  /** drag of a wall item: the pointer delta along the wall only (5 cm steps from the start; free = Shift), kept on its stretch */
+  private wallDrag(id: string, start: Pose, delta: XZ, free: boolean): Pose {
+    const rec = this.built.records[id], w = wallSegment(this.built, rec, start), ti = w?.axis === 'z' ? 0 : 1;
+    const dt = free ? delta[ti] : snapDelta(delta[ti]), pos: XZ = [start.pos[0], start.pos[1]];
+    pos[ti] += dt;
+    return constrainWall(this.built, rec, start, { ...start, pos });
+  }
+  /** 离地: the selected wall item's bottom (mm) above the floor under it, clamped to the floor and the ceiling */
+  setHeight(mm: number, id?: string) {
+    const sel = this.ui.sel;
+    if (!sel || !Number.isFinite(mm) || (id && sel.id !== id) || !this.selWall()) return;
+    this.commitSel((p, id) => ({ ...p, elev: elevFor(this.built.records[id], p, mm / 1000, this.heights) }));
+  }
+  /** 离地 ▲ / ▼: one step (1 cm / 5 cm) up or down; rapid presses merge into one undo step */
+  nudgeHeight(dir: 1 | -1) {
+    if (!this.selWall()) return;
+    this.commitSel((p, id) => {
+      const rec = this.built.records[id];
+      return { ...p, elev: elevFor(rec, p, itemHeight(rec, p, this.heights).bottom + dir * this.ui.step, this.heights) };
+    }, 'elev');
+  }
   /** set the footprint's distance (mm) to the x = 0 wall (axis x, 离左墙) or the z = 0 window wall (axis z, 离窗墙) */
   setDistance(axis: 'x' | 'z', mm: number, id?: string) {
     const sel = this.ui.sel;
@@ -475,8 +546,9 @@ export class Viewer {
     for (const id of ids) {
       const rec = this.built.records[id];
       if (rec && rec.item.source !== 'furniture') continue;
-      const want = this.store.item(id);
-      if (rec && (!want || rec.level !== (want.level === 2 ? 2 : 1))) this.dropItem(id);
+      const want = this.store.item(id), lv = want?.level === 2 ? 2 : 1;
+      // a floor change or a height change (elev is fixed into the build: the group's base and the plan cut) rebuilds the item
+      if (rec && (!want || rec.level !== lv || Math.abs(rec.base - ((lv === 2 ? this.built.F2 : 0) + (want.elev ?? 0))) > 1e-9)) this.dropItem(id);
       if (!want) continue;
       if (!this.built.records[id]) this.buildItem(want); else this.place(id, this.store.pose(id));
     }
@@ -527,10 +599,16 @@ export class Viewer {
     if (!id || !src) return;
     const { id: _id, name, level, pos: _p, rotY, label: _l, ...rest } = clone(src);
     const nid = this.store.newId(id), p0 = this.store.pose(id), rec = this.built.records[id];
-    const depth = (p0.level === 2 ? this.floor.D : this.floor.D1) + 1e-6, W = this.floor.W + 1e-6;
-    const fits = (p: typeof p0) => { const r = footprint(rec, p).rect; return r.x1 >= -1e-6 && r.x2 <= W && r.z1 >= -1e-6 && r.z2 <= depth; };
-    const cands = ([[DUP_OFFSET, 0], [0, DUP_OFFSET], [-DUP_OFFSET, 0], [0, -DUP_OFFSET]] as XZ[]).map(([dx, dz]) => ({ ...p0, pos: [roundPos(p0.pos[0] + dx), roundPos(p0.pos[1] + dz)] as XZ }));
-    const pose = cands.find(fits) ?? cands[0];
+    let pose: Pose;
+    if (isWallItem(rec.item)) {
+      // wall item: next to the original on the same wall stretch, its width + 10 cm along the wall (else the other side), same height
+      pose = wallDupPose(this.built, rec, p0);
+    } else {
+      const depth = (p0.level === 2 ? this.floor.D : this.floor.D1) + 1e-6, W = this.floor.W + 1e-6;
+      const fits = (p: typeof p0) => { const r = footprint(rec, p).rect; return r.x1 >= -1e-6 && r.x2 <= W && r.z1 >= -1e-6 && r.z2 <= depth; };
+      const cands = ([[DUP_OFFSET, 0], [0, DUP_OFFSET], [-DUP_OFFSET, 0], [0, -DUP_OFFSET]] as XZ[]).map(([dx, dz]) => ({ ...p0, pos: [roundPos(p0.pos[0] + dx), roundPos(p0.pos[1] + dz)] as XZ }));
+      pose = cands.find(fits) ?? cands[0];
+    }
     this.store.add(withPose({ id: nid, name: this.store.newName(name), level, pos: pose.pos, ...(rotY !== undefined ? { rotY } : {}), ...rest } as FurnitureItem, pose), id);
     this.applyStore([nid]);
   }
@@ -544,6 +622,13 @@ export class Viewer {
     const id = this.store.newId(def.idBase), buy = pf.buy ? clone(pf.buy) : undefined;
     const name = (buy?.[0] && this.composer.productName(buy[0].product)) || def.label;
     const item: FurnitureItem = { id, name: this.store.names().includes(name) ? this.store.newName(name) : name, level: lv, pos: [0, 0], rotY: 0, prefab, ...(buy ? { buy } : {}) };
+    if (def.wall) {
+      const pose = this.wallPlace({ ...item, mount: def.wall.mount, parts: clone(def.wall.parts) }, [tx, tz]);
+      if (!pose) return;
+      this.store.add(withPose({ ...item, mount: def.wall.mount, parts: clone(def.wall.parts) }, pose), `prefab:${prefab}`);
+      this.applyStore([id]);
+      return;
+    }
     // the prefab's local footprint (origins sit at a corner or the seat centre): build it once into the scene to measure it and
     // take it out again (removeItem undoes everything addItem did), then add it through the store with its footprint centred
     const probe = this.built.addItem(this.composer.item(item, 'furniture')), r = footprint(probe, { pos: [0, 0], rotY: 0 }).rect;
@@ -553,6 +638,17 @@ export class Viewer {
     const cm = (v: number) => Math.round(v * 100) / 100;
     this.store.add({ ...item, pos: [cm(fit(tx, r.x1, r.x2, W)), cm(fit(tz, r.z1, r.z2, depth))] }, `prefab:${prefab}`);
     this.applyStore([id]);
+  }
+  /**
+   * Where a new wall item goes: on the house wall face of the shown floor nearest to the view centre `at` where it fits, facing
+   * into the room (rotY turns its mount direction to the face's normal), its back on the face, centred along the wall on the
+   * view centre and kept inside the free stretch (constrainWall). null when no wall stretch on this floor is long enough.
+   */
+  private wallPlace(item: FurnitureItem, at: XZ): Pose | null {
+    const lv = this.lv2();
+    const probe = this.built.addItem(this.composer.item({ ...item, pos: [0, 0], rotY: 0 }, 'furniture'));
+    try { return nearestWallPose(this.built, probe, lv, at, { W: this.floor.W, depth: lv === 2 ? this.floor.D : this.floor.D1 }); }
+    finally { this.built.removeItem(item.id); }
   }
   /** 删除: the selected item leaves the scene (undo brings it back); no confirmation */
   deleteSel() {
@@ -565,6 +661,7 @@ export class Viewer {
     const id = this.editable();
     if (!id) return;
     const p = this.store.pose(id);
+    if (this.selWall()) return; // wall items stay on their wall (moving one to another wall / floor: ask the designer)
     if (p.level !== lv && this.store.commit(id, { ...p, level: lv })) this.applyStore([id]);
   }
   /** 复制改动 text */

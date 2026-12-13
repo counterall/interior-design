@@ -71,7 +71,7 @@ describe('schemas (zod)', () => {
 describe('project files (aoyuan-loft)', () => {
   it('house holds exactly the 26 fixed items, furniture the rest; every furniture item has an origin', () => {
     expect(files.house.items.map(i => i.id).sort()).toEqual([...HOUSE_IDS].sort());
-    expect(files.furniture.items).toHaveLength(36);
+    expect(files.furniture.items).toHaveLength(37); // 2c: entry-mirror split out of entry
     for (const it of files.furniture.items) expect(it.pos, it.id).toHaveLength(2);
     expect(files.furniture.items.find(i => i.id === 'recess-mirror')).toMatchObject({ level: 2, buy: [{ product: 'nissedal-mirror-black-40x150' }] });
     expect(files.house.items.find(i => i.id === 'recess')?.buy).toBeUndefined();

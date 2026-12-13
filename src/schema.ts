@@ -45,9 +45,13 @@ const itemFields = {
 /** fixed part of the house (shell, rooms, built-ins): absolute coordinates allowed, never draggable */
 export const HouseItem = z.strictObject({ ...itemFields, group: z.enum(['f1', 'f2', 'stair', 'roof']).optional() });
 
-/** movable furniture: always has an origin and a level */
-export const FurnitureItem = z.strictObject({ ...itemFields, name: z.string(), level: Level, pos: XZ, locked: z.boolean().optional() })
-  .refine(i => i.prefab || i.parts?.length, { message: 'a furniture item needs a prefab or parts' });
+/** wall-hung furniture: the local direction its face points (into the room); the 2D editor slides it along that wall only */
+export const Mount = z.enum(['+x', '-x', '+z', '-z']);
+
+/** movable furniture: always has an origin and a level. A locked item may be a label + buy lines only (entry: TJUSIG hooks) */
+export const FurnitureItem = z.strictObject({ ...itemFields, name: z.string(), level: Level, pos: XZ, mount: Mount.optional(), locked: z.boolean().optional() })
+  .refine(i => i.prefab || i.parts?.length || (i.locked && i.label), { message: 'a furniture item needs a prefab or parts (a locked one may have just a label)' })
+  .refine(i => !(i.mount && i.locked), { message: 'a wall item (mount) cannot be locked' });
 
 export const Material = z.looseObject({ color: z.string(), emissive: z.string().optional(), side: z.literal('double').optional(), roughness: num.optional(), metalness: num.optional() });
 
@@ -64,7 +68,7 @@ export const HouseFile = z.strictObject({
   $schema: SchemaRef,
   schemaVersion: SchemaVersion,
   meta: z.looseObject({ title: z.string().optional() }).optional(),
-  dims: z.strictObject({ W: num, D: num, D1: num.optional(), F2: num, CEIL1: num.optional(), TOP: num.optional() }),
+  dims: z.strictObject({ W: num, D: num, D1: num.optional(), F2: num, CEIL1: num.optional(), CEIL2: num.optional(), TOP: num.optional() }), // CEIL1 / CEIL2: ceiling height above each floor (2D editor 离地 clamp)
   materials: z.record(z.string(), Material).optional(), // overrides / additions to catalog/materials.json
   floors: z.record(z.string(), z.strictObject({ holes: z.array(Area).optional(), raised: z.array(Area.extend({ h: num })).optional() })).optional(),
   stairs: z.looseObject({ id: Id.optional(), kind: z.enum(['dogleg', 'steps']), risers: z.int().positive(), materials: z.strictObject({ body: z.string().optional(), tread: z.string().optional() }).optional() }).optional(),

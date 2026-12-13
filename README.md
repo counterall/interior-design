@@ -25,13 +25,14 @@ Controls: **3D / 2D plan toggle** (2D = top-down plan of one floor with walls, s
 - Press on the **selected** item (or within 24 px of its outline) and drag to move it, with a mouse or one finger. Moves go in 5 cm steps relative to where the drag started; a footprint edge within 10 cm of a wall face snaps flush to it (only at 0/90/180/270°). Shift-drag = no snapping. Pressing elsewhere pans, two fingers zoom; a second finger ends a drag.
 - Toolbar for the selected item: ◀▲▼▶ nudge (1 cm / 5 cm step toggle; arrow keys on a desktop, Shift = 5 cm), ⟲90° / ⟳90° and an angle input (rotation about the footprint centre), **离左墙 / 离窗墙** (mm from the footprint edge to the x = 0 wall / the z = 0 window wall; Enter or leaving the field applies it), **复原这件** (back to the repo position). The outline turns red when the item overlaps another piece of furniture, a wall or a walk collider (it never blocks the move).
 - **复制一件** (duplicate): a copy of the selected item 30 cm away (+x; +z, −x or −z when +x would leave the floor), selected. Parts and `buy` are copied, the `label` is not; name = the name + " 2" (or the next free number), id = the next free `-N` (`dining-chair-1` → `dining-chair-3`, `sofa` → `sofa-2`; house, furniture, added and deleted ids all count).
-- **＋ 添加** (add): a picker with the floor-standing prefabs `lisabo-chair`, `kallax-2x2-doors`, `pax-100` (ids `dining-chair-N`, `kallax-N`, `pax-N`). The new item stands with its footprint centred in the current 2D view, on the shown floor, selected, and gets the prefab's `buy` lines (shopping list).
+- **＋ 添加** (add): a picker with the floor-standing prefabs `lisabo-chair`, `kallax-2x2-doors`, `pax-100` (ids `dining-chair-N`, `kallax-N`, `pax-N`) and the wall frame `silverhojden-50x70` (id `frame-N`). A floor-standing item stands with its footprint centred in the current 2D view, on the shown floor; the frame goes on the house wall face nearest the view centre where it fits, facing into the room, with its own picture (a `poster` part) and `mount`. The new item is selected and gets the prefab's `buy` lines (shopping list).
 - **删除** (delete, or the Delete key): the selected item leaves the scene (no confirmation: undo brings it back). A furniture.json item is kept as a tombstone until the change is applied; an added item just disappears.
 - **移到 2F / 移到 1F**: same x, z on the other floor; the plan switches to it. The outline turns red with a note when the footprint stands over the 2F stairwell void (`house.floors["2"].holes`) or past the 1F end (`dims.D1`, the entry wall).
 - Undo / redo: ↶ / ↷, Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Ctrl+Y (one drag / add / duplicate / delete / floor change = one step, up to 200; 复原这件 and 全部丢弃 are steps too).
 - **Autosave**: unsaved edits are kept in this browser's localStorage as an **Edits v2** JSON (`interior-design:v2:<projectId>:edits`, see below) and applied on the next load. The repo wins whenever it changed since: a move whose base differs from the repo pose, or a delete whose base hash differs from the repo item, is dropped with a note; moves of items no longer in the repo are dropped with a note; entries the repo already has (the change was applied) are dropped silently; an added item whose id now exists in the repo is dropped when the repo item is the same apart from its pose, else renamed to the next free id with a note. A phase-2a autosave (`interior-design:v1:<projectId>:overrides`, moves only) is migrated on load and removed once the v2 key is written. Drafts are per device; two open tabs overwrite each other.
-- **复制改动** copies a list of the changes (moves and floor changes from → to in mm and degrees, added items with their source item or prefab, deleted items) and the Edits v2 JSON, to send to the designer/agent (where the clipboard is not available a text box opens instead). The agent applies it with `npm run apply-edits <file>` (below). **全部丢弃** drops all unsaved edits (asks first; undoable).
-- Only furniture moves. House items and furniture with `"locked": true` (curtains, pictures and frames, mirrors, wall lamps, wall ledges: everything hung on a wall) can be selected but not moved, copied or deleted. Sliding wall items along their wall and their height come in phase 2c, multi-select in 2d; 3D dragging is parked.
+- **复制改动** copies a list of the changes (moves and floor changes from → to in mm and degrees, `elev` in mm when it is not 0 or changed, added items with their source item or prefab, deleted items) and the Edits v2 JSON, to send to the designer/agent (where the clipboard is not available a text box opens instead). The agent applies it with `npm run apply-edits <file>` (below). **全部丢弃** drops all unsaved edits (asks first; undoable).
+- **Wall items** (furniture with `mount`: pictures, frames, mirrors, picture ledges). In edit mode every wall item on the shown floor is drawn as a purple bar along its wall face, also the ones hung above the plan cut; tap the bar or the wall behind it (a strip at least 44 px wide) to select it. Wall-item hits come after the items under the point, so where a ledge hangs over a shelf, tap again to cycle to it. A wall item only slides along its wall: drag (5 cm steps, Shift = free), ▲▼ or ◀▶ along the wall (the arrows across it are disabled), arrow keys and one distance input (离窗墙 or 离左墙). It stays inside the free stretch of its wall face: the face is joined over every house wall with a face on that line (the entry mirror: bathroom wall + shaft) and cut by every wall, window or door that reaches into the 5 cm in front of it (the 2F corridor pillar, the bedroom partition, the bathroom door). No rotation, no floor change (moving to another wall: ask the designer). **离地** (mm, the bottom of the item above the floor under it: the 2F recess step counts) + ▲ / ▼ (one step = the 1 cm / 5 cm toggle; rapid presses are one undo step); clamped to the floor and the ceiling (`dims.CEIL1` / `CEIL2`); the height is stored as `elev` and the item is rebuilt at it. The outline turns red on furniture, other wall items, house colliders / walls / windows and house fixtures (AC units, radiators, beams) at its height; the wall it hangs on never counts. **复制一件** puts the copy on the same wall stretch next to the original (its width + 10 cm along the wall, else the other side), at the same height.
+- Only furniture moves. House items and furniture with `"locked": true` (curtains; `nook-frames`, which lean on a shelf; the bedroom wall lamps, which belong to the bed; the `entry` label with its TJUSIG hooks) can be selected but not moved, copied or deleted. Multi-select comes in 2d; 3D dragging is parked.
 
 **Edits v2** (autosave, 复制改动, `apply-edits` input):
 
@@ -54,7 +55,7 @@ To move furniture by hand: in `projects/aoyuan-loft/furniture.json` change the i
 npm run build
 node tools/shot.mjs dist shots all f1 f2 plan-f1 plan-f2 walk-nook   # screenshots with ?soft into shots/
 node tools/walktest.mjs dist                                          # scripted walks; read the log: no STUCK, every probe "blocked ok"
-node tools/edittest.mjs dist [shots]                                  # 2D editor E2E (drag, undo, autosave, duplicate / add / delete / floor change, v1 migration); exits 1 on a failed check
+node tools/edittest.mjs dist [shots]                                  # 2D editor E2E (drag, undo, autosave, duplicate / add / delete / floor change, v1 migration, wall items); exits 1 on a failed check
 node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-diff two screenshot folders
 ```
 
@@ -117,7 +118,7 @@ Every file has `"$schema"` (its JSON Schema in `schema/`) and `"schemaVersion": 
 // projects/<id>/house.json
 {
   "meta": { "title": "..." },
-  "dims": { "W": 3.4, "D": 11.07, "D1": 9.27, "F2": 2.8, "CEIL1": 2.65, "TOP": 5.05 },   // D = 2F depth, D1 = 1F depth
+  "dims": { "W": 3.4, "D": 11.07, "D1": 9.27, "F2": 2.8, "CEIL1": 2.65, "CEIL2": 2.25, "TOP": 5.05 },   // D = 2F depth, D1 = 1F depth, CEIL1 / CEIL2 = ceiling above each floor
   "materials"?: { "oak": { ... } },                                        // optional overrides / additions to the catalog
   "floors": { "2": { "holes": [{x,z}], "raised": [{x,z,h}] } },          // walkable 2F floor: void + raised step
   "stairs": { "kind": "steps", "risers": 13, "materials": { "tread": "stone" }, "steps": [{ "poly": [[x, z], ...], "riser": 1, "under"? }] },
@@ -133,12 +134,14 @@ Every file has `"$schema"` (its JSON Schema in `schema/`) and `"schemaVersion": 
   "id": "coffee-table", "name": "茶几",
   "level": 1,                 // 1 or 2: part y values are measured from that floor
   "pos": [1.775, 2.3],        // item origin (x, z); parts and label.at are local to it (required)
-  "elev": 2.2,                // optional: origin height above the floor (wall-mounted things)
+  "elev": 2.2,                // optional: origin height above the floor (wall items: set by 离地; left out when 0)
   "rotY": 180,                // optional: degrees about the vertical axis
   "prefab": "pax-100",        // optional: parts from catalog/prefabs.json
   "buy": [ { "product": "lack-coffee-table", "qty"?: 1, "status"?: "buy" | "owned", "note"?: "..." } ],
   "pick": false,              // optional: cannot be clicked in the 2D plan
-  "locked": true,             // optional: the 2D editor cannot move it (wall-hung things, curtains)
+  "mount": "+x",              // optional: a wall item; the local direction its face points (into the room): "+x" / "-x" / "+z" / "-z"
+  "locked": true,             // optional: the 2D editor cannot move it (curtains, things that belong to other furniture); not with mount.
+                              // A locked item may have just a label + buy lines (no parts / prefab)
   "note": "...",
   "label": { "text": "...", "sub": "...", "at": [x, y, z], "always": true, "level": 2 },
   "parts": [ ... ]

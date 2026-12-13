@@ -13,6 +13,7 @@
         "D1": {"type": "number"},
         "F2": {"type": "number"},
         "CEIL1": {"type": "number"},
+        "CEIL2": {"type": "number"},
         "TOP": {"type": "number"}
       },
       "required": ["W", "D", "F2"],
