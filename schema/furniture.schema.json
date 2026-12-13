@@ -109,6 +109,7 @@
           },
           "note": {"type": "string"},
           "pick": {"type": "boolean"},
+          "mount": {"type": "string", "enum": ["+x", "-x", "+z", "-z"]},
           "locked": {"type": "boolean"}
         },
         "required": ["id", "name", "level", "pos"],

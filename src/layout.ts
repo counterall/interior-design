@@ -20,8 +20,10 @@ export interface Item {
   buy?: { product: string; qty?: number; status?: 'buy' | 'owned'; note?: string }[];
   /** false: cannot be clicked in the 2D plan */
   pick?: boolean;
-  /** furniture only: fixed in the 2D editor (wall-hung things, curtains) */
+  /** furniture only: fixed in the 2D editor (curtains, things that belong to other furniture) */
   locked?: boolean;
+  /** furniture only: hangs on a wall facing this local direction (into the room); the 2D editor slides it along the wall */
+  mount?: '+x' | '-x' | '+z' | '-z';
   /** which project file the item came from (set by composeLayout); only furniture can be moved */
   source?: 'house' | 'furniture';
   note?: string;
@@ -65,7 +67,7 @@ export interface PlanLevel { chains?: PlanChain[]; doors?: PlanDoor[]; notes?: P
 
 export interface Layout {
   meta?: { title?: string; [field: string]: unknown };
-  dims: { W: number; D: number; D1?: number; F2: number; CEIL1?: number; TOP?: number };
+  dims: { W: number; D: number; D1?: number; F2: number; CEIL1?: number; CEIL2?: number; TOP?: number };
   materials: Record<string, MaterialDef>;
   floors?: Record<string, { holes?: { x: Range; z: Range }[]; raised?: { x: Range; z: Range; h: number }[] }>;
   stairs?: Stairs;

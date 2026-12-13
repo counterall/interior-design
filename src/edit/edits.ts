@@ -23,11 +23,11 @@ export const toFile = (e: Edits): EditsFile => ({ version: 2, moves: e.moves, ad
 export const itemPose = (it: { pos?: [number, number]; rotY?: number; level?: number; elev?: number }): Pose =>
   ({ pos: [it.pos?.[0] ?? 0, it.pos?.[1] ?? 0], rotY: it.rotY ?? 0, level: it.level === 2 ? 2 : 1, elev: it.elev ?? 0 });
 
-/** item with a new pose: pos / rotY / level replaced (new arrays), elev only when it is set or changes; key order kept */
+/** item with a new pose: pos / rotY / level replaced (new arrays); elev written when it is not 0 (an elev of 0 is left out); key order kept */
 export function withPose<T extends { pos?: [number, number]; rotY?: number; level?: number; elev?: number }>(it: T, p: Pose): T {
   const out = { ...it, pos: [p.pos[0], p.pos[1]] as [number, number], level: p.level ?? 1 } as T;
   if (p.rotY || it.rotY !== undefined) out.rotY = p.rotY; // no "rotY": 0 on items that never had one
-  if ((p.elev ?? 0) !== (it.elev ?? 0)) out.elev = p.elev;
+  if (p.elev) out.elev = p.elev; else delete out.elev;
   return out;
 }
 
@@ -51,9 +51,9 @@ export function itemHash(item: unknown): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
-/** does a local added item equal a repo item apart from where it stands (pos / rotY / level)? */
+/** does a local added item equal a repo item apart from where it stands (pos / rotY / level / elev)? */
 export function sameExceptPose(a: object, b: object): boolean {
-  const strip = (o: object) => { const { pos: _p, rotY: _r, level: _l, ...rest } = o as Record<string, unknown>; return stableJson(rest); };
+  const strip = (o: object) => { const { pos: _p, rotY: _r, level: _l, elev: _e, ...rest } = o as Record<string, unknown>; return stableJson(rest); };
   return strip(a) === strip(b);
 }
 

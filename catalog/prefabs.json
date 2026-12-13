@@ -43,6 +43,7 @@
     },
     "silverhojden-50x70": {
       "note": "gold frame on the left wall (x 0); origin = bottom-left corner at the wall; the picture is a poster part in the item (at [0.038, 1.4, 0.25], face +x: 8 mm in front of the frame, closer loses the soft renderer depth test from far away)",
+      "buy": [{"product": "silverhojden-gold-50x70"}],
       "parts": [{"t": "box", "x": [0, 0.03], "y": [1.05, 1.75], "z": [0, 0.5], "mat": "brass"}]
     }
   }

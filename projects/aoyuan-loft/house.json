@@ -7,7 +7,7 @@
     "coords": "x = across the flat (0 = left/kitchen wall, 3.4 = right/bathroom wall); z = depth (0 = big window end; 1F ends at the entry wall z = D1 = 9.27, 2F runs on to D = 11.07 over the closet/storage); y = up. Part y values are relative to the item's level floor (1F = 0, 2F = dims.F2).",
     "note": "Many dimensions are estimated from the floor plan and site photos; not for construction."
   },
-  "dims": {"W": 3.4, "D": 11.07, "D1": 9.27, "F2": 2.8, "CEIL1": 2.65, "TOP": 5.05},
+  "dims": {"W": 3.4, "D": 11.07, "D1": 9.27, "F2": 2.8, "CEIL1": 2.65, "CEIL2": 2.25, "TOP": 5.05},
   "floors": {
     "2": {
       "holes": [{"x": [1.5, 3.4], "z": [3.6, 7.1], "note": "stairwell void"}],

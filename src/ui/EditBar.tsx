@@ -63,7 +63,9 @@ export function EditBar({ viewer, edit, dragging, step, sel }: { viewer: Viewer;
   };
   const discard = () => { if (confirm(`丢弃全部 ${st.count} 处未保存的改动？（可以撤销）`)) viewer.discardAll(); };
   const badge = st.count > 0 && <span className="badge" id="edit-count">有 {st.count} 处未保存改动</span>;
-  const nudge = (k: string, dx: number, dz: number, label: string, title: string) => <Btn data-nudge={k} title={title} onClick={() => viewer.nudge(dx, dz)}>{label}</Btn>;
+  const nudge = (k: string, dx: number, dz: number, label: string, title: string, disabled?: boolean) => <Btn data-nudge={k} title={title} disabled={disabled} onClick={() => viewer.nudge(dx, dz)}>{label}</Btn>;
+  // wall items slide along their wall only: the arrows across it are disabled
+  const wallAxis = sel?.wall?.slide, across = (axis: 'x' | 'z') => !!wallAxis && wallAxis !== axis;
 
   return (
     <>
@@ -89,20 +91,27 @@ export function EditBar({ viewer, edit, dragging, step, sel }: { viewer: Viewer;
         )}
         {edit && sel && (
           <div className="erow sel">
-            <span className="selname">{sel.name}{sel.added ? <span className="muted">（新增）</span> : null}{sel.floorWarn ? <b className="warn" id="floor-warn"> · {sel.floorWarn}</b> : null}{sel.collides ? <b className="warn"> · 与其他物体重叠</b> : null}</span>
+            <span className="selname">{sel.name}{sel.added ? <span className="muted">（新增）</span> : null}{sel.height !== undefined ? <span className="muted" id="sel-height"> · 离地 {mm(sel.height)} mm</span> : null}{sel.floorWarn ? <b className="warn" id="floor-warn"> · {sel.floorWarn}</b> : null}{sel.collides ? <b className="warn"> · 与其他物体重叠</b> : null}</span>
             {sel.movable ? <>
               <span className="pad">
-                {nudge('l', -1, 0, '◀', '左移')}{nudge('u', 0, -1, '▲', '往窗户方向')}{nudge('d', 0, 1, '▼', '往入户方向')}{nudge('r', 1, 0, '▶', '右移')}
+                {nudge('l', -1, 0, '◀', '左移', across('x'))}{nudge('u', 0, -1, '▲', '往窗户方向', across('z'))}{nudge('d', 0, 1, '▼', '往入户方向', across('z'))}{nudge('r', 1, 0, '▶', '右移', across('x'))}
               </span>
               <Btn id="step" title="微调步长" onClick={() => viewer.setStep(step === 0.01 ? 0.05 : 0.01)}>{step === 0.01 ? '1 cm' : '5 cm'}</Btn>
-              <Btn id="rot-ccw" title="逆时针转 90°" onClick={() => viewer.rotateBy(90)}>⟲90°</Btn>
-              <Btn id="rot-cw" title="顺时针转 90°" onClick={() => viewer.rotateBy(-90)}>⟳90°</Btn>
-              <NumInput id="rot" label="角度" unit="°" item={sel.id} value={sel.rotY ?? 0} onCommit={(v, id) => viewer.setRotation(v, id)} />
-              <NumInput id="dist-x" label="离左墙" unit="mm" item={sel.id} value={mm(sel.x1)} onCommit={(v, id) => viewer.setDistance('x', v, id)} />
-              <NumInput id="dist-z" label="离窗墙" unit="mm" item={sel.id} value={mm(sel.z1)} onCommit={(v, id) => viewer.setDistance('z', v, id)} />
+              {!wallAxis && <>
+                <Btn id="rot-ccw" title="逆时针转 90°" onClick={() => viewer.rotateBy(90)}>⟲90°</Btn>
+                <Btn id="rot-cw" title="顺时针转 90°" onClick={() => viewer.rotateBy(-90)}>⟳90°</Btn>
+                <NumInput id="rot" label="角度" unit="°" item={sel.id} value={sel.rotY ?? 0} onCommit={(v, id) => viewer.setRotation(v, id)} />
+              </>}
+              {wallAxis !== 'z' && <NumInput id="dist-x" label="离左墙" unit="mm" item={sel.id} value={mm(sel.x1)} onCommit={(v, id) => viewer.setDistance('x', v, id)} />}
+              {wallAxis !== 'x' && <NumInput id="dist-z" label="离窗墙" unit="mm" item={sel.id} value={mm(sel.z1)} onCommit={(v, id) => viewer.setDistance('z', v, id)} />}
+              {wallAxis && sel.height !== undefined && <>
+                <NumInput id="elev" label="离地" unit="mm" item={sel.id} value={mm(sel.height)} onCommit={(v, id) => viewer.setHeight(v, id)} />
+                <Btn id="elev-up" title="升高" onClick={() => viewer.nudgeHeight(1)}>升 ▲</Btn>
+                <Btn id="elev-down" title="降低" onClick={() => viewer.nudgeHeight(-1)}>降 ▼</Btn>
+              </>}
               {sel.moved && <Btn id="revert" onClick={() => viewer.revertSel()}>复原这件</Btn>}
               <Btn id="duplicate" title="复制一件" onClick={() => viewer.duplicateSel()}>复制一件</Btn>
-              <Btn id="move-level" title={viewer.lv2() === 2 ? '移到 1F' : '移到 2F'} onClick={() => viewer.moveSelToLevel(viewer.lv2() === 2 ? 1 : 2)}>{viewer.lv2() === 2 ? '移到 1F' : '移到 2F'}</Btn>
+              {!wallAxis && <Btn id="move-level" title={viewer.lv2() === 2 ? '移到 1F' : '移到 2F'} onClick={() => viewer.moveSelToLevel(viewer.lv2() === 2 ? 1 : 2)}>{viewer.lv2() === 2 ? '移到 1F' : '移到 2F'}</Btn>}
               <Btn id="delete" title="删除（可以撤销）" onClick={() => viewer.deleteSel()}>删除</Btn>
             </> : <span className="muted">固定物件，不能移动</span>}
           </div>

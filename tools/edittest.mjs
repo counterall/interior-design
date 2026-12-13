@@ -8,6 +8,9 @@
 // fallback, 全部丢弃 cancelled, and edit off = the old tap toggle / pan. Phase 2b: 复制一件, 删除 (walk collider gone, undo),
 // Delete key, 添加 from the prefab picker, 移到 2F / 1F (plan follows, red outline + note over the void / past the 1F end),
 // drafts across a reload, 复制改动 list, 全部丢弃 + undo, v1 autosave migration, stale saved added items dropped with a note.
+// Phase 2c: wall items (bars in the plan, tap on the wall strip, tap-to-cycle to mosslanda, slide along the wall and stop at the
+// pillar, touch drag from the strip, 离地 input / ▲▼ + undo, a drag onto the 2F step lifts + rebuilds the mirror, the entry mirror
+// stretch, 删除 of a wall item, 复制一件 along the wall, 添加 a frame on the nearest wall, reload).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import { withSite } from './preview.mjs';
@@ -248,14 +251,14 @@ await withSite(target, async site => {
     await p.evaluate(() => window.__dbg.viewer.setMode('f1'));
   }
 
-  // ---- locked items: selectable, not movable ----
-  for (const id of ['sofa-art', 'entry']) {
+  // ---- locked items: selectable, not movable (curtains; nook-frames leans on a shelf) ----
+  for (const id of ['curtains-1f', 'nook-frames']) {
     await p.evaluate(id => window.__dbg.viewer.select2D(id), id);
     const s = await p.evaluate(() => window.__dbg.viewer.ui.sel);
     check(`locked ${id}: selectable, movable = false`, s?.id === id && s.movable === false, JSON.stringify(s && { id: s.id, movable: s.movable }));
     check(`locked ${id}: no nudge / rotate / distance controls, "固定物件" note`, (await p.$$('[data-nudge], #rot-cw, #rot-ccw, #rot, #dist-x, #dist-z')).length === 0 && (await p.textContent('#editbar .sel'))?.includes('固定物件'));
     check(`locked ${id}: dashed outline`, (await p.getAttribute('[data-sel]', 'stroke-dasharray')) !== null);
-    if (id === 'sofa-art') await shot('edit-locked-sofa-art');
+    if (id === 'curtains-1f') await shot('edit-locked-curtains');
     const before = await pose(id), d = await undoDepth();
     await p.keyboard.press('ArrowRight'); await p.keyboard.press('Shift+ArrowUp');
     await p.evaluate(() => { const v = window.__dbg.viewer; v.nudge(1, 0); v.rotateBy(90); v.setRotation(45); v.setDistance('x', 100); });
@@ -372,7 +375,7 @@ await withSite(target, async site => {
   // ---- 添加 (KALLAX from the picker): centred in the view, on the shown floor ----
   await p.click('#add');
   const pk = await p.$$eval('[data-prefab]', b => b.map(x => x.getAttribute('data-prefab')));
-  check('添加 opens the prefab picker (the 3 floor-standing prefabs, no wall frame)', same(pk, ['lisabo-chair', 'kallax-2x2-doors', 'pax-100']), JSON.stringify(pk));
+  check('添加 opens the prefab picker (3 floor-standing prefabs + the SILVERHÖJDEN frame)', same(pk, ['lisabo-chair', 'kallax-2x2-doors', 'pax-100', 'silverhojden-50x70']), JSON.stringify(pk));
   await p.click('[data-prefab="kallax-2x2-doors"]');
   // the middle of the visible plan: right of the 350 px panel, above the edit toolbar
   const kx = await p.evaluate(() => { const v = window.__dbg.viewer, s = v.ui.sel, t = v.planPoint((350 + innerWidth) / 2, (innerHeight - v.inset) / 2); const xs = s.poly.map(q => q[0]), zs = s.poly.map(q => q[1]); return { id: s.id, sub: s.sub, c: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t, x: [Math.min(...xs), Math.max(...xs)] }; });
@@ -469,6 +472,171 @@ await withSite(target, async site => {
     await load('plan-f1');
     check('stale added items: the note is not repeated on the next reload', !(await p.$('#editnotes')) || !((await p.textContent('#editnotes')) ?? '').includes('旧盒子'));
     check('stale added items: no page errors from the load', errs.length === e0, errs.slice(e0, e0 + 5).join(' | '));
+    await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  }
+
+  // ================= phase 2c: wall items =================
+  {
+    await p.evaluate(() => localStorage.clear());
+    await load('plan-f1');
+    await p.click('#edit');
+    const sel = () => p.evaluate(() => window.__dbg.viewer.ui.sel);
+    const bars = () => p.$$eval('[data-wall]', b => b.map(x => x.getAttribute('data-wall')).sort());
+    check('2c: 1F wall items drawn as bars in edit mode', same(await bars(), ['entry-mirror', 'mosslanda', 'sofa-art']), JSON.stringify(await bars()));
+    check('2c: mosslanda is hidden in the plan (above the 1.4 m cut)', await p.evaluate(() => { let vis = false; window.__dbg.itemGroups.mosslanda.traverse(o => { if (o.isMesh && o.visible) vis = true; }); return !vis; }));
+    // a tap on the wall strip (inside the wall, left of the face) picks mosslanda
+    const ms = await scr(-0.07, 2.2);
+    await p.mouse.click(ms.x, ms.y);
+    let s = await sel();
+    check('2c: tap on the wall strip selects mosslanda (hidden, above the cut)', s?.id === 'mosslanda' && s.movable === true, JSON.stringify(s && { id: s.id }));
+    check('2c: mosslanda selection: bounds from the footprint, 离地 1500 mm, slides along z', near(s.x1, 0) && near(s.x2, 0.12) && Math.round(s.height * 1000) === 1500 && s.wall?.slide === 'z', JSON.stringify(s));
+    check('2c: wall item toolbar: ▲▼ only, no rotation / floor / 离左墙, 离窗墙 + 离地', await p.evaluate(() => {
+      const d = k => document.querySelector(`[data-nudge="${k}"]`)?.disabled;
+      return d('l') && d('r') && !d('u') && !d('d') && !document.querySelector('#rot, #rot-cw, #rot-ccw, #move-level, #dist-x') && !!document.querySelector('#dist-z') && !!document.querySelector('#elev') && document.querySelector('#sel-height')?.textContent.includes('1500');
+    }));
+    // inside the room: the shelf under the ledges first, a tap again on the same spot cycles to mosslanda
+    await p.evaluate(() => window.__dbg.viewer.select2D(null));
+    const inr = await scr(0.08, 2.2), seen = [];
+    for (let i = 0; i < 4; i++) { await p.mouse.click(inr.x, inr.y); seen.push((await sel())?.id); if (seen.at(-1) === 'mosslanda') break; }
+    check('2c: over the shelf: another item first, tapping again cycles to mosslanda', seen[0] !== 'mosslanda' && seen.at(-1) === 'mosslanda', JSON.stringify(seen));
+    await shot('wall-mosslanda-selected');
+    // keys across the wall change nothing; along it they move
+    const m0 = await pose('mosslanda'), d0 = await undoDepth();
+    await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowLeft');
+    check('2c: ◀ ▶ keys (across the wall) do not move a wall item', same(await pose('mosslanda'), m0) && (await undoDepth()) === d0);
+    await p.keyboard.press('Shift+ArrowDown');
+    const m1 = await pose('mosslanda');
+    check('2c: ▼ key slides it 5 cm along the wall, x unchanged', near(m1.pos[1], m0.pos[1] + 0.05) && m1.pos[0] === m0.pos[0], JSON.stringify([m0, m1]));
+    await p.keyboard.press('Control+z');
+    // entry mirror (x 1.9, facing −x): 离窗墙 past either end clamps to the free stretch z 7.9–9.27, x stays; entry stays locked
+    {
+      await p.evaluate(() => window.__dbg.viewer.select2D('entry-mirror'));
+      const em0 = await pose('entry-mirror'), ue = await undoDepth();
+      await p.fill('#dist-z', '99999'); await p.press('#dist-z', 'Enter');
+      const sHi = await sel(), emHi = await pose('entry-mirror');
+      await p.fill('#dist-z', '0'); await p.press('#dist-z', 'Enter');
+      const sLo = await sel(), emLo = await pose('entry-mirror');
+      check('2c: entry-mirror 离窗墙 clamps to its stretch (z2 9.27 / z1 7.9), x unchanged', Math.abs(sHi.z2 - 9.27) < 1e-4 && Math.abs(sLo.z1 - 7.9) < 1e-4 && emHi.pos[0] === em0.pos[0] && emLo.pos[0] === em0.pos[0] && sHi.collides === false && sLo.collides === false, JSON.stringify([em0, emHi.pos, sHi.z2, emLo.pos, sLo.z1]));
+      await p.click('#undo'); await p.click('#undo');
+      check('2c: entry-mirror undo: back at its repo pose', same(await pose('entry-mirror'), em0) && (await undoDepth()) === ue);
+      const ent = await p.evaluate(() => { const it = window.__dbg.layout.items.find(i => i.id === 'entry'); return it && { locked: it.locked, label: !!it.label, mount: it.mount }; });
+      check('2c: entry keeps the label, stays locked, no mount', ent?.locked === true && ent.label && !ent.mount, JSON.stringify(ent));
+      await p.evaluate(() => window.__dbg.viewer.select2D(null));
+    }
+
+    // ---- 2F: frame-2 slides toward the corridor pillar and stops at z 5.15 ----
+    await p.evaluate(() => window.__dbg.viewer.setMode('f2'));
+    check('2c: 2F bars: the four frames, bedroom-art, recess-mirror', same(await bars(), ['bedroom-art', 'frame-1', 'frame-2', 'frame-3', 'frame-4', 'recess-mirror'].sort()), JSON.stringify(await bars()));
+    const f0 = await pose('frame-2'), fs0 = await scr(-0.06, f0.pos[1] + 0.25);
+    await p.mouse.click(fs0.x, fs0.y);
+    check('2c: tap on the frame-2 strip selects it', (await selId()) === 'frame-2');
+    const fx = Math.round(fs0.x), fy = Math.round(fs0.y), fdy = Math.round(1.0 * fs0.ppm);
+    await p.mouse.move(fx, fy); await p.mouse.down();
+    for (let i = 1; i <= 10; i++) await p.mouse.move(fx + 3 * i, fy + Math.round(fdy * i / 10)); // also 30 px across the wall
+    await p.mouse.up();
+    const f1 = await pose('frame-2');
+    s = await sel();
+    check('2c: drag toward the pillar stops at z 5.15, stays on the wall line (x 0), one step', near(s.z2, 5.15) && f1.pos[0] === 0 && near(f1.pos[1], 4.65) && (await undoDepth()) === 1, JSON.stringify([f1, s.z2]));
+    check('2c: frame-2 at the pillar does not collide', s.collides === false);
+    await shot('wall-frame2-at-pillar');
+    // touch drag that starts on the strip drags (not pans) frame-3, 20 cm toward the entry
+    await p.evaluate(() => window.__dbg.viewer.select2D('frame-3'));
+    const g0 = await pose('frame-3'), gs = await scr(-0.08, g0.pos[1] + 0.25), t0 = await p.evaluate(() => window.__dbg.viewer.controls2.target.toArray());
+    await p.evaluate(({ x, y, dy }) => {
+      const el = document.querySelector('#app canvas');
+      const ev = (type, cy) => new PointerEvent(type, { pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x, clientY: cy, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 });
+      el.dispatchEvent(ev('pointerdown', y));
+      for (let i = 1; i <= 6; i++) el.dispatchEvent(ev('pointermove', y + dy * i / 6));
+      el.dispatchEvent(ev('pointerup', y + dy));
+    }, { x: gs.x, y: gs.y, dy: 0.2 * gs.ppm });
+    const g1 = await pose('frame-3'), t1 = await p.evaluate(() => window.__dbg.viewer.controls2.target.toArray());
+    check('2c: touch drag from the wall strip slides frame-3 20 cm (no pan)', near(g1.pos[1], g0.pos[1] + 0.2) && g1.pos[0] === 0 && same(t0, t1), JSON.stringify([g0, g1]));
+
+    // ---- 离地: input, ▲▼ (merged into one step), undo, the item is rebuilt at its height ----
+    await p.evaluate(() => window.__dbg.viewer.select2D('frame-2'));
+    const gy = id => p.evaluate(id => window.__dbg.itemGroups[id].position.y, id);
+    const ud = await undoDepth();
+    await p.fill('#elev', '1200'); await p.press('#elev', 'Enter');
+    s = await sel();
+    check('2c: 离地 1200: elev 0.15, the frame is rebuilt 15 cm higher', Math.round(s.height * 1000) === 1200 && near((await pose('frame-2')).elev, 0.15) && near(await gy('frame-2'), 2.95) && (await undoDepth()) === ud + 1, JSON.stringify({ h: s.height, y: await gy('frame-2') }));
+    await p.click('#elev-up'); await p.click('#elev-up');
+    check('2c: ▲ ▲ (1 cm steps) = one undo step', Math.round((await sel()).height * 1000) === 1220 && (await undoDepth()) === ud + 2);
+    await p.fill('#elev', '9000'); await p.press('#elev', 'Enter');
+    s = await sel();
+    check('2c: 离地 clamped to the 2F ceiling (top 2250 mm)', Math.round(s.top * 1000) === 2250, JSON.stringify(s.top));
+    await p.click('#undo'); await p.click('#undo');
+    check('2c: undo the height changes: back to 1200 mm', Math.round((await sel()).height * 1000) === 1200 && near(await gy('frame-2'), 2.95));
+    await shot('wall-frame2-height');
+    // recess mirror on the 18 cm step: 离地 from the step
+    await p.evaluate(() => window.__dbg.viewer.select2D('recess-mirror'));
+    check('2c: recess-mirror 离地 is measured from the step (120 mm)', Math.round((await sel()).height * 1000) === 120);
+    await p.fill('#elev', '0'); await p.press('#elev', 'Enter');
+    check('2c: recess-mirror 离地 0 = elev −0.12 (on the step, not the slab)', near((await pose('recess-mirror')).elev, -0.12));
+    const udf = await undoDepth();
+    await p.click('#elev-down');
+    check('2c: 离地 ▼ at 0 stays on the floor (the step), no undo step', near((await pose('recess-mirror')).elev, -0.12) && Math.abs((await sel()).height) < 1e-6 && (await undoDepth()) === udf);
+    await p.click('#undo');
+    // drag off the step and back onto it: the slide lifts the mirror onto the step, rebuilds it there and keeps it selected
+    {
+      const rm = () => p.evaluate(() => { const v = window.__dbg.viewer, s = v.ui.sel; return { pose: v.store.pose('recess-mirror'), sel: s?.id ?? null, h: s?.height, z1: s?.z1, y: window.__dbg.itemGroups['recess-mirror']?.position.y }; });
+      await p.evaluate(() => window.__dbg.viewer.select2D('recess-mirror'));
+      const ur0 = await undoDepth();
+      await p.fill('#dist-z', '8800'); await p.press('#dist-z', 'Enter'); // z 8.8–9.2: off the step (z ≥ 9.47)
+      await p.fill('#elev', '0'); await p.press('#elev', 'Enter');
+      const a = await rm();
+      check('2c: recess-mirror off the step with 离地 0: elev −0.3, rebuilt on the slab', near(a.pose.pos[1], 9) && near(a.pose.elev, -0.3) && near(a.y, 2.5) && Math.abs(a.h) < 1e-6, JSON.stringify(a));
+      const rs = await scr(-0.06, 9.0), rx = Math.round(rs.x), ry = Math.round(rs.y), rdy = Math.round(0.7 * rs.ppm);
+      await p.mouse.move(rx, ry); await p.mouse.down();
+      for (let i = 1; i <= 10; i++) await p.mouse.move(rx, ry + Math.round(rdy * i / 10));
+      await p.mouse.up();
+      const c = await rm();
+      check('2c: drag onto the step lifts recess-mirror (elev −0.12, group y 2.8 − 0.12), one step, still selected', near(c.pose.pos[1], 9.7) && c.pose.pos[0] === 0.03 && near(c.pose.elev, -0.12) && Math.abs(c.y - (2.8 - 0.12)) < 1e-6 && c.sel === 'recess-mirror' && Math.abs(c.h) < 1e-6 && (await undoDepth()) === ur0 + 3, JSON.stringify(c));
+      await shot('wall-recess-mirror-on-step');
+      await p.click('#undo');
+      const d = await rm();
+      check('2c: undo the drag: back off the step at elev −0.3, rebuilt at y 2.5', near(d.pose.pos[1], 9) && near(d.pose.elev, -0.3) && near(d.y, 2.5), JSON.stringify(d));
+      await p.click('#undo'); await p.click('#undo');
+      const e = await rm();
+      check('2c: undo all: recess-mirror back at its repo pose (z 9.7, elev 0, y 2.8)', near(e.pose.pos[1], 9.7) && !e.pose.elev && near(e.y, 2.8) && (await undoDepth()) === ur0, JSON.stringify(e));
+    }
+    // ---- delete a wall item, undo brings it back ----
+    {
+      await p.evaluate(() => window.__dbg.viewer.select2D('frame-1'));
+      await p.click('#delete');
+      const gone = !(await p.evaluate(() => !!window.__dbg.itemGroups['frame-1'])) && !(await bars()).includes('frame-1');
+      await p.click('#undo');
+      check('2c: 删除 frame-1 removes it (no bar); undo brings it back', gone && await has('frame-1') && (await bars()).includes('frame-1'));
+    }
+
+    // ---- 复制一件 along the wall ----
+    await p.evaluate(() => window.__dbg.viewer.select2D('frame-4'));
+    const h0 = await pose('frame-4');
+    await p.click('#duplicate');
+    const dup = await p.evaluate(() => window.__dbg.viewer.ui.sel?.id), h1 = dup && await pose(dup), di = dup && await item(dup);
+    check('2c: 复制一件 frame-4: frame-5 next to it on the wall (+60 cm), same height, mount + parts copied', dup === 'frame-5' && h1.pos[0] === 0 && near(h1.pos[1], h0.pos[1] + 0.6) && h1.elev === h0.elev && di.mount === '+x' && di.parts?.[0]?.t === 'poster' && !('label' in di), JSON.stringify([h0, h1]));
+
+    // ---- 添加 a SILVERHÖJDEN frame on the wall nearest the view centre ----
+    await p.click('#add'); await p.click('[data-prefab="silverhojden-50x70"]');
+    const add = await p.evaluate(() => { const v = window.__dbg.viewer, s = v.ui.sel; return s && { id: s.id, sub: s.sub, item: v.store.item(s.id), wall: s.wall, h: s.height }; });
+    const onWall = add && await p.evaluate(id => { const v = window.__dbg.viewer, r = v.built.records[id], s = v.ui.sel; const w = r && { x1: s.x1, x2: s.x2, z1: s.z1, z2: s.z2 }; return w; }, add.id);
+    check('2c: 添加 frame: built, selected, a wall item with its picture and the shopping line', add?.id === 'frame-6' && add.item.mount === '+x' && add.item.prefab === 'silverhojden-50x70' && add.item.parts?.[0]?.scene === 'fells-dawn' && add.sub.includes('SILVERHÖJDEN') && !!add.wall && Math.round(add.h * 1000) === 1050, JSON.stringify(add));
+    check('2c: 添加 frame: rotY a multiple of 90°, on 2F', add && Math.abs(add.item.rotY % 90) < 1e-9 && add.item.level === 2, JSON.stringify(onWall));
+    await shot('wall-added-frame');
+
+    // ---- reload keeps the slides, heights, copies and adds ----
+    const before = await p.evaluate(() => ['frame-2', 'frame-3', 'frame-5', 'frame-6'].map(id => window.__dbg.viewer.store.pose(id)));
+    await load('plan-f2');
+    const after = await p.evaluate(() => ['frame-2', 'frame-3', 'frame-5', 'frame-6'].map(id => window.__dbg.viewer.store.pose(id)));
+    check('2c: reload keeps the wall-item drafts (pos and elev)', same(before, after) && near(await gy('frame-2'), 2.95) && await has('frame-6'), JSON.stringify([before, after]));
+    await p.click('#edit');
+    await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
+    await p.click('#copy-changes');
+    await p.waitForSelector('#copybox textarea', { timeout: 5000 });
+    const t3 = await p.inputValue('#copybox textarea');
+    check('2c: 复制改动 shows the height change (elev)', t3.includes('（frame-2）') && t3.includes('elev 150 mm'), t3.slice(0, 400));
+    await p.click('#copybox button');
+    await p.evaluate(() => window.__dbg.viewer.select2D('frame-2'));
+    await shot('wall-after-reload');
     await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
   }
 
