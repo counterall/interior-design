@@ -178,7 +178,7 @@ describe('edit store v2', () => {
     expect(s.commit('a', P(1, 1))).toBe(false);
     expect(s.getSnapshot().canUndo).toBe(false);
     s.commit('a', P(1.5, 1)); s.commit('a', P(2, 1));
-    expect(s.undo()).toEqual(['a']); expect(s.pose('a')).toEqual(Q(1.5, 1));
+    expect(s.undo()).toEqual({ ids: ['a'], group: false }); expect(s.pose('a')).toEqual(Q(1.5, 1));
     expect(s.getSnapshot().canRedo).toBe(true);
     s.commit('b', P(3, 3, 90));
     expect(s.getSnapshot().canRedo).toBe(false);
@@ -194,7 +194,7 @@ describe('edit store v2', () => {
   it('history is capped at 200 steps', () => {
     const s = new EditStore(repoList);
     for (let i = 1; i <= MAX_HISTORY + 20; i++) s.commit('a', P(1 + i / 100, 1));
-    let n = 0; while (s.undo().length) n++;
+    let n = 0; while (s.undo().ids.length) n++;
     expect(n).toBe(MAX_HISTORY);
   });
   it('rapid nudges merge into one step; slow ones do not; ◀ then ▶ leaves no step', () => {
@@ -221,7 +221,7 @@ describe('edit store v2', () => {
     s.undo(); expect(s.pose('a')).toEqual(Q(1.5, 1));
     s.commit('b', P(0, 0, 90));
     expect(s.discardAll().sort()).toEqual(['a', 'b']); expect(s.getSnapshot().count).toBe(0);
-    expect(s.undo().sort()).toEqual(['a', 'b']); expect(s.getSnapshot().count).toBe(2);
+    const u = s.undo(); expect(u.ids.sort()).toEqual(['a', 'b']); expect(u.group).toBe(false); expect(s.getSnapshot().count).toBe(2);
   });
   it('duplicate (add with from): new id, deep copy, pose lives in the added item; undo / redo', () => {
     const s = new EditStore(repoList);
@@ -237,9 +237,9 @@ describe('edit store v2', () => {
     expect(s.edits.moves['b-2']).toBeUndefined(); // added items keep their pose in added[id].item
     expect(s.item('b-2')!.pos).toEqual([2.5, 2]);
     expect(s.getSnapshot().count).toBe(1);
-    expect(s.undo()).toEqual(['b-2']); expect(s.pose('b-2')).toEqual(Q(2.3, 2, 90));
-    expect(s.undo()).toEqual(['b-2']); expect(s.has('b-2')).toBe(false);
-    expect(s.redo()).toEqual(['b-2']); expect(s.has('b-2')).toBe(true);
+    expect(s.undo().ids).toEqual(['b-2']); expect(s.pose('b-2')).toEqual(Q(2.3, 2, 90));
+    expect(s.undo().ids).toEqual(['b-2']); expect(s.has('b-2')).toBe(false);
+    expect(s.redo().ids).toEqual(['b-2']); expect(s.has('b-2')).toBe(true);
     expect(() => s.add({ ...copy, id: 'a' })).toThrow(/taken/);
     expect(() => s.commit('nope', P(0, 0))).toThrow(/unknown item/);
   });

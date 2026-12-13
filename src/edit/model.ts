@@ -2,7 +2,7 @@
 // helpers in geom.ts. No DOM: used by the viewer and the unit tests.
 import type { Built, ItemRecord } from '../three/builder.ts';
 import type { Item } from '../layout.ts';
-import { COLLIDE_TOL, corners, isFlat, isRightAngle, obbOf, obbOverlap, obbRect, rectObb, roundPos, snapDelta, unionBox, wallSnap, type Obb, type Pose, type Rect, type XZ } from './geom.ts';
+import { COLLIDE_TOL, corners, isFlat, isRightAngle, normRot, obbOf, obbOverlap, obbRect, rectObb, rotateAbout, roundPos, snapDelta, unionBox, unionRect, wallSnap, type Obb, type Pose, type Rect, type XZ } from './geom.ts';
 
 /** can the editor move this item? Only furniture that is not locked (house items, curtains and the like stay put; wall items slide along their wall) */
 export const movable = (item: Item) => item.source === 'furniture' && !item.locked;
@@ -35,13 +35,14 @@ export function houseObstacles(built: Built, level: number): Obb[] {
   ];
 }
 
-/** does item `id` at `pose` overlap another furniture mesh on its floor or a fixed obstacle? (never blocks the move) */
-export function collides(built: Built, id: string, pose: Pose, poses: (id: string) => Pose, house = houseObstacles(built, built.records[id].level)): boolean {
+/** does item `id` at `pose` overlap another furniture mesh on its floor or a fixed obstacle? (never blocks the move)
+ *  skip: other items that never count (多选: the other members of the group) */
+export function collides(built: Built, id: string, pose: Pose, poses: (id: string) => Pose, house = houseObstacles(built, built.records[id].level), skip?: Set<string>): boolean {
   const rec = built.records[id], mine = solidObbs(rec, pose);
   if (!mine.length) return false;
   const others: Obb[] = [...house];
   for (const r of Object.values(built.records)) {
-    if (r === rec || r.item.source !== 'furniture' || r.level !== rec.level) continue;
+    if (r === rec || r.item.source !== 'furniture' || r.level !== rec.level || skip?.has(r.item.id)) continue;
     others.push(...solidObbs(r, poses(r.item.id)));
   }
   return mine.some(a => others.some(b => obbOverlap(a, b)));
@@ -69,6 +70,45 @@ export function dragPose(rec: ItemRecord, start: Pose, delta: XZ, walls: Rect[],
     dx += sx; dz += sz;
   }
   return { ...start, pos: [roundPos(start.pos[0] + dx), roundPos(start.pos[1] + dz)], rotY: start.rotY };
+}
+
+// ---------- 多选 (phase 2d): a group of items moved / rotated rigidly ----------
+
+/** the group's union footprint (plan AABB of every member's footprint at its pose) */
+export const groupRect = (recs: Record<string, ItemRecord>, poses: Record<string, Pose>): Rect =>
+  unionRect(Object.keys(poses).map(id => footprint(recs[id], poses[id]).rect));
+
+/**
+ * Poses while dragging a group: every member moves by the same delta from its start pose, snapped in 5 cm steps; when every
+ * member is at a right angle, the union footprint then snaps flush to a wall face within 10 cm (so a chair sticking out past
+ * its table stops at the wall, not the table). `free` (Shift) = no snapping.
+ */
+export function groupDragPoses(recs: Record<string, ItemRecord>, starts: Record<string, Pose>, delta: XZ, walls: Rect[], free = false): Record<string, Pose> {
+  let dx = free ? delta[0] : snapDelta(delta[0]), dz = free ? delta[1] : snapDelta(delta[1]);
+  const at = (ddx: number, ddz: number) => Object.fromEntries(Object.entries(starts).map(([id, p]) => [id, { ...p, pos: [roundPos(p.pos[0] + ddx), roundPos(p.pos[1] + ddz)] as XZ }]));
+  if (!free && Object.values(starts).every(p => isRightAngle(p.rotY))) {
+    const [sx, sz] = wallSnap(groupRect(recs, at(dx, dz)), walls);
+    dx += sx; dz += sz;
+  }
+  return at(dx, dz);
+}
+
+/**
+ * Rotate a group by `deg` degrees about the centre of its union footprint: each member's footprint centre turns about that
+ * point and the member turns by `deg` about its own footprint centre (rotateAbout), so the group turns as one piece.
+ */
+export function groupRotate(recs: Record<string, ItemRecord>, poses: Record<string, Pose>, deg: number): Record<string, Pose> {
+  const u = groupRect(recs, poses), C: XZ = [(u.x1 + u.x2) / 2, (u.z1 + u.z2) / 2];
+  const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+  const out: Record<string, Pose> = {};
+  for (const [id, p] of Object.entries(poses)) {
+    const fp = footprint(recs[id], p), [fx, fz] = fp.obb.c, dx = fx - C[0], dz = fz - C[1];
+    // same turn as the builder's localToWorld: (x, z) -> (x cos + z sin, −x sin + z cos)
+    const tx = C[0] + dx * cs + dz * sn, tz = C[1] - dx * sn + dz * cs;
+    const q = rotateAbout(p, fp.centre, normRot(p.rotY + deg));
+    out[id] = { ...q, pos: [roundPos(q.pos[0] + tx - fx), roundPos(q.pos[1] + tz - fz)] };
+  }
+  return out;
 }
 
 /** floor geometry the editor checks a footprint against: 2F voids (house.floors["2"].holes) and where each floor ends */

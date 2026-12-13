@@ -1,4 +1,4 @@
-// E2E for the 2D furniture editor (phases 2a + 2b), Playwright Firefox against the built site with ?soft:
+// E2E for the 2D furniture editor (phases 2a – 2d), Playwright Firefox against the built site with ?soft:
 //   node tools/edittest.mjs <dist dir | site URL> [screenshot dir]
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // Mouse drag of the coffee table, synthetic touch drag (PointerEvent pointerType "touch": Playwright Firefox can only tap) of a
@@ -11,6 +11,10 @@
 // Phase 2c: wall items (bars in the plan, tap on the wall strip, tap-to-cycle to mosslanda, slide along the wall and stop at the
 // pillar, touch drag from the strip, 离地 input / ▲▼ + undo, a drag onto the 2F step lifts + rebuilds the mirror, the entry mirror
 // stretch, 删除 of a wall item, 复制一件 along the wall, 添加 a frame on the nearest wall, reload).
+// Phase 2d: 多选 (table + chairs: tap to toggle, topmost hit, drag + undo, nudge merge, ±90°, 离左墙, 删除 + undo, wall item
+// / locked item refused with its note, one member left = single selection, Escape, 多选 off, Shift+click, floor switch, edit off;
+// ⌘+click / Ctrl+click, touch drag of the group, union wall snap, Shift-drag, Shift+arrow, pan off the group, undo of a single
+// step / 全部丢弃 forms no group, redo of a group step from 2F, red member outlines, Edits v2 entries, leaving 2D).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import { withSite } from './preview.mjs';
@@ -114,7 +118,7 @@ await withSite(target, async site => {
   check('全部丢弃 restores the repo pose', JSON.stringify(await pose('coffee-table')) === JSON.stringify(p0));
   check('全部丢弃 clears the autosave', (await p.evaluate(() => localStorage.length)) === 0);
   check('全部丢弃 is undoable', await p.evaluate(() => window.__dbg.viewer.store.getSnapshot().canUndo));
-  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ================= toolbar, keyboard, rotate, distances, collisions, locked items, edit off, copy =================
   await load('plan-f1-coffee-table');
@@ -315,7 +319,7 @@ await withSite(target, async site => {
   const ct3 = await scr(r0.pos[0], r0.pos[1]);
   await p.mouse.click(ct3.x, ct3.y);
   check('edit off: tap the selected item again deselects (old toggle)', (await selId()) === null);
-  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ================= phase 2b: 复制一件, 删除, 添加, 移到 2F / 1F, reload, v1 migration =================
   await p.evaluate(() => localStorage.clear());
@@ -433,7 +437,7 @@ await withSite(target, async site => {
   check('全部丢弃: added items gone, deleted item back', await gone('kallax-3') && await gone('dining-chair-3') && await has('floor-lamp-sofa') && (await snap()).count === 0);
   await p.click('#undo');
   check('undo of 全部丢弃: all drafts back', await has('kallax-3') && await has('dining-chair-3') && await gone('floor-lamp-sofa') && (await lvOf('kallax-3')) === 2);
-  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ---- a phase-2a (v1) autosave is migrated on load ----
   await p.evaluate(base => localStorage.setItem('interior-design:v1:aoyuan-loft:overrides', JSON.stringify({ 'coffee-table': { base: { pos: base.pos, rotY: base.rotY }, value: { pos: [base.pos[0], base.pos[1] + 0.2], rotY: base.rotY } } })), ctPose);
@@ -441,7 +445,7 @@ await withSite(target, async site => {
   const mig = await pose('coffee-table');
   check('v1 autosave migrated: the move is kept', near(mig.pos[1], ctPose.pos[1] + 0.2) && mig.level === 1, JSON.stringify(mig));
   check('v1 key removed, v2 key written', await p.evaluate(() => !localStorage.getItem('interior-design:v1:aoyuan-loft:overrides') && JSON.parse(localStorage.getItem('interior-design:v2:aoyuan-loft:edits')).moves['coffee-table'] !== undefined));
-  await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+  await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
 
   // ---- a stale saved added item (unknown material / prefab) is dropped with a note on load; the page still renders ----
   {
@@ -472,7 +476,7 @@ await withSite(target, async site => {
     await load('plan-f1');
     check('stale added items: the note is not repeated on the next reload', !(await p.$('#editnotes')) || !((await p.textContent('#editnotes')) ?? '').includes('旧盒子'));
     check('stale added items: no page errors from the load', errs.length === e0, errs.slice(e0, e0 + 5).join(' | '));
-    await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }
 
   // ================= phase 2c: wall items =================
@@ -637,7 +641,330 @@ await withSite(target, async site => {
     await p.click('#copybox button');
     await p.evaluate(() => window.__dbg.viewer.select2D('frame-2'));
     await shot('wall-after-reload');
-    await p.evaluate(() => { window.__dbg.viewer.store.discardAll(); localStorage.clear(); });
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
+  }
+
+  // ================= phase 2d: 多选 (move furniture as a group) =================
+  {
+    await p.evaluate(() => localStorage.clear());
+    await load('plan-f1');
+    await p.click('#edit');
+    const ui = () => p.evaluate(() => { const v = window.__dbg.viewer; return { multi: v.ui.multi, sel: v.ui.sel?.id ?? null, group: v.ui.group && [...v.ui.group.ids].sort(), note: v.ui.note }; });
+    const IDS = ['dining-chair-1', 'dining-chair-2', 'dining-table'];
+    const poses = () => p.evaluate(ids => ids.map(id => window.__dbg.viewer.store.pose(id)), IDS);
+    const tapAt = async id => { const q = await pose(id), s = await scr(q.pos[0], q.pos[1]); await p.mouse.click(Math.round(s.x), Math.round(s.y)); };
+    const start = await poses();
+    check('2d: 多选 toggle shown in edit mode, off', (await p.textContent('#multi'))?.trim() === '多选' && !(await ui()).multi);
+    await p.click('#multi');
+    await tapAt('dining-table'); await tapAt('dining-chair-1');
+    let u = await ui();
+    check('2d: 多选 on, table + chair 1 tapped -> a group of 2', u.multi && same(u.group, ['dining-chair-1', 'dining-table']), JSON.stringify(u));
+    // chair 2 stands within DRAG_SLOP of the table's outline: the tap toggles chair 2 in, it does not drag the group
+    const u0 = await undoDepth();
+    await tapAt('dining-chair-2');
+    u = await ui();
+    check('2d: a tap on a non-member next to a member toggles it in (no drag)', same(u.group, IDS) && (await undoDepth()) === u0, JSON.stringify(u));
+    check('2d: 多选 3 on the toggle; member outlines + dashed union + 「已选 3 件」 card; single-item controls hidden', await p.evaluate(() =>
+      document.querySelector('#multi').textContent.includes('多选 3') && document.querySelectorAll('[data-member]').length === 3 && !!document.querySelector('[data-group="3"]')
+      && document.querySelector('#group-card')?.textContent.includes('已选 3 件') && !!document.querySelector('#group-row')
+      && !document.querySelector('#rot, #elev, #duplicate, #move-level, #revert') && !!document.querySelector('#rot-cw') && !!document.querySelector('#dist-x') && !!document.querySelector('#delete')));
+    await shot('multi-group');
+    // a tap on empty floor does nothing
+    const ef = await scr(1.2, 7.2);
+    await p.mouse.click(ef.x, ef.y);
+    check('2d: tap on empty floor keeps the group', same((await ui()).group, IDS));
+
+    // ---- drag the table: the whole group moves 25 cm toward the window, one undo step; undo restores all, group reselected ----
+    {
+      const t = await pose('dining-table'), s = await scr(t.pos[0], t.pos[1]), x0 = Math.round(s.x), y0 = Math.round(s.y), dy = Math.round(0.235 * s.ppm);
+      const d0 = await undoDepth();
+      await p.mouse.move(x0, y0); await p.mouse.down();
+      for (let i = 1; i <= 8; i++) await p.mouse.move(x0, y0 - Math.round(dy * i / 8));
+      await p.mouse.up();
+      const moved = await poses();
+      check('2d: drag moves every member by −25 cm in z (rigid), one undo step', moved.every((q, i) => near(q.pos[1], start[i].pos[1] - 0.25) && near(q.pos[0], start[i].pos[0]) && q.rotY === start[i].rotY) && (await undoDepth()) === d0 + 1, JSON.stringify(moved));
+      check('2d: group still selected after the drag', same((await ui()).group, IDS));
+      await shot('multi-dragged');
+      await p.click('#undo');
+      check('2d: undo puts all three back and selects the group again', same(await poses(), start) && same((await ui()).group, IDS));
+    }
+    // ---- nudge buttons + arrow keys: rapid presses merge; ◀◀ then →→ leaves no step ----
+    {
+      const d0 = await undoDepth();
+      await p.click('[data-nudge="l"]'); await p.click('[data-nudge="l"]');
+      const l2 = await poses();
+      check('2d: ◀ ◀ moves every member 2 cm left, one step', l2.every((q, i) => near(q.pos[0], start[i].pos[0] - 0.02)) && (await undoDepth()) === d0 + 1, JSON.stringify(l2.map(q => q.pos)));
+      await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+      check('2d: → → brings them back and leaves no step', same(await poses(), start) && (await undoDepth()) === d0);
+    }
+    // ---- ±90°: about the union centre; −90 undoes it ----
+    {
+      const g0 = await p.evaluate(() => { const g = window.__dbg.viewer.ui.group; return { cx: (g.x1 + g.x2) / 2, cz: (g.z1 + g.z2) / 2, w: g.x2 - g.x1, d: g.z2 - g.z1 }; });
+      await p.click('#rot-ccw');
+      const r = await poses(), g1 = await p.evaluate(() => { const g = window.__dbg.viewer.ui.group; return { cx: (g.x1 + g.x2) / 2, cz: (g.z1 + g.z2) / 2, w: g.x2 - g.x1, d: g.z2 - g.z1 }; });
+      const ok = r.every((q, i) => q.rotY === ((start[i].rotY + 90 + 540) % 360) - 180 || q.rotY === start[i].rotY + 90) && Math.abs(g1.cx - g0.cx) < 2e-3 && Math.abs(g1.cz - g0.cz) < 2e-3 && Math.abs(g1.w - g0.d) < 2e-3 && Math.abs(g1.d - g0.w) < 2e-3;
+      check('2d: ⟲90° turns the group as one piece about its union centre', ok, JSON.stringify({ r: r.map(q => [q.pos, q.rotY]), g0, g1 }));
+      await shot('multi-rotated');
+      await p.click('#rot-cw');
+      const back = await poses();
+      check('2d: ⟳90° turns it back', back.every((q, i) => Math.abs(q.pos[0] - start[i].pos[0]) < 1e-3 && Math.abs(q.pos[1] - start[i].pos[1]) < 1e-3 && q.rotY === start[i].rotY), JSON.stringify(back));
+      await p.click('#undo'); await p.click('#undo');
+      check('2d: two undos after the turns: back at the start, group selected', same(await poses(), start) && same((await ui()).group, IDS));
+    }
+    // ---- 离左墙 on the union bbox ----
+    {
+      const x1 = await p.evaluate(() => window.__dbg.viewer.ui.group.x1);
+      await p.fill('#dist-x', String(Math.round(x1 * 1000) - 100)); await p.press('#dist-x', 'Enter');
+      const q = await poses();
+      check('2d: 离左墙 −100 mm moves every member 10 cm left (union x1)', q.every((v, i) => Math.abs(v.pos[0] - (start[i].pos[0] - 0.1)) < 2e-3) && Math.abs((await p.evaluate(() => window.__dbg.viewer.ui.group.x1)) - (x1 - 0.1)) < 2e-3, JSON.stringify(q.map(v => v.pos)));
+      await p.click('#undo');
+    }
+    // ---- 删除 all members; undo brings them back as the group ----
+    {
+      await p.click('#delete');
+      const gone = !(await has('dining-table')) && !(await has('dining-chair-1')) && !(await has('dining-chair-2'));
+      check('2d: 删除 deletes every member; the group is gone', gone && (await ui()).group === null, JSON.stringify(await ui()));
+      await p.click('#undo');
+      check('2d: undo of the group delete brings all three back, group selected', (await has('dining-table')) && (await has('dining-chair-2')) && same((await ui()).group, IDS) && same(await poses(), start));
+    }
+    // ---- a wall item is refused with its note ----
+    {
+      const ms = await scr(-0.07, 2.2);
+      await p.mouse.click(ms.x, ms.y);
+      u = await ui();
+      check('2d: tapping a wall item (mosslanda) shows 「挂墙物件不能多选」 and leaves the group', u.note === '挂墙物件不能多选' && same(u.group, IDS) && (await p.textContent('#multi-note'))?.includes('挂墙物件不能多选'), JSON.stringify(u));
+    }
+    // ---- a locked item (the 1F curtains) is refused with its note ----
+    {
+      const pt = await p.evaluate(() => {
+        const v = window.__dbg.viewer;
+        for (let z = 0; z <= 0.6; z += 0.02) for (let x = 0.2; x <= 3.2; x += 0.05) { const [sx, sy] = v.P(x, z); if (v.itemAt(sx, sy)?.userData.item.id === 'curtains-1f') return [Math.round(sx), Math.round(sy)]; }
+        return null;
+      });
+      if (pt) await p.mouse.click(pt[0], pt[1]);
+      u = await ui();
+      check('2d: tapping a locked item (curtains-1f) shows 「固定物件不能多选」 and leaves the group', !!pt && u.note === '固定物件不能多选' && same(u.group, IDS), JSON.stringify({ pt, u }));
+    }
+    // ---- a tap on a member removes it; one left -> single selection ----
+    await tapAt('dining-chair-2'); await tapAt('dining-chair-1');
+    u = await ui();
+    check('2d: tapping members out: one left -> single selection (多选 stays on)', u.group === null && u.sel === 'dining-table' && u.multi && !!(await p.$('#rot')), JSON.stringify(u));
+    // ---- Escape clears the group ----
+    await tapAt('dining-chair-1');
+    check('2d: group again', same((await ui()).group, ['dining-chair-1', 'dining-table']));
+    await p.keyboard.press('Escape');
+    u = await ui();
+    check('2d: Escape clears the group and the selection', u.group === null && u.sel === null && u.multi, JSON.stringify(u));
+    // ---- 多选 off -> back to single selection; Shift+click turns it on and toggles ----
+    await tapAt('dining-table'); await tapAt('dining-chair-1');
+    await p.click('#multi');
+    u = await ui();
+    check('2d: 多选 off -> single selection of the last tapped item', !u.multi && u.group === null && u.sel === 'dining-chair-1', JSON.stringify(u));
+    await tapAt('dining-table');
+    { const q = await pose('dining-chair-2'), s = await scr(q.pos[0], q.pos[1]); await p.keyboard.down('Shift'); await p.mouse.click(Math.round(s.x), Math.round(s.y)); await p.keyboard.up('Shift'); }
+    u = await ui();
+    check('2d: Shift+click turns 多选 on and adds the item to the selection', u.multi && same(u.group, ['dining-chair-2', 'dining-table']), JSON.stringify(u));
+    // ---- a floor switch clears the group ----
+    await p.click('[data-mode="f2"]');
+    u = await ui();
+    check('2d: switching floor clears the group', u.group === null && u.sel === null, JSON.stringify(u));
+    await p.click('[data-mode="f1"]');
+    // ---- leaving edit mode turns 多选 off ----
+    await tapAt('dining-table'); await tapAt('dining-chair-1');
+    await p.click('#edit');
+    u = await ui();
+    check('2d: edit off clears the group and turns 多选 off', !u.multi && u.group === null, JSON.stringify(u));
+    check('2d: no edits left behind', (await p.evaluate(() => window.__dbg.viewer.store.getSnapshot().count)) === 0);
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
+  }
+
+  // ================= phase 2d (more): touch drag, union wall snap, Shift-drag, keys, undo / redo selection, 3D, ⌘ / Ctrl =================
+  {
+    await p.evaluate(() => localStorage.clear());
+    await load('plan-f1');
+    await p.click('#edit');
+    const ui = () => p.evaluate(() => { const v = window.__dbg.viewer; return { multi: v.ui.multi, sel: v.ui.sel?.id ?? null, group: v.ui.group && [...v.ui.group.ids].sort(), mode: v.ui.mode, view: v.ui.view }; });
+    const IDS = ['dining-chair-1', 'dining-chair-2', 'dining-table'];
+    const poses = () => p.evaluate(ids => ids.map(id => window.__dbg.viewer.store.pose(id)), IDS);
+    const tapAt = async (id, mods = []) => { const q = await pose(id), s = await scr(q.pos[0], q.pos[1]); for (const m of mods) await p.keyboard.down(m); await p.mouse.click(Math.round(s.x), Math.round(s.y)); for (const m of mods) await p.keyboard.up(m); };
+    const grp = () => p.evaluate(() => { const g = window.__dbg.viewer.ui.group; return g && { x1: g.x1, x2: g.x2, z1: g.z1, z2: g.z2 }; });
+    /** screenshot clipped around the group (or the given plan rect), for evidence */
+    const clipShot = async (name, r) => {
+      if (!out) return;
+      r ??= await grp();
+      // zoom the plan in on the rect for the picture, then put the view back
+      const saved = await p.evaluate(([cx, cz]) => {
+        const v = window.__dbg.viewer, c2 = v.controls2, s = { t: c2.target.toArray(), o: v.ortho.position.toArray(), z: v.ortho.zoom };
+        const dx = cx - c2.target.x, dz = cz - c2.target.z;
+        c2.target.x += dx; c2.target.z += dz; v.ortho.position.x += dx; v.ortho.position.z += dz; v.ortho.zoom = s.z * 2.5; v.ortho.updateProjectionMatrix(); c2.update();
+        return s;
+      }, [(r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2]);
+      await p.waitForTimeout(100);
+      const a = await scr(r.x1, r.z1), c = await scr(r.x2, r.z2), m = 90;
+      const x = Math.max(0, Math.min(a.x, c.x) - m), y = Math.max(0, Math.min(a.y, c.y) - m);
+      await p.screenshot({ path: `${out}/${name}.png`, clip: { x, y, width: Math.min(1280 - x, Math.abs(c.x - a.x) + 2 * m), height: Math.min(800 - y, Math.abs(c.y - a.y) + 2 * m + 40) } });
+      await p.evaluate(s => { const v = window.__dbg.viewer, c2 = v.controls2; c2.target.fromArray(s.t); v.ortho.position.fromArray(s.o); v.ortho.zoom = s.z; v.ortho.updateProjectionMatrix(); c2.update(); }, saved);
+    };
+    const start = await poses();
+    const dz = (q, i) => q.pos[1] - start[i].pos[1], dxOf = (q, i) => q.pos[0] - start[i].pos[0];
+
+    // ---- a single-item step first (coffee table), so undo of a single step can be checked with a group active ----
+    await p.evaluate(() => window.__dbg.viewer.select2D('coffee-table'));
+    const ct0 = await pose('coffee-table');
+    await p.click('[data-nudge="r"]');
+    await p.evaluate(() => window.__dbg.viewer.select2D(null));
+
+    // ---- Shift+click on empty floor does not turn 多选 on; Ctrl+click does not either (macOS context menu) ----
+    { const e = await scr(1.2, 7.2); await p.keyboard.down('Shift'); await p.mouse.click(e.x, e.y); await p.keyboard.up('Shift'); }
+    check('2d+: Shift+click on empty floor leaves 多选 off', !(await ui()).multi);
+    await tapAt('dining-table', ['Control']);
+    let u = await ui();
+    check('2d+: Ctrl+click does not turn 多选 on', !u.multi && u.group === null, JSON.stringify(u));
+    await p.evaluate(() => window.__dbg.viewer.select2D(null));
+    // ---- ⌘ / Meta+click turns 多选 on and toggles ----
+    await tapAt('dining-table', ['Meta']); await tapAt('dining-chair-1', ['Meta']);
+    u = await ui();
+    check('2d+: Meta+click turns 多选 on and builds the group', u.multi && same(u.group, ['dining-chair-1', 'dining-table']), JSON.stringify(u));
+    await tapAt('dining-chair-2');
+    check('2d+: group of three', same((await ui()).group, IDS));
+    await clipShot('issue-31-group-outline-closeup');
+
+    // ---- undo of a single-item step while a group is active: no group formed, that item selected ----
+    await p.click('#undo');
+    u = await ui();
+    check('2d+: undo of a single-item step with a group active selects that item alone (no group)', same(await pose('coffee-table'), ct0) && u.group === null && u.sel === 'coffee-table', JSON.stringify(u));
+    await p.click('#redo');
+    check('2d+: redo of a single-item step: still no group', (await ui()).group === null && (await ui()).sel === 'coffee-table');
+    await p.keyboard.press('Escape');
+    await tapAt('dining-table'); await tapAt('dining-chair-1'); await tapAt('dining-chair-2');
+    check('2d+: group of three again', same((await ui()).group, IDS));
+
+    // ---- synthetic touch drag of the group from the table: every member moves 20 cm toward the entry; no pan ----
+    {
+      const t = await pose('dining-table'), s = await scr(t.pos[0], t.pos[1]), t0 = await p.evaluate(() => window.__dbg.viewer.controls2.target.toArray()), d0 = await undoDepth();
+      await p.evaluate(({ x, y, dy }) => {
+        const el = document.querySelector('#app canvas');
+        const ev = (type, cy) => new PointerEvent(type, { pointerId: 11, pointerType: 'touch', isPrimary: true, clientX: x, clientY: cy, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 });
+        el.dispatchEvent(ev('pointerdown', y));
+        for (let i = 1; i <= 6; i++) el.dispatchEvent(ev('pointermove', y + dy * i / 6));
+        el.dispatchEvent(ev('pointerup', y + dy));
+      }, { x: s.x, y: s.y, dy: 0.2 * s.ppm });
+      const q = await poses(), t1 = await p.evaluate(() => window.__dbg.viewer.controls2.target.toArray());
+      check('2d+: touch drag of the group moves all three +20 cm in z (rigid), one step, no pan', q.every((v, i) => near(dz(v, i), 0.2) && near(dxOf(v, i), 0)) && (await undoDepth()) === d0 + 1 && same(t0, t1) && same((await ui()).group, IDS), JSON.stringify(q.map(v => v.pos)));
+      await clipShot('issue-31-touch-drag-group');
+      // ---- Edits v2: one moves entry per member ----
+      check('2d+: autosave (Edits v2) has one moves entry per member', await p.evaluate(ids => { const e = JSON.parse(localStorage.getItem('interior-design:v2:aoyuan-loft:edits')); return e.version === 2 && ids.every(id => e.moves[id]?.base && e.moves[id]?.value) && Object.keys(e.added).length === 0; }, IDS));
+      // ---- redo of a group step after the group was cleared and the floor switched: group back, plan on 1F ----
+      await p.click('#undo');
+      check('2d+: undo of the touch drag: all back, group selected', same(await poses(), start) && same((await ui()).group, IDS));
+      await p.click('[data-mode="f2"]');
+      check('2d+: floor switch cleared the group', (await ui()).group === null);
+      await p.click('#redo');
+      u = await ui();
+      check('2d+: redo of a group step on 2F: plan back on 1F, the group selected again, poses redone', u.mode === 'f1' && same(u.group, IDS) && u.multi && (await poses()).every((v, i) => near(dz(v, i), 0.2)), JSON.stringify(u));
+      await p.click('#undo');
+    }
+
+    // ---- a drag that starts on empty floor with 多选 on pans the plan (no box select) ----
+    {
+      const e = await scr(1.2, 7.4), t0 = await p.evaluate(() => window.__dbg.viewer.controls2.target.toArray()), d0 = await undoDepth();
+      await p.mouse.move(e.x, e.y); await p.mouse.down(); for (let i = 1; i <= 5; i++) await p.mouse.move(e.x + 12 * i, e.y + 8 * i); await p.mouse.up();
+      const t1 = await p.evaluate(() => window.__dbg.viewer.controls2.target.toArray());
+      check('2d+: drag on empty floor with a group pans; group and poses unchanged', Math.hypot(t1[0] - t0[0], t1[2] - t0[2]) > 0.1 && same((await ui()).group, IDS) && same(await poses(), start) && (await undoDepth()) === d0, JSON.stringify([t0, t1]));
+      await p.evaluate(() => window.__dbg.viewer.fit2D());
+    }
+
+    // ---- Shift+arrow nudges the group 5 cm ----
+    {
+      const d0 = await undoDepth();
+      await p.keyboard.press('Shift+ArrowUp');
+      check('2d+: Shift+↑ moves every member 5 cm toward the window, one step', (await poses()).every((v, i) => near(dz(v, i), -0.05) && near(dxOf(v, i), 0)) && (await undoDepth()) === d0 + 1);
+      await p.keyboard.press('Control+z');
+      check('2d+: Ctrl+Z undoes it, group still selected', same(await poses(), start) && same((await ui()).group, IDS));
+    }
+
+    // ---- Shift-drag of the group: free (not on the 5 cm grid) ----
+    {
+      const t = await pose('dining-table'), s = await scr(t.pos[0], t.pos[1]), x = Math.round(s.x), y = Math.round(s.y), dy = Math.round(0.235 * s.ppm);
+      await p.keyboard.down('Shift');
+      await p.mouse.move(x, y); await p.mouse.down();
+      for (let i = 1; i <= 8; i++) await p.mouse.move(x, y + Math.round(dy * i / 8));
+      await p.mouse.up();
+      await p.keyboard.up('Shift');
+      const q = await poses(), d = dz(q[2], 2);
+      check('2d+: Shift-drag moves the group without snapping (same delta for all)', Math.abs(d - 0.235) < 0.03 && Math.abs(d / 0.05 - Math.round(d / 0.05)) > 1e-3 && q.every((v, i) => Math.abs(dz(v, i) - d) < 1e-6), `dz ${d.toFixed(4)}`);
+      check('2d+: Shift-drag kept the group (no toggle)', same((await ui()).group, IDS));
+      await p.click('#undo');
+    }
+
+    // ---- group drag toward the right wall: the union (chair 2 sticks out past the table) snaps flush, not the table ----
+    {
+      const g0 = await grp();
+      const face = await p.evaluate(g => Math.min(...window.__dbg.viewer.built.plan[1].filter(r => r.kind === 'wall' && r.x1 >= g.x2 - 1e-6 && Math.min(r.z2, g.z2) - Math.max(r.z1, g.z1) > 1e-6).map(r => r.x1)), g0);
+      const d0 = await undoDepth();
+      // first 离左墙 −300 mm so there is room for a real drag toward the wall
+      await p.fill('#dist-x', String(Math.round(g0.x1 * 1000) - 300)); await p.press('#dist-x', 'Enter');
+      const g1 = await grp(), mid = await poses(), t = mid[2], s = await scr(t.pos[0], t.pos[1]);
+      const x = Math.round(s.x), y = Math.round(s.y), dx = Math.round((face - g1.x2 - 0.04) * s.ppm);
+      await p.mouse.move(x, y); await p.mouse.down();
+      for (let i = 1; i <= 8; i++) await p.mouse.move(x + Math.round(dx * i / 8), y);
+      await p.mouse.up();
+      const g2 = await grp(), q = await poses(), ddx = q.map((v, i) => v.pos[0] - mid[i].pos[0]);
+      const tableX2 = await p.evaluate(() => { const v = window.__dbg.viewer, g = v.ui.group.members.find(m => m.id === 'dining-table'); return Math.max(...g.poly.map(c => c[0])); });
+      check('2d+: group drag toward the right wall: the union snaps flush to the wall face', Number.isFinite(face) && Math.abs(g2.x2 - face) < 1e-3, JSON.stringify({ face, g1, g2 }));
+      check('2d+: wall-snapped group drag is rigid and one step (after the 离左墙 step)', ddx.every(d => Math.abs(d - ddx[0]) < 1e-6) && ddx[0] > 0.2 && (await undoDepth()) === d0 + 2, JSON.stringify(ddx));
+      check('2d+: the table alone stops short of the wall (chair 2 is the one flush)', tableX2 < face - 0.05, `table x2 ${tableX2.toFixed(3)}, face ${face}`);
+      await clipShot('issue-31-group-wall-snap', { x1: g2.x1, x2: face + 0.1, z1: g2.z1, z2: g2.z2 });
+      await p.click('#undo'); await p.click('#undo');
+      check('2d+: two undos: back at the start', same(await poses(), start));
+    }
+
+    // ---- ⟲90° once more, zoomed in for the evidence picture ----
+    {
+      await p.click('#rot-ccw');
+      check('2d+: ⟲90° (evidence): table now at 90°', (await pose('dining-table')).rotY === 90 && same((await ui()).group, IDS));
+      await clipShot('issue-31-group-rotated-ccw90');
+      await p.click('#undo');
+      check('2d+: undo of ⟲90°: back at the start', same(await poses(), start));
+    }
+    // ---- 离左墙 0: members overlap the house wall -> red member outlines (collisions never block) ----
+    {
+      await p.fill('#dist-x', '0'); await p.press('#dist-x', 'Enter');
+      const st = await p.$$eval('[data-member]', e => e.map(x => x.getAttribute('data-state')));
+      const g = await grp();
+      check('2d+: group into the left wall: not blocked, at least one member outline red (collides)', Math.abs(g.x1) < 1e-3 && st.includes('collides'), JSON.stringify({ st, g }));
+      check('2d+: the edit bar warns about it', (await p.textContent('#group-row'))?.includes('有家具重叠或超出楼板'));
+      await clipShot('issue-31-group-collides-red');
+      await p.click('#undo');
+      check('2d+: undo: members not red any more (members never collide with each other)', (await p.$$eval('[data-member]', e => e.map(x => x.getAttribute('data-state')))).every(s => s === 'ok'));
+    }
+
+    // ---- undo of 全部丢弃 (many ids) does not form a group ----
+    {
+      await p.click('[data-nudge="d"]'); // group step
+      await p.keyboard.press('Escape');
+      await p.evaluate(() => window.__dbg.viewer.select2D('coffee-table'));
+      await p.click('#discard-all');
+      await p.click('#undo');
+      u = await ui();
+      check('2d+: undo of 全部丢弃 brings every edit back but forms no group', u.group === null && (await p.evaluate(() => window.__dbg.viewer.store.getSnapshot().count)) === 4, JSON.stringify(u));
+      await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
+      await p.evaluate(() => window.__dbg.viewer.select2D(null));
+    }
+
+    // ---- leaving 2D (3D button) clears the group and turns 多选 off ----
+    {
+      if (!(await ui()).multi) await p.click('#multi');
+      await tapAt('dining-table'); await tapAt('dining-chair-1');
+      check('2d+: group before leaving 2D', same((await ui()).group, ['dining-chair-1', 'dining-table']));
+      await p.click('[data-view="3d"]');
+      u = await ui();
+      check('2d+: leaving 2D clears the group and 多选', u.view === '3d' && u.group === null && !u.multi, JSON.stringify(u));
+      await p.click('[data-view="2d"]');
+      u = await ui();
+      check('2d+: back in 2D: no group, 多选 off', u.group === null && !u.multi && !(await p.$('#group-row')), JSON.stringify(u));
+    }
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }
 
   check('no page errors',!errs.length, errs.slice(0, 5).join(' | '));

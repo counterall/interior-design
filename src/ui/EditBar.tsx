@@ -1,8 +1,9 @@
-// 2D edit toolbar at the bottom of the plan: 编辑 toggle, undo / redo, unsaved-changes badge, 复制改动, 全部丢弃, and for the
-// selected item the nudge pad, step toggle, ±90°, angle and wall-distance inputs, 复原这件. Buttons are at least 44 px (touch).
+// 2D edit toolbar at the bottom of the plan: 编辑 toggle, undo / redo, 添加, 多选, unsaved-changes badge, 复制改动, 全部丢弃, and for
+// the selected item the nudge pad, step toggle, ±90°, angle and wall-distance inputs, 复原这件; for a 多选 group (2 or more items)
+// only the nudge pad, step, ±90°, the group's wall distances and 删除. Buttons are at least 44 px (touch).
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { ADD_PREFABS, type Viewer } from '../viewer';
-import type { PlanSel } from './Plan2D';
+import type { GroupSel, PlanSel } from './Plan2D';
 
 const mm = (v: number) => Math.round(v * 1000);
 
@@ -35,7 +36,8 @@ function NumInput({ value, onCommit, label, id, unit, item }: { value: number; o
   );
 }
 
-export function EditBar({ viewer, edit, dragging, step, sel }: { viewer: Viewer; edit: boolean; dragging: boolean; step: number; sel: PlanSel | null }) {
+export function EditBar({ viewer, edit, dragging, step, sel, multi = false, group = null, note = null }:
+  { viewer: Viewer; edit: boolean; dragging: boolean; step: number; sel: PlanSel | null; multi?: boolean; group?: GroupSel | null; note?: string | null }) {
   const st = useSyncExternalStore(viewer.store.subscribe, viewer.store.getSnapshot);
   const [copyText, setCopyText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -76,7 +78,9 @@ export function EditBar({ viewer, edit, dragging, step, sel }: { viewer: Viewer;
             <Btn id="undo" title="撤销" disabled={!st.canUndo || dragging} onClick={() => viewer.undo()}>↶ 撤销</Btn>
             <Btn id="redo" title="重做" disabled={!st.canRedo || dragging} onClick={() => viewer.redo()}>↷ 重做</Btn>
             <Btn id="add" title="添加家具" on={picker} disabled={dragging} onClick={() => setPicker(p => !p)}>＋ 添加</Btn>
+            <Btn id="multi" title="多选：点家具加入或移出，一起移动" on={multi} disabled={dragging} onClick={() => viewer.setMulti(!multi)}>{group ? `多选 ${group.ids.length}` : '多选'}</Btn>
           </>}
+          {edit && note && <b className="warn" id="multi-note">{note}</b>}
           {badge}
           {st.count > 0 && <>
             <Btn id="copy-changes" disabled={dragging} onClick={copy}>{copied ? '已复制' : '复制改动'}</Btn>
@@ -89,7 +93,21 @@ export function EditBar({ viewer, edit, dragging, step, sel }: { viewer: Viewer;
             {ADD_PREFABS.map(a => <Btn key={a.prefab} data-prefab={a.prefab} disabled={dragging} onClick={() => { setPicker(false); viewer.addPrefab(a.prefab); }}>{a.label}</Btn>)}
           </div>
         )}
-        {edit && sel && (
+        {edit && group && (
+          <div className="erow sel" id="group-row">
+            <span className="selname">已选 {group.ids.length} 件{group.members.some(m => m.bad) ? <b className="warn"> · 有家具重叠或超出楼板</b> : null}</span>
+            <span className="pad">
+              {nudge('l', -1, 0, '◀', '左移')}{nudge('u', 0, -1, '▲', '往窗户方向')}{nudge('d', 0, 1, '▼', '往入户方向')}{nudge('r', 1, 0, '▶', '右移')}
+            </span>
+            <Btn id="step" title="微调步长" onClick={() => viewer.setStep(step === 0.01 ? 0.05 : 0.01)}>{step === 0.01 ? '1 cm' : '5 cm'}</Btn>
+            <Btn id="rot-ccw" title="逆时针转 90°" onClick={() => viewer.rotateBy(90)}>⟲90°</Btn>
+            <Btn id="rot-cw" title="顺时针转 90°" onClick={() => viewer.rotateBy(-90)}>⟳90°</Btn>
+            <NumInput id="dist-x" label="离左墙" unit="mm" item={group.key} value={mm(group.x1)} onCommit={(v, id) => viewer.setDistance('x', v, id)} />
+            <NumInput id="dist-z" label="离窗墙" unit="mm" item={group.key} value={mm(group.z1)} onCommit={(v, id) => viewer.setDistance('z', v, id)} />
+            <Btn id="delete" title="删除全部所选（可以撤销）" onClick={() => viewer.deleteSel()}>删除</Btn>
+          </div>
+        )}
+        {edit && sel && !group && (
           <div className="erow sel">
             <span className="selname">{sel.name}{sel.added ? <span className="muted">（新增）</span> : null}{sel.height !== undefined ? <span className="muted" id="sel-height"> · 离地 {mm(sel.height)} mm</span> : null}{sel.floorWarn ? <b className="warn" id="floor-warn"> · {sel.floorWarn}</b> : null}{sel.collides ? <b className="warn"> · 与其他物体重叠</b> : null}</span>
             {sel.movable ? <>
