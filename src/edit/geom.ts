@@ -93,6 +93,11 @@ export function unionBox(boxes: LocalBox[]): LocalBox {
   return { min, max };
 }
 
+/** bounding rect of several rects (多选: the group's union footprint) */
+export function unionRect(rs: Rect[]): Rect {
+  return { x1: Math.min(...rs.map(r => r.x1)), x2: Math.max(...rs.map(r => r.x2)), z1: Math.min(...rs.map(r => r.z1)), z2: Math.max(...rs.map(r => r.z2)) };
+}
+
 /** world AABB of an Obb */
 export function obbRect(o: Obb): Rect {
   const cs = corners(o), xs = cs.map(c => c[0]), zs = cs.map(c => c[1]);

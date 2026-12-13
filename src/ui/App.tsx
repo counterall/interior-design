@@ -84,7 +84,9 @@ export function App({ viewer, notes = [] }: { viewer: Viewer; notes?: string[] }
   const s = useSyncExternalStore(viewer.subscribe, viewer.getSnapshot);
   const [folded, setFolded] = useState(() => innerWidth < 600);
   const is2d = s.view === '2d' && !s.walk;
-  const hint = is2d && s.edit
+  const hint = is2d && s.edit && s.multi
+    ? '多选：点家具加入或移出 · 拖动任一件一起移动（5 cm 一格，整体离墙 10 cm 内贴墙）· ' + (s.touch ? '拖空白处平移' : '方向键微调 · Esc 清空')
+    : is2d && s.edit
     ? (s.touch ? '点家具选中 · 按住选中的家具拖动（5 cm 一格，离墙 10 cm 内自动贴墙）· 再点一下选下面那件 · 拖空白处平移 · 双指缩放'
       : '点家具选中 · 拖动选中的家具（5 cm 一格，离墙 10 cm 内贴墙，按住 Shift 不吸附）· 方向键微调（Shift = 5 cm）· Ctrl+Z 撤销 · 再点一下选下面那件')
     : is2d
@@ -122,7 +124,7 @@ export function App({ viewer, notes = [] }: { viewer: Viewer; notes?: string[] }
       <div id="walkpad" style={{ display: s.walk ? 'grid' : 'none' }}>
         <span />{padBtn('f', '▲')}<span />{padBtn('l', '◀')}{padBtn('b', '▼')}{padBtn('r', '▶')}
       </div>
-      {is2d && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.plan?.sel ?? null} />}
+      {is2d && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.plan?.sel ?? null} multi={s.multi} group={s.plan?.group ?? null} note={s.note} />}
       <EditNotes viewer={viewer} notes={notes} />
       <div id="hint" style={is2d && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
     </>

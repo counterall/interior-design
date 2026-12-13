@@ -116,7 +116,11 @@ export function loadEdits(storage: StorageLike | null, projectId: string, repo: 
   return { ...reconcile(data, repo, opts), warning: null, migrated };
 }
 
-type Step = { before: Edits; after: Edits; ids: string[]; merge?: string; t: number };
+/** one undo step. group: a 多选 step (commitMany / removeMany): undo / redo select the group again */
+type Step = { before: Edits; after: Edits; ids: string[]; merge?: string; t: number; group?: true };
+/** what undo() / redo() did: the ids of the step and whether it was a group step */
+export interface StepResult { ids: string[]; group: boolean }
+const sameIds = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
 /** everything the edits say about one id (merge check: a merged step that ends where it started is dropped) */
 const entryOf = (e: Edits, id: string) => stableJson([e.moves[id] ?? null, e.added[id] ?? null, e.deleted[id] ?? null]);
 
@@ -198,17 +202,35 @@ export class EditStore {
    *  ones. `merge`: a key that merges rapid repeated steps of the same item (nudge presses) into one */
   commit(id: string, pose: Pose, merge?: string): boolean {
     if (!this.has(id)) throw new Error(`edit: unknown item "${id}"`);
+    const after = this.copy();
+    if (!this.setPose(after, id, pose)) return false;
+    this.apply(after, [id], merge);
+    return true;
+  }
+  /** 多选: set the poses of a group of items as one undo step (a group step: undo / redo report it as one). Every id is checked
+   *  before anything changes; members whose pose does not change are skipped, but the step records the whole group. Returns
+   *  false (no step) when no member changes. `merge` as in commit(), over the same id set */
+  commitMany(poses: Record<string, Pose>, merge?: string): boolean {
+    const ids = Object.keys(poses);
+    for (const id of ids) if (!this.has(id)) throw new Error(`edit: unknown item "${id}"`);
+    const after = this.copy();
+    let changed = false;
+    for (const id of ids) changed = this.setPose(after, id, poses[id]) || changed;
+    if (!changed) return false;
+    this.apply(after, ids, merge, true);
+    return true;
+  }
+  /** write the pose of `id` into `after` (missing level / elev keep the current ones); false when it equals the current pose */
+  private setPose(after: Edits, id: string, pose: Pose): boolean {
     const cur = this.pose(id);
     const value: Pose = { pos: [pose.pos[0], pose.pos[1]], rotY: normRot(pose.rotY), level: pose.level ?? cur.level, elev: pose.elev ?? cur.elev };
     if (samePose(value, cur)) return false;
-    const after = this.copy();
     const a = this.ed.added[id];
     if (a) after.added[id] = { ...a, item: withPose(a.item, value) };
     else {
       const base = itemPose(this.repo[id]);
       if (samePose(value, base)) delete after.moves[id]; else after.moves[id] = { base, value };
     }
-    this.apply(after, [id], merge);
     return true;
   }
   /** 复原这件: a moved repo item back to the repo pose (one step) */
@@ -224,10 +246,22 @@ export class EditStore {
   remove(id: string): boolean {
     if (!this.has(id)) return false;
     const after = this.copy();
-    if (after.added[id]) delete after.added[id];
-    else { delete after.moves[id]; after.deleted[id] = { base: itemHash(this.repo[id]) }; }
+    this.drop(after, id);
     this.apply(after, [id]);
     return true;
+  }
+  /** 多选 删除: every item of the group that is in the scene, as one group step; false when none is */
+  removeMany(ids: string[]): boolean {
+    const gone = [...new Set(ids)].filter(id => this.has(id));
+    if (!gone.length) return false;
+    const after = this.copy();
+    for (const id of gone) this.drop(after, id);
+    this.apply(after, gone, undefined, true);
+    return true;
+  }
+  private drop(after: Edits, id: string) {
+    if (after.added[id]) delete after.added[id];
+    else { delete after.moves[id]; after.deleted[id] = { base: itemHash(this.repo[id]) }; }
   }
   /** 全部丢弃: drop every edit (one step); returns the ids it touched */
   discardAll(): string[] {
@@ -236,31 +270,31 @@ export class EditStore {
     return ids;
   }
   private copy(): Edits { return { moves: { ...this.ed.moves }, added: { ...this.ed.added }, deleted: { ...this.ed.deleted } }; }
-  private apply(after: Edits, ids: string[], merge?: string) {
+  private apply(after: Edits, ids: string[], merge?: string, group = false) {
     const before = this.ed, t = this.now(), last = this.past[this.past.length - 1];
-    if (merge && last && last.merge === merge && last.ids.length === 1 && last.ids[0] === ids[0] && t - last.t < MERGE_MS) {
+    if (merge && last && last.merge === merge && !!last.group === group && sameIds(last.ids, ids) && t - last.t < MERGE_MS) {
       last.after = after; last.t = t;
-      if (entryOf(last.after, ids[0]) === entryOf(last.before, ids[0])) this.past.pop(); // ◀ then ▶: no step
+      if (ids.every(id => entryOf(last.after, id) === entryOf(last.before, id))) this.past.pop(); // ◀ then ▶: no step
     } else {
-      this.past.push({ before, after, ids, merge, t });
+      this.past.push({ before, after, ids, merge, t, ...(group ? { group: true } : {}) });
       if (this.past.length > MAX_HISTORY) this.past.shift();
     }
     this.future = [];
     this.ed = after;
     this.changed();
   }
-  /** undo the last step; returns the ids it touched (empty: nothing to undo) */
-  undo(): string[] {
+  /** undo the last step; returns the ids it touched (empty: nothing to undo) and whether it was a group step (多选) */
+  undo(): StepResult {
     const s = this.past.pop();
-    if (!s) return [];
+    if (!s) return { ids: [], group: false };
     this.future.push(s); this.ed = s.before; this.changed();
-    return s.ids;
+    return { ids: s.ids, group: !!s.group };
   }
-  redo(): string[] {
+  redo(): StepResult {
     const s = this.future.pop();
-    if (!s) return [];
+    if (!s) return { ids: [], group: false };
     this.past.push(s); this.ed = s.after; this.changed();
-    return s.ids;
+    return { ids: s.ids, group: !!s.group };
   }
   dismissWarning() { if (this.warning) { this.warning = null; this.snap = this.makeSnapshot(); for (const fn of this.listeners) fn(); } }
 }

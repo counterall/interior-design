@@ -7,13 +7,13 @@ import { buildLayout, type Built } from './three/builder';
 import { makeLabel, makePoster } from './three/canvasArt';
 import { stepPlayer, viewDir, type Player, type WalkWorld } from './three/walk';
 import type { SoftRenderer } from './three/soft';
-import type { PlanInput, PlanSel } from './ui/Plan2D';
+import type { GroupSel, PlanInput, PlanSel } from './ui/Plan2D';
 import type { Item, Layout } from './layout';
 import type { FurnitureItem, ItemComposer } from './project';
 import { EditStore, changesText } from './edit/store';
 import { withPose } from './edit/edits';
 import {
-  clampElev, collides, constrainWall, dragPose, elevFor, floorInfo, floorProblem, footprint, heightInfo, houseObstacles, isWallItem, itemHeight, movable,
+  clampElev, collides, constrainWall, dragPose, elevFor, floorInfo, floorProblem, footprint, groupDragPoses, groupRotate, heightInfo, houseObstacles, isWallItem, itemHeight, movable,
   nearestWallPose, wallCollides, wallDupPose, wallObstacles, wallRects, wallSegment, type FloorInfo, type HeightInfo,
 } from './edit/model';
 import { distToPoly, normRot, roundPos, rotateAbout, snapDelta, type Obb, type Pose, type Rect, type XZ } from './edit/geom';
@@ -29,8 +29,14 @@ export interface UiState {
   dragging: boolean;
   /** nudge step in metres (1 cm / 5 cm) */
   step: number;
+  /** 多选 on: a tap adds / removes the topmost item under it */
+  multi: boolean;
+  /** 多选 group with 2 or more members (ui.sel is then its primary, the last tapped member); a new object on every change */
+  group: GroupSel | null;
+  /** short note for the edit bar (e.g. why an item cannot join the group); cleared after a few seconds */
+  note: string | null;
 }
-export interface Snapshot extends Readonly<Omit<UiState, 'sel'>> { soft: boolean; touch: boolean; plan: PlanInput | null }
+export interface Snapshot extends Readonly<Omit<UiState, 'sel' | 'group'>> { soft: boolean; touch: boolean; plan: PlanInput | null }
 
 /** hit slop around the selected item's outline for starting a drag, in screen px */
 export const DRAG_SLOP = 24;
@@ -54,6 +60,8 @@ export const ADD_PREFABS: { prefab: string; idBase: string; label: string; wall?
 ];
 /** a wall item's touch / click strip in the 2D plan: at least this many px, over the wall side of its face */
 export const WALL_HIT_PX = 44;
+/** how long a 多选 note stays (ms) */
+const NOTE_MS = 3000;
 /** how far 复制一件 puts the copy from the original (m) */
 export const DUP_OFFSET = 0.3;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -64,7 +72,7 @@ export class Viewer {
   readonly camera: THREE.PerspectiveCamera;
   readonly ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   readonly built: Built;
-  readonly ui: UiState = { mode: 'all', walk: false, labels: true, spot: null, view: '3d', sel: null, edit: false, dragging: false, step: 0.01 };
+  readonly ui: UiState = { mode: 'all', walk: false, labels: true, spot: null, view: '3d', sel: null, edit: false, dragging: false, step: 0.01, multi: false, group: null, note: null };
   /** unsaved furniture poses + undo history (src/edit/store.ts) */
   readonly store: EditStore;
   readonly touch: boolean;
@@ -82,7 +90,11 @@ export class Viewer {
   controls2!: OrbitControls;
   private cleanup: (() => void)[] = [];
   private down2: { x: number; y: number } | null = null;
-  private drag2: { id: string; pointerId: number; start: Pose; cur: Pose; p0: XZ; sx: number; sy: number; moved: boolean } | null = null;
+  /** a drag in progress: one item, or every member of the 多选 group (ids; primary = the selection), start / current poses by id */
+  private drag2: { primary: string; ids: string[]; pointerId: number; start: Record<string, Pose>; cur: Record<string, Pose>; p0: XZ; sx: number; sy: number; moved: boolean } | null = null;
+  /** 多选 members (with 多选 on; 0, 1 or more), in tap order */
+  private gids: string[] = [];
+  private noteTimer: ReturnType<typeof setTimeout> | null = null;
   private houseObs: Record<number, Obb[]> = {};
   private wallObs: Record<number, Obb[]> = {};
   private floor: FloorInfo;
@@ -138,7 +150,7 @@ export class Viewer {
   getSnapshot = () => this.snap;
   private emit() { this.snap = this.makeSnapshot(); for (const fn of this.listeners) fn(); }
   private makeSnapshot(): Snapshot {
-    const { sel: _sel, ...ui } = this.ui;
+    const { sel: _sel, group: _group, ...ui } = this.ui;
     return { ...ui, soft: this.soft, touch: this.touch, plan: this.ui.view === '2d' && !this.ui.walk ? this.planInput() : null };
   }
 
@@ -181,8 +193,9 @@ export class Viewer {
       if (e.target !== el || !this.dragHit(e)) return;
       swallow(e);
       (document.activeElement as HTMLElement | null)?.blur?.(); // commit a focused toolbar input now, for the item it was typed for
-      const id = this.ui.sel!.id, start = this.store.pose(id);
-      this.drag2 = { id, pointerId: e.pointerId, start, cur: start, p0: this.planPoint(e.clientX, e.clientY), sx: e.clientX, sy: e.clientY, moved: false };
+      const primary = this.ui.sel!.id, ids = this.ui.group ? [...this.ui.group.ids] : [primary];
+      const start = Object.fromEntries(ids.map(id => [id, this.store.pose(id)]));
+      this.drag2 = { primary, ids, pointerId: e.pointerId, start, cur: { ...start }, p0: this.planPoint(e.clientX, e.clientY), sx: e.clientX, sy: e.clientY, moved: false };
       this.down2 = null; this.controls2.enabled = false; this.ui.dragging = true;
       try { el.setPointerCapture(e.pointerId); } catch { /* synthetic events / old browsers */ }
       this.emit();
@@ -193,10 +206,12 @@ export class Viewer {
       swallow(e);
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= TAP_PX) return;
       d.moved = true;
-      const p = this.planPoint(e.clientX, e.clientY), rec = this.built.records[d.id];
+      const p = this.planPoint(e.clientX, e.clientY), rec = this.built.records[d.primary];
       const delta: XZ = [p[0] - d.p0[0], p[1] - d.p0[1]];
-      d.cur = isWallItem(rec.item) ? this.wallDrag(d.id, d.start, delta, e.shiftKey) : dragPose(rec, d.start, delta, wallRects(this.built, rec.level), e.shiftKey);
-      this.place(d.id, d.cur); this.select2D(d.id); this.render2D();
+      if (d.ids.length > 1) d.cur = groupDragPoses(this.built.records, d.start, delta, wallRects(this.built, rec.level), e.shiftKey);
+      else d.cur = { [d.primary]: isWallItem(rec.item) ? this.wallDrag(d.primary, d.start[d.primary], delta, e.shiftKey) : dragPose(rec, d.start[d.primary], delta, wallRects(this.built, rec.level), e.shiftKey) };
+      for (const id of d.ids) this.place(id, d.cur[id]);
+      this.refreshSel(); this.render2D();
     });
     const up = (e: PointerEvent) => {
       const d = this.drag2;
@@ -205,7 +220,7 @@ export class Viewer {
       try { el.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
       if (e.type === 'pointercancel') this.endDrag(false);
       else if (d.moved) this.endDrag(true);
-      else { this.endDrag(false); this.tapEdit(e.clientX, e.clientY); } // press + release on the selected item: cycle
+      else { this.endDrag(false); this.tapEdit(e.clientX, e.clientY, e.shiftKey || e.metaKey); } // press + release on the selection: cycle (多选: toggle)
     };
     cap('pointerup', up); cap('pointercancel', up);
 
@@ -216,7 +231,7 @@ export class Viewer {
     on(el, 'pointerup', e => {
       const down2 = this.down2;
       if (this.ui.view !== '2d' || !down2 || Math.hypot(e.clientX - down2.x, e.clientY - down2.y) > TAP_PX) return;
-      if (this.ui.edit) { this.tapEdit(e.clientX, e.clientY); return; }
+      if (this.ui.edit) { this.tapEdit(e.clientX, e.clientY, e.shiftKey || e.metaKey); return; }
       const g = this.itemAt(e.clientX, e.clientY);
       if (g && this.ui.sel?.id === g.userData.item.id) { this.ui.sel = null; this.emit(); } else this.select2D(g);
       if (this.soft) this.renderNow(this.ortho);
@@ -236,7 +251,7 @@ export class Viewer {
     window.__ready = true;
     window.__dbg = { layout: this.layout, itemGroups: this.built.itemGroups, player: this.player, keys: this.keys, stepWalk: this.stepWalk, render: () => { this.updateWalls(); this.updateLabels(); this.renderNow(this.activeCam()); }, viewer: this };
   }
-  detach() { this.endDrag(false); for (const fn of this.cleanup.splice(0)) fn(); this.controls?.dispose(); this.controls2?.dispose(); this.renderer = null; }
+  detach() { this.endDrag(false); if (this.noteTimer) clearTimeout(this.noteTimer); for (const fn of this.cleanup.splice(0)) fn(); this.controls?.dispose(); this.controls2?.dispose(); this.renderer = null; }
 
   /** viewport resized (R3F has already resized the renderer) */
   resize() {
@@ -269,7 +284,7 @@ export class Viewer {
   setMode(mode: Mode) {
     if (!this.renderer) return; // UI clicks before the renderer exists
     this.endDrag(false); this.exitWalk(); this.ui.mode = mode;
-    if (this.ui.view === '2d') { this.ui.sel = null; this.fit2D(); }
+    if (this.ui.view === '2d') { this.ui.sel = null; this.clearGroup(true); this.fit2D(); }
     this.applyVisibility();
     if (this.ui.view === '3d') this.flyTo(this.layout.views[this.ui.mode]);
   }
@@ -277,7 +292,7 @@ export class Viewer {
     if (!this.renderer) return;
     this.endDrag(false);
     if (v === '2d' && this.ui.walk) this.exitWalk();
-    this.ui.view = v; this.ui.sel = null;
+    this.ui.view = v; this.ui.sel = null; this.clearGroup(false); this.setNote(null);
     if (v === '2d') { if (this.ui.mode === 'all') this.ui.mode = 'f1'; this.fit2D(); }
     this.applyVisibility();
     if (v === '3d') this.flyTo(this.layout.views[this.ui.mode]);
@@ -366,7 +381,7 @@ export class Viewer {
       lv, W, D, D1, vw: innerWidth, vh: innerHeight, P: this.P, plan: plan[lv],
       stairSteps: this.layout.stairs?.steps, level: this.layout.plan2d?.[lv],
       labels: this.ui.labels ? labelSprites.filter(sp => sp.userData.level === lv && sp.userData.text).map(sp => ({ x: sp.position.x, z: sp.position.z, text: String(sp.userData.text) })) : [],
-      sel: this.ui.sel, edit: this.ui.edit, inset: this.ui.edit ? this.inset : 0,
+      sel: this.ui.sel, group: this.ui.edit ? this.ui.group : null, edit: this.ui.edit, inset: this.ui.edit ? this.inset : 0,
       wallItems: this.ui.edit ? this.wallBars().map(b => ({ id: b.id, a: b.a, b: b.b, sel: b.id === this.ui.sel?.id })) : undefined,
     };
   }
@@ -410,7 +425,7 @@ export class Viewer {
     return out;
   }
   itemAt(clientX: number, clientY: number): THREE.Object3D | null { return this.itemsAt(clientX, clientY)[0] ?? null; }
-  select2D(id: string | THREE.Object3D | null) {
+  select2D(id: string | THREE.Object3D | null, quiet = false) {
     const g = typeof id === 'string' ? this.built.itemGroups[id] : id;
     if (!g) { this.ui.sel = null; this.emit(); return; }
     const it = g.userData.item, bb = new THREE.Box3(), W = this.built.bounds.W;
@@ -431,17 +446,102 @@ export class Viewer {
         Object.assign(this.ui.sel, { ...fp.rect, wall: { slide: w?.axis === 'z' ? 'x' : 'z' }, height: h.bottom, top: h.top }); // slides across its normal axis
       }
     }
-    this.emit();
+    if (!quiet) this.emit();
   }
 
   /** an item's pose now: the drag's current pose while it is dragged (not committed yet), else the store's */
-  private livePose(id: string): Pose { return this.drag2?.id === id ? this.drag2.cur : this.store.pose(id); }
+  private livePose(id: string): Pose { return this.drag2?.cur[id] ?? this.store.pose(id); }
+
+  // ---------- 多选: a group of furniture items moved together (phase 2d) ----------
+  /** can this item join a 多选 group? null = yes, else the note why not (wall items, locked / house items) */
+  private joinProblem(id: string): string | null {
+    const rec = this.built.records[id];
+    if (!rec || rec.item.source !== 'furniture' || !movable(rec.item)) return '固定物件不能多选';
+    if (isWallItem(rec.item)) return '挂墙物件不能多选';
+    return null;
+  }
+  /** 多选 on / off. On: the selected item (if it can join) becomes the first member. Off: back to single selection (the last tapped member) */
+  setMulti(on: boolean) {
+    if (!this.renderer || this.ui.multi === on || this.drag2) return;
+    this.ui.multi = on;
+    const sel = this.ui.sel?.id;
+    if (on) {
+      this.gids = sel && !this.joinProblem(sel) ? [sel] : [];
+      if (sel && !this.gids.length) this.ui.sel = null;
+    } else this.gids = [];
+    this.setNote(null);
+    this.applyGroup(on ? undefined : sel);
+    this.render2D();
+  }
+  /** leave the group (Escape, floor switch, leaving 2D or edit mode); keepMulti: 多选 stays on with no members */
+  private clearGroup(keepMulti: boolean) {
+    this.gids = []; this.ui.group = null;
+    if (!keepMulti) this.ui.multi = false;
+  }
+  private setNote(text: string | null) {
+    if (this.noteTimer) { clearTimeout(this.noteTimer); this.noteTimer = null; }
+    this.ui.note = text;
+    if (text) this.noteTimer = setTimeout(() => { this.noteTimer = null; this.ui.note = null; this.emit(); }, NOTE_MS);
+  }
+  /** 多选 tap: the topmost item under the point joins or leaves the group (no cycling); empty floor does nothing */
+  private toggleAt(clientX: number, clientY: number) {
+    const g = this.itemAt(clientX, clientY);
+    if (!g) return;
+    const id: string = g.userData.item.id, bad = this.joinProblem(id);
+    if (bad) { this.setNote(bad); this.emit(); return; }
+    this.setNote(null);
+    const i = this.gids.indexOf(id);
+    if (i >= 0) this.gids = this.gids.filter(x => x !== id); else this.gids = [...this.gids, id];
+    this.applyGroup(i >= 0 ? undefined : id);
+    this.render2D();
+  }
+  /** select according to gids: none -> nothing, one -> that item alone, more -> the group (primary: `primary` if a member, else
+   *  the current selection if a member, else the last one) */
+  private applyGroup(primary?: string) {
+    const ids = this.gids;
+    if (!ids.length) { this.ui.group = null; if (this.ui.multi) this.ui.sel = null; this.emit(); return; }
+    const p = primary && ids.includes(primary) ? primary : this.ui.sel && ids.includes(this.ui.sel.id) ? this.ui.sel.id : ids[ids.length - 1];
+    if (ids.length === 1) { this.ui.group = null; this.select2D(p); return; }
+    this.select2D(p, true);
+    this.ui.group = this.groupSel(ids);
+    this.emit();
+  }
+  /** the group's drawing / card data from the live poses: members don't collide with each other */
+  private groupSel(ids: string[]): GroupSel {
+    const skip = new Set(ids), members: GroupSel['members'] = [];
+    let x1 = Infinity, x2 = -Infinity, z1 = Infinity, z2 = -Infinity;
+    for (const id of ids) {
+      const rec = this.built.records[id], pose = this.livePose(id), fp = footprint(rec, pose);
+      const col = collides(this.built, id, pose, i => this.livePose(i), this.houseObs[rec.level] ??= houseObstacles(this.built, rec.level), skip);
+      const fw = floorProblem(rec, pose, this.floor);
+      members.push({ id, poly: fp.poly, bad: fw ? 'offfloor' : col ? 'collides' : null, note: fw ?? (col ? '与其他物体重叠' : null) });
+      x1 = Math.min(x1, fp.rect.x1); x2 = Math.max(x2, fp.rect.x2); z1 = Math.min(z1, fp.rect.z1); z2 = Math.max(z2, fp.rect.z2);
+    }
+    return { ids: [...ids], key: [...ids].sort().join(','), x1, x2, z1, z2, members };
+  }
+  /** after a change of the poses: the selection (and the group) drawn again from them */
+  private refreshSel() {
+    if (this.ui.group) this.applyGroup(this.ui.sel?.id);
+    else if (this.ui.sel) this.select2D(this.ui.sel.id);
+    else this.emit();
+  }
+  /** set the group's poses (f: the current poses -> the new ones) as one undo step */
+  private commitGroup(f: (poses: Record<string, Pose>) => Record<string, Pose>, merge?: string) {
+    const g = this.ui.group;
+    if (!g || this.drag2) return;
+    const cur = Object.fromEntries(g.ids.map(id => [id, this.store.pose(id)]));
+    const next = f(cur);
+    for (const p of Object.values(next)) p.pos = [roundPos(p.pos[0]), roundPos(p.pos[1])];
+    if (!this.store.commitMany(next, merge)) return;
+    this.syncScene(g.ids); this.applyGroup(); this.render2D();
+  }
 
   // ---------- 2D editor (src/edit/): drag, nudge, rotate, distances, undo/redo, revert, discard ----------
   setEdit(on: boolean) {
     if (!this.renderer || this.ui.edit === on) return;
     this.endDrag(false);
     this.ui.edit = on;
+    if (!on) { this.clearGroup(false); this.setNote(null); }
     if (this.ui.sel) this.select2D(this.ui.sel.id); else this.emit();
     this.render2D();
   }
@@ -462,6 +562,15 @@ export class Viewer {
     if (this.ui.view !== '2d' || this.ui.walk || !this.ui.edit || !sel?.movable || !sel.poly || !e.isPrimary) return false;
     if (e.pointerType === 'mouse' && e.button !== 0) return false;
     const [ax] = this.P(0, 0), [bx] = this.P(1, 0), pxPerM = Math.abs(bx - ax) || 1;
+    if (this.ui.multi || e.shiftKey || e.metaKey) {
+      // 多选: the topmost item under the point decides (a member: drag the group; another item: a tap toggles it); on empty
+      // floor, a press within DRAG_SLOP of a member's outline drags the group
+      const polys = this.ui.group ? this.ui.group.members.map(m => m.poly) : [sel.poly];
+      const ids = this.ui.group ? this.ui.group.ids : [sel.id], top = this.itemAt(e.clientX, e.clientY);
+      if (top) return ids.includes(top.userData.item.id);
+      const p = this.planPoint(e.clientX, e.clientY);
+      return polys.some(poly => distToPoly(p, poly) * pxPerM <= DRAG_SLOP);
+    }
     if (distToPoly(this.planPoint(e.clientX, e.clientY), sel.poly) * pxPerM <= DRAG_SLOP) return true;
     return this.itemsAt(e.clientX, e.clientY).some(g => g.userData.item.id === sel.id);
   }
@@ -471,15 +580,21 @@ export class Viewer {
     if (!d) return;
     this.drag2 = null; this.ui.dragging = false;
     if (this.controls2) this.controls2.enabled = this.ui.view === '2d' && !this.ui.walk;
-    const wasSel = this.ui.sel?.id === d.id;
+    const wasSel = this.ui.sel?.id === d.primary;
     // a wall item's drag may also change its elev (lifted onto the 2F step): syncScene rebuilds it then (the preview only moved it)
-    if (commit && d.moved) { if (this.store.commit(d.id, d.cur)) this.syncScene([d.id]); }
-    else if (d.moved) this.place(d.id, d.start);
-    if (wasSel) this.select2D(d.id); else this.emit(); // a rebuild (syncScene) clears the selection: select it again
+    if (commit && d.moved) {
+      const ok = d.ids.length > 1 ? this.store.commitMany(d.cur) : this.store.commit(d.primary, d.cur[d.primary]);
+      if (ok) this.syncScene(d.ids);
+    } else if (d.moved) for (const id of d.ids) this.place(id, d.start[id]);
+    if (this.ui.group) this.applyGroup(d.primary);
+    else if (wasSel) this.select2D(d.primary); else this.emit(); // a rebuild (syncScene) clears the selection: select it again
     this.render2D();
   }
-  /** edit-mode tap: the selected item again -> the next item stacked under the point; empty floor -> deselect */
-  private tapEdit(clientX: number, clientY: number) {
+  /** edit-mode tap: the selected item again -> the next item stacked under the point; empty floor -> deselect.
+   *  多选 on (or Shift / ⌘ held: turns 多选 on): the topmost item joins or leaves the group */
+  private tapEdit(clientX: number, clientY: number, mod = false) {
+    if (mod && !this.ui.multi) this.setMulti(true);
+    if (this.ui.multi) { this.toggleAt(clientX, clientY); return; }
     const hits = this.itemsAt(clientX, clientY), cur = this.ui.sel?.id;
     const i = hits.findIndex(g => g.userData.item.id === cur);
     this.select2D(hits.length ? hits[(i + 1) % hits.length] : null);
@@ -502,13 +617,19 @@ export class Viewer {
     if (!this.store.commit(sel.id, pose, merge)) return;
     this.syncScene([sel.id]); this.select2D(sel.id); this.render2D();
   }
-  nudge(dx: number, dz: number) { this.commitSel(p => ({ ...p, pos: [p.pos[0] + dx * this.ui.step, p.pos[1] + dz * this.ui.step] }), 'nudge'); }
+  nudge(dx: number, dz: number) {
+    if (this.ui.group) { const d = this.ui.step; this.commitGroup(ps => Object.fromEntries(Object.entries(ps).map(([id, p]) => [id, { ...p, pos: [p.pos[0] + dx * d, p.pos[1] + dz * d] as XZ }])), 'nudge'); return; }
+    this.commitSel(p => ({ ...p, pos: [p.pos[0] + dx * this.ui.step, p.pos[1] + dz * this.ui.step] }), 'nudge'); }
   /** rotate to rotY degrees about the footprint centre */
   setRotation(deg: number, id?: string) {
-    if (!Number.isFinite(deg) || (id && this.ui.sel?.id !== id) || this.selWall()) return;
+    if (!Number.isFinite(deg) || (id && this.ui.sel?.id !== id) || this.selWall() || this.ui.group) return;
     this.commitSel((p, id) => rotateAbout(p, footprint(this.built.records[id], p).centre, deg));
   }
-  rotateBy(deg: number) { const sel = this.ui.sel; if (sel) this.setRotation(this.store.pose(sel.id).rotY + deg); }
+  /** ±90° buttons: the selection about its footprint centre; a 多选 group as one piece about its union footprint's centre */
+  rotateBy(deg: number) {
+    if (this.ui.group) { this.commitGroup(ps => groupRotate(this.built.records, ps, deg)); return; }
+    const sel = this.ui.sel; if (sel) this.setRotation(this.store.pose(sel.id).rotY + deg);
+  }
   /** is the selection a wall item (slides along its wall, has a height; no rotation, no floor change)? */
   private selWall(): boolean { const rec = this.ui.sel && this.built.records[this.ui.sel.id]; return !!rec && isWallItem(rec.item); }
   /** drag of a wall item: the pointer delta along the wall only (5 cm steps from the start; free = Shift), kept on its stretch */
@@ -521,19 +642,27 @@ export class Viewer {
   /** 离地: the selected wall item's bottom (mm) above the floor under it, clamped to the floor and the ceiling */
   setHeight(mm: number, id?: string) {
     const sel = this.ui.sel;
-    if (!sel || !Number.isFinite(mm) || (id && sel.id !== id) || !this.selWall()) return;
+    if (!sel || !Number.isFinite(mm) || (id && sel.id !== id) || !this.selWall() || this.ui.group) return;
     this.commitSel((p, id) => ({ ...p, elev: elevFor(this.built.records[id], p, mm / 1000, this.heights) }));
   }
   /** 离地 ▲ / ▼: one step (1 cm / 5 cm) up or down; rapid presses merge into one undo step */
   nudgeHeight(dir: 1 | -1) {
-    if (!this.selWall()) return;
+    if (!this.selWall() || this.ui.group) return;
     this.commitSel((p, id) => {
       const rec = this.built.records[id];
       return { ...p, elev: elevFor(rec, p, itemHeight(rec, p, this.heights).bottom + dir * this.ui.step, this.heights) };
     }, 'elev');
   }
-  /** set the footprint's distance (mm) to the x = 0 wall (axis x, 离左墙) or the z = 0 window wall (axis z, 离窗墙) */
+  /** set the footprint's distance (mm) to the x = 0 wall (axis x, 离左墙) or the z = 0 window wall (axis z, 离窗墙); a 多选 group:
+   *  its union footprint's (id = the group's key) */
   setDistance(axis: 'x' | 'z', mm: number, id?: string) {
+    const g = this.ui.group;
+    if (g) {
+      if (!Number.isFinite(mm) || (id && id !== g.key)) return;
+      const d = mm / 1000 - (axis === 'x' ? g.x1 : g.z1);
+      this.commitGroup(ps => Object.fromEntries(Object.entries(ps).map(([i, p]) => [i, { ...p, pos: (axis === 'x' ? [p.pos[0] + d, p.pos[1]] : [p.pos[0], p.pos[1] + d]) as XZ }])));
+      return;
+    }
     const sel = this.ui.sel;
     if (!sel || !Number.isFinite(mm) || (id && sel.id !== id)) return; // typed for another item (selection changed before blur)
     const d = mm / 1000 - (axis === 'x' ? sel.x1 : sel.z1);
@@ -562,6 +691,7 @@ export class Viewer {
     const i = this.layout.items.findIndex(it => it.id === id);
     if (i >= 0) this.layout.items.splice(i, 1);
     if (this.ui.sel?.id === id) this.ui.sel = null;
+    if (this.gids.includes(id)) this.gids = this.gids.filter(x => x !== id);
   }
   private buildItem(fi: FurnitureItem) {
     const it = this.composer.item(fi, 'furniture'), rec = this.built.addItem(it), bb = new THREE.Box3();
@@ -575,25 +705,37 @@ export class Viewer {
       if (in2D) o.visible = h.vis && h.minY <= base + PLAN_HIDE_ABOVE;
     });
   }
-  /** after undo / redo / revert / discard: sync the scene; one item changed -> show its floor and select it */
-  private applyStore(ids: string[]) {
+  /** after undo / redo / revert / discard: sync the scene; one item changed -> show its floor and select it. group (a 多选 step
+   *  undone / redone): the members that still exist are selected as the group again, on their floor */
+  private applyStore(ids: string[], group = false) {
     this.syncScene(ids);
-    const one = ids.length === 1 ? this.built.records[ids[0]] : undefined;
-    if (one) {
-      if (this.ui.view === '2d' && one.level !== this.lv2()) { this.ui.mode = one.level === 2 ? 'f2' : 'f1'; this.followFloor(); this.applyVisibility(); }
-      this.select2D(ids[0]);
-    } else if (this.ui.sel && this.built.records[this.ui.sel.id]) this.select2D(this.ui.sel.id);
+    const live = group ? ids.filter(id => this.built.records[id] && !this.joinProblem(id)) : [];
+    const one = live.length === 1 ? this.built.records[live[0]] : !group && ids.length === 1 ? this.built.records[ids[0]] : undefined;
+    const show = (lv: number) => {
+      if (this.ui.view === '2d' && lv !== this.lv2()) { this.ui.mode = lv === 2 ? 'f2' : 'f1'; this.followFloor(); this.applyVisibility(); }
+    };
+    if (live.length > 1) {
+      show(this.built.records[live[0]].level);
+      this.ui.multi = true; this.gids = live;
+      this.applyGroup(this.ui.sel && live.includes(this.ui.sel.id) ? this.ui.sel.id : undefined);
+    } else if (one) {
+      show(one.level);
+      const id = one.item.id;
+      if (this.ui.multi) { this.gids = this.joinProblem(id) ? [] : [id]; this.ui.group = null; }
+      this.select2D(id);
+    } else if (this.ui.group) this.applyGroup(); // e.g. 全部丢弃 with a group: the members that still exist (dropItem took the others out)
+    else if (this.ui.sel && this.built.records[this.ui.sel.id]) this.select2D(this.ui.sel.id);
     else { this.ui.sel = null; this.emit(); }
     this.render2D();
   }
-  undo() { if (!this.drag2) this.applyStore(this.store.undo()); }
-  redo() { if (!this.drag2) this.applyStore(this.store.redo()); }
-  revertSel() { const sel = this.ui.sel; if (sel && !this.drag2 && this.store.revert(sel.id)) this.applyStore([sel.id]); }
+  undo() { if (!this.drag2) { const r = this.store.undo(); this.applyStore(r.ids, r.group); } }
+  redo() { if (!this.drag2) { const r = this.store.redo(); this.applyStore(r.ids, r.group); } }
+  revertSel() { const sel = this.ui.sel; if (sel && !this.drag2 && !this.ui.group && this.store.revert(sel.id)) this.applyStore([sel.id]); }
   discardAll() { if (!this.drag2) this.applyStore(this.store.discardAll()); }
   /** can the editor act on the selection now (edit mode in the 2D plan, a movable item, no drag)? */
   private editable(): string | null {
     const sel = this.ui.sel;
-    return this.ui.view === '2d' && !this.ui.walk && this.ui.edit && !this.drag2 && sel?.movable ? sel.id : null;
+    return this.ui.view === '2d' && !this.ui.walk && this.ui.edit && !this.drag2 && !this.ui.group && sel?.movable ? sel.id : null;
   }
   /** 复制一件: a copy of the selected item 30 cm away (+x, else +z, −x, −z: the first that stays on the floor), selected */
   duplicateSel() {
@@ -655,6 +797,12 @@ export class Viewer {
   }
   /** 删除: the selected item leaves the scene (undo brings it back); no confirmation */
   deleteSel() {
+    const g = this.ui.group;
+    if (g) {
+      if (this.ui.view !== '2d' || this.ui.walk || !this.ui.edit || this.drag2 || !this.store.removeMany(g.ids)) return;
+      this.syncScene(g.ids); this.gids = []; this.ui.group = null; this.ui.sel = null; this.emit(); this.render2D();
+      return;
+    }
     const id = this.editable();
     if (!id || !this.store.remove(id)) return;
     this.syncScene([id]); this.ui.sel = null; this.emit(); this.render2D();
@@ -678,6 +826,7 @@ export class Viewer {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (e.key === 'Escape' && this.ui.multi && !this.drag2) { this.clearGroup(true); this.ui.sel = null; this.setNote(null); this.emit(); this.render2D(); return; }
     if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); return; }
     if (mod && k === 'y') { e.preventDefault(); this.redo(); return; }
     if (!mod && (e.key === 'Delete' || e.key === 'Backspace') && this.ui.sel?.movable) { e.preventDefault(); this.deleteSel(); return; }
