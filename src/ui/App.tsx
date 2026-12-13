@@ -117,6 +117,20 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
   const [folded, setFolded] = useState(() => innerWidth < 600);
   const [shopOpen, setShopOpen] = useState(false);
   const closeShop = useCallback(() => setShopOpen(false), []);
+  // the 3D size card sits just above the hint line, which wraps to several lines on narrow screens
+  const hintRef = useRef<HTMLDivElement>(null);
+  const [cardBottom, setCardBottom] = useState(44);
+  const placeCard = useCallback(() => {
+    const el = hintRef.current;
+    if (el) { const b = Math.round(innerHeight - el.getBoundingClientRect().top + 6); setCardBottom(c => (c === b ? c : b)); }
+  }, []);
+  useLayoutEffect(placeCard); // after every render (the hint text and its offset change with the view and the toolbar)
+  useEffect(() => {
+    const el = hintRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(placeCard); ro.observe(el);
+    return () => ro.disconnect();
+  }, [placeCard]);
   const is2d = s.view === '2d' && !s.walk, is3d = s.view === '3d' && !s.walk;
   const { layout } = viewer, twoFloors = viewer.built.levels === 2, stairs = layout.stairs ? ' · 楼梯可以走上去' : '';
   const hint = is2d && s.edit && s.multi
@@ -163,11 +177,11 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
         <span />{padBtn('f', '▲')}<span />{padBtn('l', '◀')}{padBtn('b', '▼')}{padBtn('r', '▶')}
       </div>
       {!s.walk && <EditBar viewer={viewer} edit={s.edit} dragging={s.dragging} step={s.step} sel={s.sel} multi={s.multi} group={s.plan?.group ?? null} note={s.note} save={save} is3d={is3d} />}
-      {is3d && s.sel && <SizeCard sel={s.sel} bottom={(s.edit ? viewer.inset : 0) + 44} />}
+      {is3d && s.sel && <SizeCard sel={s.sel} bottom={cardBottom} />}
       <EditNotes viewer={viewer} notes={notes} />
       {save && <DeployStatus env={save} />}
       {shop && shopOpen && <ShoppingList viewer={viewer} data={shop} onClose={closeShop} />}
-      <div id="hint" style={!s.walk && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
+      <div id="hint" ref={hintRef} style={!s.walk && s.edit ? { bottom: viewer.inset + 4 } : undefined}>{hint}</div>
     </>
   );
 }

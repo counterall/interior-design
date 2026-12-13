@@ -133,8 +133,10 @@ export function distToPoly(p: XZ, poly: XZ[]): number {
 export type V3 = [number, number, number];
 /** a 3D drag stops following the pointer when its ray meets the grab plane at less than this angle (degrees) */
 export const GRAZE_DEG = 8;
-/** … or farther than this from the camera (m) */
+/** … or farther from the camera than this (m), or than REACH_K × the grab point's distance when that is more (the default
+ *  overview cameras are 13–18 m away on a desktop and up to ~35 m on a phone held upright) */
 export const MAX_REACH = 15;
+export const REACH_K = 2.5;
 /** the plane a 3D drag moves the item on: through the first hit point p, unit normal n (up for floor items, the wall's facing
  *  direction for wall items) */
 export type GrabPlane = { p: V3; n: V3 };
@@ -143,7 +145,7 @@ const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /**
  * Where the ray (origin o, unit direction d) meets the plane through p with unit normal n. null (the item keeps its last pose)
- * when the plane is nearly edge-on (under GRAZE_DEG), the point is behind the origin or farther than MAX_REACH.
+ * when the plane is nearly edge-on (under GRAZE_DEG), the point is behind the origin or farther than `reach`.
  */
 export function rayPlane(o: V3, d: V3, p: V3, n: V3, { graze = GRAZE_DEG, reach = MAX_REACH } = {}): V3 | null {
   const dn = dot3(d, n);
@@ -153,8 +155,10 @@ export function rayPlane(o: V3, d: V3, p: V3, n: V3, { graze = GRAZE_DEG, reach 
   return [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
 }
 
-/** how far the grabbed point moved: the ray's point on the grab plane minus the grab point (null: guarded, see rayPlane) */
+/** how far the grabbed point moved: the ray's point on the grab plane minus the grab point (null: guarded, see rayPlane; the
+ *  reach is MAX_REACH or REACH_K × the grab point's distance from the ray origin, whichever is more) */
 export function grabDelta(o: V3, d: V3, g: GrabPlane): V3 | null {
-  const q = rayPlane(o, d, g.p, g.n);
+  const reach = Math.max(MAX_REACH, REACH_K * Math.hypot(g.p[0] - o[0], g.p[1] - o[1], g.p[2] - o[2]));
+  const q = rayPlane(o, d, g.p, g.n, { reach });
   return q && [q[0] - g.p[0], q[1] - g.p[1], q[2] - g.p[2]];
 }

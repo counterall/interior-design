@@ -214,13 +214,13 @@ export class Viewer {
     };
     const swallow = (e: Event) => { e.stopImmediatePropagation(); e.preventDefault(); };
     cap('pointerdown', e => {
-      if (this.drag2) { swallow(e); this.endDrag(true); return; } // a second finger ends the drag
+      if (this.drag2) { swallow(e); if (this.drag2.moved) this.applyMove(); this.endDrag(true); return; } // a second finger ends the drag (with its last move)
       if (e.target !== el) return;
       const hit = this.dragStart(e);
       if (!hit) return;
       swallow(e);
       (document.activeElement as HTMLElement | null)?.blur?.(); // commit a focused toolbar input now, for the item it was typed for
-      const primary = this.ui.sel!.id, ids = this.ui.group ? [...this.ui.group.ids] : [primary], view = this.ui.view;
+      const view = this.ui.view, primary = this.ui.sel!.id, ids = this.ui.group && view === '2d' ? [...this.ui.group.ids] : [primary]; // groups: 2D only
       const start = Object.fromEntries(ids.map(id => [id, this.store.pose(id)]));
       this.drag2 = { primary, ids, pointerId: e.pointerId, start, cur: { ...start }, sx: e.clientX, sy: e.clientY, moved: false,
         view, p0: view === '2d' ? this.planPoint(e.clientX, e.clientY) : [0, 0], grab: hit.grab };
@@ -252,7 +252,7 @@ export class Viewer {
 
     // pick furniture in the 2D plan or the 3D orbit view (not in walk mode): a tap/click without dragging
     const pointers2 = new Set<number>();
-    on(el, 'pointerdown', e => { pointers2.add(e.pointerId); this.down2 = !this.ui.walk && e.isPrimary && pointers2.size === 1 ? { x: e.clientX, y: e.clientY } : null; });
+    on(el, 'pointerdown', e => { pointers2.add(e.pointerId); this.down2 = !this.ui.walk && e.isPrimary && pointers2.size === 1 && (e.pointerType !== 'mouse' || e.button === 0) ? { x: e.clientX, y: e.clientY } : null; }); // right / middle button: pan, never a tap
     on(window, 'pointerup', e => pointers2.delete(e.pointerId)); on(window, 'pointercancel', e => pointers2.delete(e.pointerId));
     on(el, 'pointerup', e => {
       const down2 = this.down2;
@@ -828,12 +828,13 @@ export class Viewer {
       if (!(o as THREE.Mesh).isMesh) return;
       bb.setFromObject(o);
       const h = { o, minY: bb.min.y, vis: o.visible };
-      this.highMeshes.push(h);
+      this.highMeshes.push(h); this.meshMinY.set(o, bb.min.y);
       if (in2D) o.visible = h.vis && h.minY <= base + PLAN_HIDE_ABOVE;
     });
   }
   /** after undo / redo / revert / discard: sync the scene; one item changed -> show its floor and select it. group (a 多选 step
-   *  undone / redone): the members that still exist are selected as the group again, on their floor */
+   *  undone / redone): the members that still exist are selected as the group again, on their floor (in 3D, where 多选 is off,
+   *  one member is selected) */
   private applyStore(ids: string[], group = false) {
     this.syncScene(ids);
     const live = group ? ids.filter(id => this.built.records[id] && !this.joinProblem(id)) : [];
@@ -843,7 +844,10 @@ export class Viewer {
       // 3D 只看 1F / 2F: show the item's floor, camera where it is (no flyTo); 两层 shows both
       else if (this.ui.view === '3d' && !this.ui.walk && !this.showsLevel(lv === 2 ? 2 : 1)) { this.ui.mode = lv === 2 ? 'f2' : 'f1'; this.applyVisibility(); }
     };
-    if (live.length > 1) {
+    if (live.length > 1 && (this.ui.view !== '2d' || this.ui.walk)) { // a 多选 step undone / redone in 3D: 多选 is 2D only, select one member
+      const id = this.ui.sel && live.includes(this.ui.sel.id) ? this.ui.sel.id : live[live.length - 1];
+      show(this.built.records[id].level); this.selectItem(id);
+    } else if (live.length > 1) {
       show(this.built.records[live[0]].level);
       this.ui.multi = true; this.gids = live;
       this.applyGroup(this.ui.sel && live.includes(this.ui.sel.id) ? this.ui.sel.id : undefined);
@@ -928,7 +932,7 @@ export class Viewer {
   deleteSel() {
     const g = this.ui.group;
     if (g) {
-      if (this.ui.walk || !this.ui.edit || this.drag2 || !this.store.removeMany(g.ids)) return;
+      if (this.ui.view !== '2d' || this.ui.walk || !this.ui.edit || this.drag2 || !this.store.removeMany(g.ids)) return; // groups: 2D only
       this.syncScene(g.ids); this.gids = []; this.ui.group = null; this.ui.sel = null; this.emit(); this.renderActive();
       return;
     }

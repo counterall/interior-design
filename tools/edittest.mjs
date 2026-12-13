@@ -976,7 +976,7 @@ await withSite(target, async site => {
     await load('f1');
     // page helpers (gone after a reload): an item's box of visible meshes, world -> screen px, a screen point where the 3D pick's
     // nearest blocking hit is the item (scan over its projected box, nearest the centre first)
-    const helpers = () => p.evaluate(() => {
+    const helpers = (pg = p) => pg.evaluate(() => {
       const v = window.__dbg.viewer;
       const box = id => {
         const g = v.built.itemGroups[id]; let B = null;
@@ -993,7 +993,7 @@ await withSite(target, async site => {
         const [x1, x2, y1, y2] = rect(id), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, pts = [];
         for (let x = Math.ceil(x1); x <= x2; x += 3) for (let y = Math.ceil(y1); y <= y2; y += 3) pts.push([x, y]);
         pts.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
-        return pts.find(([x, y]) => x > 380 && x < innerWidth - 20 && y > 20 && y < innerHeight - 140 && v.pick3D(x, y).block?.id === id) ?? null;
+        return pts.find(([x, y]) => (innerWidth < 600 || x > 380) && x < innerWidth - 20 && y > 20 && y < innerHeight - 140 && v.pick3D(x, y).block?.id === id) ?? null;
       };
       window.__t3 = { box, scr, rect, findTap };
     });
@@ -1191,6 +1191,84 @@ await withSite(target, async site => {
       await shot('issue-39-3d-wall-up');
       await p.click('#undo');
       check('3d: wall item: undo restores the height', Math.abs(((await pose(wid)).elev ?? 0) - (e0.elev ?? 0)) < 1e-6);
+    }
+
+    // ---- 两层: a drag with the camera ~17 m away (the reach guard scales with the distance) ----
+    await load('all'); await helpers(); await p.click('#edit');
+    {
+      const dist = await p.evaluate(() => { const v = window.__dbg.viewer; return v.camera.position.distanceTo(v.built.itemGroups.sofa.position); });
+      await tap3('sofa');
+      const s0 = await pose('sofa');
+      await drag3('sofa', [0, 0, -0.5]);
+      const s1 = await pose('sofa');
+      check(`3d: 两层: drag works with the camera ${dist.toFixed(1)} m away`, dist > 15 && Math.abs(s1.pos[1] - s0.pos[1] + 0.5) < 1e-6, JSON.stringify([s0.pos, s1.pos]));
+      await p.click('#undo');
+    }
+    // ---- a second finger commits the drag with its last move ----
+    {
+      const s0 = await pose('sofa');
+      const t = await p.evaluate(() => {
+        const v = window.__dbg.viewer, t = window.__t3.findTap('sofa'), h = v.pick3D(t[0], t[1]).block.point, e = window.__t3.scr(h[0], h[1], h[2] - 0.3);
+        return { x: t[0], y: t[1], tx: e[0], ty: e[1] };
+      });
+      await p.evaluate(({ x, y, tx, ty }) => {
+        const el = document.querySelector('#app canvas');
+        const ev = (type, id, cx, cy, primary) => new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: primary, clientX: cx, clientY: cy, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 });
+        el.dispatchEvent(ev('pointerdown', 21, x, y, true));
+        for (let i = 1; i <= 4; i++) el.dispatchEvent(ev('pointermove', 21, x + (tx - x) * i / 4, y + (ty - y) * i / 4, true));
+        el.dispatchEvent(ev('pointerdown', 22, x + 120, y, false)); // no animation frame in between: the last move is still pending
+      }, t);
+      const s1 = await pose('sofa'), u1 = await ui3();
+      await p.evaluate(() => { const el = document.querySelector('#app canvas'); for (const id of [22, 21]) el.dispatchEvent(new PointerEvent('pointerup', { pointerId: id, pointerType: 'touch', bubbles: true, cancelable: true })); });
+      check('3d: a second finger commits the drag, with its last move', Math.abs(s1.pos[1] - s0.pos[1] + 0.3) < 1e-6 && !u1.dragging && (await count()) === 1, JSON.stringify([s0.pos, s1.pos, u1]));
+      await p.click('#undo');
+    }
+    // ---- 3D 两层 -> 2D with a 2F item selected opens the 2F plan ----
+    {
+      await tap3('bed');
+      await p.click('[data-view="2d"]');
+      u = await ui3();
+      check('3d: 两层 -> 2D with a 2F item: the 2F plan, item still selected', u.view === '2d' && u.mode === 'f2' && u.sel === 'bed', JSON.stringify(u));
+    }
+    // ---- a 多选 step undone in 3D selects one member (多选 stays off in 3D) ----
+    {
+      await p.click('[data-mode="f1"]');
+      await p.evaluate(() => { const v = window.__dbg.viewer; v.setMulti(true); v.gids = ['dining-table', 'dining-chair-1']; v.applyGroup(); v.nudge(1, 0); });
+      check('3d: (2D group nudged)', (await p.evaluate(() => window.__dbg.viewer.ui.group?.ids.length)) === 2);
+      await p.click('[data-view="3d"]');
+      await p.click('#undo');
+      u = await p.evaluate(() => { const v = window.__dbg.viewer; return { multi: v.ui.multi, group: v.ui.group, sel: v.ui.sel?.id ?? null }; });
+      check('3d: undo of a group step in 3D: one member selected, no group', !u.multi && !u.group && ['dining-table', 'dining-chair-1'].includes(u.sel), JSON.stringify(u));
+      await p.keyboard.press('Delete');
+      const left = await p.evaluate(() => ['dining-table', 'dining-chair-1'].filter(id => window.__dbg.itemGroups[id]));
+      check('3d: Delete then removes only that item', left.length === 1 && !left.includes(u.sel), JSON.stringify(left));
+      await p.click('#undo');
+      check('3d: undo brings it back (no unsaved change left)', (await count()) === 0 && await p.evaluate(() => !!window.__dbg.itemGroups['dining-table'] && !!window.__dbg.itemGroups['dining-chair-1']));
+    }
+    await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
+
+    // ---- phone held upright (390 × 844): the camera is ~29 m away; a touch drag still moves the sofa ----
+    {
+      const ph = await b.newPage({ viewport: { width: 390, height: 844 } });
+      ph.on('pageerror', e => errs.push(String(e)));
+      await ph.goto(site + query + '#f1'); await ph.waitForFunction(() => window.__rendered, null, { timeout: 30000 });
+      await helpers(ph);
+      const r = await ph.evaluate(async () => {
+        const v = window.__dbg.viewer; v.setEdit(true); v.selectItem('sofa');
+        const t = window.__t3.findTap('sofa'); if (!t) return null;
+        const h = v.pick3D(t[0], t[1]).block.point, e = window.__t3.scr(h[0], h[1], h[2] - 0.3), p0 = v.store.pose('sofa');
+        const el = document.querySelector('#app canvas');
+        const ev = (type, cx, cy) => new PointerEvent(type, { pointerId: 31, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 });
+        el.dispatchEvent(ev('pointerdown', t[0], t[1]));
+        for (let i = 1; i <= 6; i++) { el.dispatchEvent(ev('pointermove', t[0] + (e[0] - t[0]) * i / 6, t[1] + (e[1] - t[1]) * i / 6)); await new Promise(r => requestAnimationFrame(() => r())); }
+        el.dispatchEvent(ev('pointerup', e[0], e[1]));
+        const p1 = v.store.pose('sofa'), dist = v.camera.position.distanceTo(v.built.itemGroups.sofa.position);
+        v.discardAll(); localStorage.clear();
+        return { p0: p0.pos, p1: p1.pos, dist };
+      });
+      check('3d: phone: touch drag moves the sofa 30 cm with the camera far away', !!r && r.dist > 20 && Math.abs(r.p1[1] - r.p0[1] + 0.3) < 1e-6, JSON.stringify(r));
+      if (out) await ph.screenshot({ path: `${out}/issue-39-3d-phone.png` });
+      await ph.close();
     }
     await p.evaluate(() => { window.__dbg.viewer.discardAll(); localStorage.clear(); });
   }

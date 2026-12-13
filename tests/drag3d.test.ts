@@ -32,6 +32,13 @@ describe('rayPlane / grabDelta', () => {
     expect(rayPlane([0, 20, 0], [0, -1, 0], [0, 0, 0], up)).toBeNull(); // 20 m away
     expect(rayPlane([0, 14, 0], [0, -1, 0], [0, 0, 0], up)).not.toBeNull();
   });
+  it('grabDelta: the reach grows with the grab point\'s distance (2.5 ×, at least 15 m)', () => {
+    const g = { p: [0, 0, 0] as V3, n: up };
+    expect(grabDelta([0, 30, 0], unit([0.2, -1, 0]), g)).not.toBeNull(); // 30 m away (a phone's overview camera)
+    expect(grabDelta([0, 30, 0], unit([2.6, -1, 0]), g)).toBeNull();     // ~83 m along the ray: more than 2.5 × 30
+    expect(grabDelta([0, 4, 0], unit([3.5, -1, 0]), g)).not.toBeNull();  // grab 4 m away: the reach is still 15 m (hit ~14.6 m away)
+    expect(grabDelta([0, 4, 0], unit([4.5, -1, 0]), g)).toBeNull();      // ~18.4 m
+  });
   it('tracking: the grabbed point moved by the delta stays under the pointer', () => {
     const cam = new THREE.PerspectiveCamera(45, 1.6, 0.05, 200);
     cam.position.set(8.5, 9, 11.5); cam.lookAt(1.7, 0, 4.5); cam.updateMatrixWorld(); cam.updateProjectionMatrix();

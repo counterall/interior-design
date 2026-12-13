@@ -375,7 +375,8 @@ export function wallDragPose(built: Built, rec: ItemRecord, start: Pose, delta: 
 }
 
 /**
- * Move an item to `pose` during a drag (not committed): placeItem, plus the live height of a wall item. The builder put the
+ * Move an item to `pose` during a drag (not committed): placeItem, plus the live height of a wall item's group (its labels and
+ * walk colliders stay at the built height until the commit rebuilds it). The builder put the
  * group at rec.base, which already holds the elev it was built with, so a different pose.elev only offsets the group's y by
  * the difference. rec.base stays as built (syncScene compares it to decide on a rebuild; the plan cut uses it). Placing the
  * start pose again (cancel) puts the group back at rec.base.
