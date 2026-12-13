@@ -16,6 +16,7 @@ import { crossCheck } from './src/validate.ts';
 import { currencySymbol, datesText, money, shoppingList } from './src/shopping.ts';
 
 const argv = process.argv.slice(2), ri = argv.indexOf('--root');
+if (ri >= 0 && !argv[ri + 1]) { console.error('usage: node check.ts [--root <dir>] [projects/<id> ...]'); process.exit(2); }
 const root = ri >= 0 ? path.resolve(argv[ri + 1]) : import.meta.dirname;
 const only = argv.filter((a, i) => i !== ri && i !== ri + 1 || ri < 0);
 const errors: string[] = [], warnings: string[] = [];

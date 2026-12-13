@@ -1,4 +1,5 @@
 // E2E for 保存到 GitHub + 下载改动 (phase 4a), Playwright Firefox against the built site with ?soft:
+// --project <id> (default aoyuan-loft) changes only the URL, storage keys and file paths: the checks use the loft's items.
 //   node tools/savetest.mjs <dist dir | site URL> [screenshot dir]
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // api.github.com and the site's version.json are mocked with page routes (an in-memory repo built from the JSON files on disk), so

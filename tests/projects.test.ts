@@ -11,7 +11,9 @@ import { composeLayout, type ProjectFiles } from '../src/project';
 import { SCHEMAS } from '../src/schema';
 import { checkLevels, crossCheck } from '../src/validate';
 import { buildLayout } from '../src/three/builder';
-import { wantSoft } from '../src/ui/App';
+import { ProjectSwitcher, wantSoft } from '../src/ui/App';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement } from 'react';
 import { ID_RE, newProject, scaffold } from '../tools/new-project';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -80,6 +82,23 @@ describe('switcher', () => {
   it('the repo today lists one project (demo-studio is hidden), so there is no dropdown', () => {
     expect(switcherProjects(projects).map(p => p.id)).toEqual(['aoyuan-loft']);
   });
+  it('the dropdown lists the projects by name with the open one selected', () => {
+    const html = renderToStaticMarkup(createElement(ProjectSwitcher, { s: { current: 'b', projects: [{ id: 'a', name: 'A 房' }, { id: 'b', name: 'B 房' }], go: () => {} } }));
+    expect(html).toContain('id="project"');
+    expect(html).toMatch(/<option value="a">A 房<\/option><option value="b" selected="">B 房<\/option>/);
+    expect(html).not.toContain('隐藏');
+  });
+  it('a hidden open project is not listed: an unlisted placeholder is the value', () => {
+    const html = renderToStaticMarkup(createElement(ProjectSwitcher, { s: { current: 'demo-studio', projects: [{ id: 'a', name: 'A 房' }, { id: 'b', name: 'B 房' }], go: () => {} } }));
+    expect(html).toMatch(/<option value="demo-studio" disabled="" hidden="" selected="">示例 \/ 隐藏项目<\/option>/);
+    expect(html.match(/<option/g)).toHaveLength(3);
+  });
+  it('choosing a project calls go with its id', () => {
+    const go: string[] = [];
+    const el = ProjectSwitcher({ s: { current: 'a', projects: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], go: id => go.push(id) } }) as unknown as { props: { onChange: (e: unknown) => void } };
+    el.props.onChange({ currentTarget: { value: 'b' } });
+    expect(go).toEqual(['b']);
+  });
   it('projectUrl: same path, other parameters kept, ?p replaced, no hash', () => {
     expect(projectUrl({ pathname: '/interior-design/', search: '?soft&p=a' }, 'b')).toBe('/interior-design/?soft=&p=b');
     expect(projectUrl({ pathname: '/x/', search: '' }, 'demo-studio')).toBe('/x/?p=demo-studio');
@@ -132,6 +151,12 @@ describe('one-floor houses', () => {
   it('demo-studio passes', () => {
     expect(errs(demo())).toEqual([]);
     expect(SCHEMAS.house.safeParse(projects['demo-studio'].house).success).toBe(true);
+  });
+  it('rejects 2F dims (F2, CEIL2, D1)', () => {
+    const f = demo();
+    Object.assign(f.house.dims, { F2: 2.8, CEIL2: 2.4, D1: 4 });
+    const e = errs(f).join('\n');
+    for (const k of ['F2', 'CEIL2', 'D1']) expect(e).toContain(`has dims.${k}`);
   });
   it('rejects level-2 furniture, house items, labels, walk spots, floors["2"], stairs and views.f2', () => {
     const f = demo();
@@ -211,6 +236,16 @@ describe('npm run new-project (tools/new-project.ts)', () => {
     expect(() => newProject(r, { id: 'first-flat' })).toThrow(/already exists/);
     expect(() => newProject(r, { id: 'ok', floors: 3 as 1 })).toThrow(/--floors/);
     expect(fs.readdirSync(path.join(r, 'projects')).sort()).toEqual(before);
+  });
+  it('the CLI refuses stray values (npm without "--" swallows the flags), unknown options and missing values', () => {
+    const r = path.join(tmp, 'scaffold');
+    const run = (...a: string[]) => spawnSync(process.execPath, ['tools/new-project.ts', ...a, '--root', r], { cwd: root, encoding: 'utf8' });
+    const stray = run('stray-flat', '1', '7.2x9.5');
+    expect(stray.status).toBe(1);
+    expect(stray.stderr).toContain('expected one id');
+    expect(run('x-flat', '--floor', '1').stderr).toContain('unknown option --floor');
+    expect(run('y-flat', '--name').stderr).toContain('--name needs a value');
+    for (const id of ['stray-flat', 'x-flat', 'y-flat']) expect(fs.existsSync(path.join(r, 'projects', id))).toBe(false);
   });
   it('the CLI: exit 1 with a message on a bad id, nothing written', () => {
     const r = path.join(tmp, 'scaffold');

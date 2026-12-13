@@ -1,5 +1,6 @@
 // Scaffold a new house: projects/<id>/{project,house,furniture}.json that `npm run check` accepts at once (docs/new-house.md).
-//   npm run new-project <id> [--name "…"] [--floors 1|2] [--size <W>x<D>] [--root <dir>]
+//   npm run new-project -- <id> [--name "…"] [--floors 1|2] [--size <W>x<D>] [--root <dir>]
+//   (the "--" matters: without it npm takes --name / --floors / --size / --root as its own options)
 // The house is a placeholder box: a floor slab per level, 4 shell walls (an entry door gap in the z = D wall), views all / f1
 // (+ f2), a walk spot "entry" with a label and an empty plan2d. Replace it from the floor plan by hand. The id must be kebab-case
 // (the schema's rule) and the folder must not exist; both are checked before anything is written. The first project in a root
@@ -71,10 +72,16 @@ export function newProject(root: string, o: NewProjectOpts): string {
 // run as a script (not when the unit test imports it); import.meta.main needs Node 24, engines allows 22.18
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   const args = process.argv.slice(2), opt = (f: string) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
-  const id = args.find((a, i) => !a.startsWith('--') && !['--name', '--floors', '--size', '--root'].includes(args[i - 1]));
-  const usage = 'usage: npm run new-project <id> [--name "…"] [--floors 1|2] [--size <W>x<D>] [--root <dir>]';
+  const OPTS = ['--name', '--floors', '--size', '--root'];
+  const usage = 'usage: npm run new-project -- <id> [--name "…"] [--floors 1|2] [--size <W>x<D>] [--root <dir>]';
   try {
-    if (!id) throw new Error(usage);
+    const unknown = args.filter(a => a.startsWith('--') && !OPTS.includes(a));
+    if (unknown.length) throw new Error(`unknown option ${unknown.join(' ')}\n${usage}`);
+    for (const o of OPTS) { const i = args.indexOf(o); if (i >= 0 && (i + 1 >= args.length || args[i + 1].startsWith('--'))) throw new Error(`${o} needs a value\n${usage}`); }
+    // one positional argument: a stray value (npm swallowed its --flag: run as "npm run new-project -- …") is an error, never ignored
+    const pos = args.filter((a, i) => !a.startsWith('--') && !OPTS.includes(args[i - 1]));
+    if (pos.length !== 1) throw new Error(pos.length ? `expected one id, got: ${pos.join(' ')} (with npm, put "--" before the arguments)\n${usage}` : usage);
+    const id = pos[0];
     const size = opt('--size'), m = size === undefined ? null : /^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(size);
     if (size !== undefined && !m) throw new Error('--size must be like 6x5 (metres)');
     const floors = opt('--floors') === undefined ? undefined : Number(opt('--floors')) as 1 | 2;

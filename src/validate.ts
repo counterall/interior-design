@@ -23,6 +23,7 @@ export function checkLevels({ house, furniture }: Pick<ProjectFiles, 'house' | '
   if (house.floors?.['2']) err(`${one} has floors["2"]`);
   if (house.stairs) err(`${one} has stairs`);
   if (house.views.f2) err(`${one} has views.f2`);
+  for (const k of ['F2', 'CEIL2', 'D1'] as const) if (house.dims[k] !== undefined) err(`${one} has dims.${k}`);
 }
 
 /** cross-file checks that zod cannot do; returns the material / product / prefab names used. warn: things that do not stop the

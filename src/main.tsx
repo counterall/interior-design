@@ -60,12 +60,7 @@ if (storage && store.persist() && loaded.migrated) { try { storage.removeItem(le
 const items = [...layout.items.filter(i => i.source !== 'furniture').map(i => ({ ...i })), ...store.ids().map(id => composer.item(store.item(id)!, 'furniture'))];
 const viewer = new Viewer({ ...layout, items }, store, { composer });
 const save: SaveEnv = { projectId, storage, saved: base.saved, versionUrl: import.meta.env.BASE_URL + 'version.json' };
-// the title becomes a dropdown when there is more than one listed (not hidden) project; it also lists the open project when that
-// one is hidden (an example opened via ?p), so the dropdown shows where you are
+// the title becomes a dropdown when there is more than one listed (not hidden) project (src/ui/App.tsx ProjectSwitcher)
 const listed = switcherProjects(projects);
-const switcher = listed.length < 2 ? undefined : {
-  current: projectId,
-  projects: listed.some(p => p.id === projectId) ? listed : [...listed, { id: projectId, name: files.project.name }],
-  go: (id: string) => location.assign(projectUrl(location, id)),
-};
+const switcher = listed.length < 2 ? undefined : { current: projectId, projects: listed, go: (id: string) => location.assign(projectUrl(location, id)) };
 createRoot(document.getElementById('root')!).render(<App viewer={viewer} notes={[...(picked.note ? [picked.note] : []), ...base.notes, ...loaded.notes]} shop={{ catalog, project: files.project }} save={save} name={files.project.name} switcher={switcher} />);

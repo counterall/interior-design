@@ -4,9 +4,11 @@ A house is a folder `projects/<id>/` with three files. The agent builds it from 
 wall-drawing UI. The furniture is then placed in the app's 2D editor or in `furniture.json`.
 
 ```bash
-npm run new-project helsinki-flat --name "赫尔辛基公寓" --floors 1 --size 7.2x9.5
+npm run new-project -- helsinki-flat --name "赫尔辛基公寓" --floors 1 --size 7.2x9.5
 npm run check                      # the placeholder passes as written
 ```
+
+(The `--` after `new-project` passes the options to the tool; without it npm keeps them, and the tool stops with an error.)
 
 `new-project` refuses an id that is not kebab-case (`a-z`, `0-9`, `-`) or a folder that exists, before writing anything.
 It writes `project.json`, a placeholder `house.json` (a floor slab per level, four shell walls with a door gap in the
@@ -47,8 +49,8 @@ section lists every field and part type.
 
 ## Floors, holes and raised areas
 
-- `levels`: `1` for a one-floor house (then no `dims.F2`, no `views.f2`, no level-2 items, labels or walk spots, no
-  `floors["2"]` and no stairs; `check.ts` rejects them) or `2` (the default; `dims.F2` required).
+- `levels`: `1` for a one-floor house (then no `dims.F2` / `CEIL2` / `D1`, no `views.f2`, no level-2 items, labels or walk
+  spots, no `floors["2"]` and no stairs; `check.ts` rejects them) or `2` (the default; `dims.F2` required).
 - Floor slabs are house items with a `box` under y = 0 (`y: [-0.1, 0]` on 1F, `[-0.15, 0]` on 2F).
 - `dims.D1`: when 1F is shorter than 2F (the loft: 2F runs on over the entry), 1F ends at `z = D1`. The 2D plan then draws
   the other floor's outline dashed, and the editor flags furniture past `D1` on 1F.
@@ -75,7 +77,8 @@ multi-floor items) is a 3D sprite and a text in the plan.
 - `views`: orbit cameras, `p` (position) and `t` (target). Required: `all` (the overview) and one per floor, `f1` (+ `f2`).
   `#all`, `#f1`, `#f2` open them; a one-floor house shows `#f2` as `#f1`.
 - `walkSpots`: `x`, `z`, `level`, `yaw`, `pitch`, `eye?`, `label?`. Every spot with a `label` gets a 漫游起点 button, in
-  file order; spots without one work only via `#walk-<name>`. Name the entrance spot `entry`: 第一人称漫游 starts there
+  file order (name spots with letters: JSON objects put number-like keys such as `"1"` first); spots without one work only
+  via `#walk-<name>`. Name the entrance spot `entry`: 第一人称漫游 starts there
   (else at the first labelled spot). A spot must stand clear of colliders by the walker radius (0.18 m), unless it is a
   deliberate seated view.
 

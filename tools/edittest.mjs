@@ -1,4 +1,5 @@
 // E2E for the 2D furniture editor (phases 2a – 2d), Playwright Firefox against the built site with ?soft:
+// --project <id> (default aoyuan-loft) changes only the URL, storage keys and file paths: the checks use the loft's items.
 //   node tools/edittest.mjs <dist dir | site URL> [screenshot dir]
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // Mouse drag of the coffee table, synthetic touch drag (PointerEvent pointerType "touch": Playwright Firefox can only tap) of a

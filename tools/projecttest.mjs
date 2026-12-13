@@ -2,7 +2,7 @@
 //   node tools/projecttest.mjs [dist dir | site URL] [screenshot dir]   (a dist dir is served with vite preview in this process)
 // The hidden one-floor example (?p=demo-studio): no floor buttons, no 移到 2F, no ghost outline, #plan-f2 falls back to 1F,
 // walk buttons from house.json, autosave key / CSV / 下载改动 names use its id, the 清单 row link keeps ?p. Then: no ?p opens
-// the default project (no dropdown: one listed project), an unknown ?p opens the default with a note, ?p=soft-x is not ?soft.
+// the default project (no dropdown: one listed project), an unknown ?p opens the default with a note.
 // Prints ok / FAIL per check; exits 1 on any FAIL.
 import { firefox } from 'playwright-core';
 import fs from 'fs';
@@ -113,9 +113,7 @@ await withSite(target, async site => {
   await load('?soft&p=no-such-house');
   check('unknown ?p: the default project with a note naming the id', (await p.title()) === loft.house.meta.title && (await p.textContent('#editnotes'))?.includes('no-such-house'), await p.textContent('#editnotes'));
   await shot('unknown-project');
-  await load('?p=soft-x');
-  check('?p=soft-x is not ?soft (the renderer choice is not forced)', await p.evaluate(() => !new URLSearchParams(location.search).has('soft')) && (await p.title()) === loft.house.meta.title);
-  // (this Firefox has no WebGL, so the page still falls back to the software renderer on its own: that is the fallback, not ?soft)
+  // ?p=soft-x vs ?soft: unit-tested (tests/projects.test.ts, wantSoft); this Firefox has no WebGL and falls back to soft anyway
 
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();

@@ -1,4 +1,5 @@
 // E2E for the 清单 (phase 3), Playwright Firefox against the built site with ?soft:
+// --project <id> (default aoyuan-loft) changes only the URL, storage keys and file paths: the checks use the loft's items.
 //   node tools/listtest.mjs <dist dir | site URL> [screenshot dir]
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // The expected totals are computed from the JSON files with src/shopping.ts (never hard-coded), so later price fixes don't break it.

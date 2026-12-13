@@ -14,7 +14,7 @@ npm run typecheck      # tsc --noEmit
 npm test               # vitest unit tests (builder transforms, walk physics, 2D plan SVG, schemas, composeLayout, formatter, GitHub save)
 npm run build          # check + vite build -> dist/ (base path /interior-design/)
 npm run verify         # typecheck + check + test + build
-npm run new-project <id> [--name "…"] [--floors 1|2] [--size 6x5]   # scaffold projects/<id>/ (docs/new-house.md)
+npm run new-project -- <id> [--name "…"] [--floors 1|2] [--size 6x5]   # scaffold projects/<id>/ (docs/new-house.md; note the --)
 ```
 
 Needs Node ≥ 22.18 (`check.ts` runs TypeScript directly in Node). `dist/` must be served over http (`npm run preview`, or GitHub Pages); it no longer opens from disk.
@@ -26,10 +26,10 @@ Controls: **3D / 2D plan toggle** (2D = top-down plan of one floor with walls, s
 - Every folder `projects/<id>/` (`project.json`, `house.json`, `furniture.json`) is bundled into the site; the folder name is the id (check.ts enforces it).
 - **Which one opens**: `?p=<id>` opens that project. Without `?p` the project whose `project.json` has `"default": true` opens (`check.ts` requires exactly one, and it must not be hidden). An unknown id opens the default project with a note. There is no "last used" memory.
 - **Switcher**: with more than one listed project the panel title becomes a dropdown of project names; choosing one loads the page again as `?p=<id>` (other parameters such as `?soft` kept) **without the hash**, because walk spots and item ids differ between projects. With one listed project the title is plain text. Unsaved edits are autosaved per project (`interior-design:v2:<id>:edits`), so switching loses nothing; while a 保存 runs the page is covered, so the dropdown cannot be used then.
-- **Hidden** projects (`"hidden": true`) never appear in the dropdown; they open only via `?p=<id>` (the example `?p=demo-studio`).
+- **Hidden** projects (`"hidden": true`) never appear in the dropdown; they open only via `?p=<id>` (the example `?p=demo-studio`). When one is open and there is a dropdown, it shows 「示例 / 隐藏项目」 as its (unlisted) value.
 - Per project: the title and description (`house.json` `meta.title` / `meta.description`; the title falls back to the project name), walk buttons, floors, the autosave and saved-base keys, the GitHub save path `projects/<id>/furniture.json`, and the 清单 / 下载改动 file names.
 - **One-floor houses** (`house.json` `"levels": 1`, no `dims.F2`): no floor buttons, no 移到 2F/1F, the 清单 shows 按商品 / 按物件 (no floor names), `#f2` / `#plan-f2` show 1F, and check.ts rejects anything on a 2F (items, labels, walk spots, `floors["2"]`, stairs, `views.f2`).
-- **New house**: `npm run new-project <id>` writes a placeholder house that `npm run check` accepts; then build it from the floor plan following **[docs/new-house.md](docs/new-house.md)**. The site and `check.ts` include every project, so **a broken project (also the hidden demo) blocks the deploy**.
+- **New house**: `npm run new-project -- <id>` writes a placeholder house that `npm run check` accepts; then build it from the floor plan following **[docs/new-house.md](docs/new-house.md)**. The site and `check.ts` include every project, so **a broken project (also the hidden demo) blocks the deploy**.
 
 **清单 (shopping list)**: the **清单** button next to 收起 (in 3D and 2D, phone and desktop) opens the IKEA list of the furniture in the scene, **including unsaved editor edits** (added, duplicated and deleted items, floor changes; a 「含未保存的改动」 note shows then). It updates live.
 - **按商品**: one row per product (same product and status merged, quantities summed) with the items that use it; **按楼层**: 1F / 2F, one row per buy line; tapping a row opens the 2D plan with that item selected (`#plan-f<level>-<id>`, edit mode not needed; `?p` stays). A one-floor house shows **按物件** instead (the same rows without floor headers) and no floor names in the rows or the CSV (column 物件).
@@ -130,7 +130,7 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `check.ts` | Validates `catalog/` and every `projects/*/` in Node (zod schemas + cross-file checks, id = folder, exactly one default), warns about unused catalog entries, builds each scene; `node check.ts projects/<id>` checks one project; `--root <dir>` checks another repo-like folder |
 | `tests/` | vitest unit tests |
 | `tools/schema.ts` | Writes `schema/*.schema.json` |
-| `tools/new-project.ts` | `npm run new-project <id>`: scaffolds `projects/<id>/` (placeholder shell, views, entry spot) that check.ts accepts |
+| `tools/new-project.ts` | `npm run new-project -- <id>`: scaffolds `projects/<id>/` (placeholder shell, views, entry spot) that check.ts accepts |
 | `tools/apply-edits.ts` | `npm run apply-edits <edits.json>`: writes 2D-editor edits (复制改动) into `furniture.json`, validated |
 | `tools/migrate-1b.ts` | One-off phase-1b migration from the old `layout.json` with its acceptance diff (kept until the migration is signed off) |
 | `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/listtest.mjs`, `tools/savetest.mjs`, `tools/projecttest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, 2D editor E2E, 清单 E2E, GitHub save E2E, 多项目 E2E, pixel diff, in-process `vite preview` helper (+ the tools' `--project` option) |

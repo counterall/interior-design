@@ -13,6 +13,18 @@ import type { Layout } from '../layout';
 /** the title dropdown (more than one listed project): choosing one loads the page for it (main.tsx) */
 export interface Switcher { current: string; projects: { id: string; name: string }[]; go: (id: string) => void }
 
+/** the project dropdown: the listed (not hidden) projects by name. A hidden project that is open (?p=demo-studio) is never
+ *  listed: the select then shows an unlisted placeholder as its value */
+export function ProjectSwitcher({ s }: { s: Switcher }) {
+  const listed = s.projects.some(p => p.id === s.current);
+  return (
+    <select id="project" aria-label="切换项目" value={s.current} onChange={e => s.go(e.currentTarget.value)}>
+      {!listed && <option value={s.current} disabled hidden>示例 / 隐藏项目</option>}
+      {s.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+    </select>
+  );
+}
+
 /** walk start buttons: the house's walk spots that have a label, in file order (other spots still work via #walk-<name>) */
 export const spotButtons = (walkSpots: Layout['walkSpots']): [string, string][] =>
   Object.entries(walkSpots).filter(([, s]) => s.label).map(([k, s]) => [k, s.label!]);
@@ -114,11 +126,7 @@ export function App({ viewer, notes = [], shop, save, name, switcher }: { viewer
       <Scene3D viewer={viewer} />
       <PlanSvg input={s.plan} />
       <div className={'panel' + (folded ? ' folded' : '')}>
-        <h1>{switcher
-          ? <select id="project" aria-label="切换项目" value={switcher.current} onChange={e => switcher.go(e.currentTarget.value)}>
-            {switcher.projects.map(p => <option key={p.id} value={p.id}>{p.id === switcher.current ? title : p.name}</option>)}
-          </select>
-          : <span>{title}</span>}<span className="hbtns">{shop && <Btn id="shop" on={shopOpen} onClick={() => setShopOpen(o => !o)}>清单</Btn>}<Btn id="fold" onClick={() => setFolded(f => !f)} /></span></h1>
+        <h1>{switcher ? <ProjectSwitcher s={switcher} /> : <span>{title}</span>}<span className="hbtns">{shop && <Btn id="shop" on={shopOpen} onClick={() => setShopOpen(o => !o)}>清单</Btn>}<Btn id="fold" onClick={() => setFolded(f => !f)} /></span></h1>
         {desc && <p>{desc}</p>}
         <div className="row">
           <Btn data-view="3d" on={s.view === '3d'} onClick={() => viewer.setView('3d')}>3D</Btn>
