@@ -9,7 +9,8 @@
 // Delete key, 添加 from the prefab picker, 移到 2F / 1F (plan follows, red outline + note over the void / past the 1F end),
 // drafts across a reload, 复制改动 list, 全部丢弃 + undo, v1 autosave migration, stale saved added items dropped with a note.
 // Phase 2c: wall items (bars in the plan, tap on the wall strip, tap-to-cycle to mosslanda, slide along the wall and stop at the
-// pillar, touch drag from the strip, 离地 input / ▲▼ + undo, 复制一件 along the wall, 添加 a frame on the nearest wall, reload).
+// pillar, touch drag from the strip, 离地 input / ▲▼ + undo, a drag onto the 2F step lifts + rebuilds the mirror, the entry mirror
+// stretch, 删除 of a wall item, 复制一件 along the wall, 添加 a frame on the nearest wall, reload).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import { withSite } from './preview.mjs';
@@ -507,6 +508,21 @@ await withSite(target, async site => {
     const m1 = await pose('mosslanda');
     check('2c: ▼ key slides it 5 cm along the wall, x unchanged', near(m1.pos[1], m0.pos[1] + 0.05) && m1.pos[0] === m0.pos[0], JSON.stringify([m0, m1]));
     await p.keyboard.press('Control+z');
+    // entry mirror (x 1.9, facing −x): 离窗墙 past either end clamps to the free stretch z 7.9–9.27, x stays; entry stays locked
+    {
+      await p.evaluate(() => window.__dbg.viewer.select2D('entry-mirror'));
+      const em0 = await pose('entry-mirror'), ue = await undoDepth();
+      await p.fill('#dist-z', '99999'); await p.press('#dist-z', 'Enter');
+      const sHi = await sel(), emHi = await pose('entry-mirror');
+      await p.fill('#dist-z', '0'); await p.press('#dist-z', 'Enter');
+      const sLo = await sel(), emLo = await pose('entry-mirror');
+      check('2c: entry-mirror 离窗墙 clamps to its stretch (z2 9.27 / z1 7.9), x unchanged', Math.abs(sHi.z2 - 9.27) < 1e-4 && Math.abs(sLo.z1 - 7.9) < 1e-4 && emHi.pos[0] === em0.pos[0] && emLo.pos[0] === em0.pos[0] && sHi.collides === false && sLo.collides === false, JSON.stringify([em0, emHi.pos, sHi.z2, emLo.pos, sLo.z1]));
+      await p.click('#undo'); await p.click('#undo');
+      check('2c: entry-mirror undo: back at its repo pose', same(await pose('entry-mirror'), em0) && (await undoDepth()) === ue);
+      const ent = await p.evaluate(() => { const it = window.__dbg.layout.items.find(i => i.id === 'entry'); return it && { locked: it.locked, label: !!it.label, mount: it.mount }; });
+      check('2c: entry keeps the label, stays locked, no mount', ent?.locked === true && ent.label && !ent.mount, JSON.stringify(ent));
+      await p.evaluate(() => window.__dbg.viewer.select2D(null));
+    }
 
     // ---- 2F: frame-2 slides toward the corridor pillar and stops at z 5.15 ----
     await p.evaluate(() => window.__dbg.viewer.setMode('f2'));
@@ -556,7 +572,41 @@ await withSite(target, async site => {
     check('2c: recess-mirror 离地 is measured from the step (120 mm)', Math.round((await sel()).height * 1000) === 120);
     await p.fill('#elev', '0'); await p.press('#elev', 'Enter');
     check('2c: recess-mirror 离地 0 = elev −0.12 (on the step, not the slab)', near((await pose('recess-mirror')).elev, -0.12));
+    const udf = await undoDepth();
+    await p.click('#elev-down');
+    check('2c: 离地 ▼ at 0 stays on the floor (the step), no undo step', near((await pose('recess-mirror')).elev, -0.12) && Math.abs((await sel()).height) < 1e-6 && (await undoDepth()) === udf);
     await p.click('#undo');
+    // drag off the step and back onto it: the slide lifts the mirror onto the step, rebuilds it there and keeps it selected
+    {
+      const rm = () => p.evaluate(() => { const v = window.__dbg.viewer, s = v.ui.sel; return { pose: v.store.pose('recess-mirror'), sel: s?.id ?? null, h: s?.height, z1: s?.z1, y: window.__dbg.itemGroups['recess-mirror']?.position.y }; });
+      await p.evaluate(() => window.__dbg.viewer.select2D('recess-mirror'));
+      const ur0 = await undoDepth();
+      await p.fill('#dist-z', '8800'); await p.press('#dist-z', 'Enter'); // z 8.8–9.2: off the step (z ≥ 9.47)
+      await p.fill('#elev', '0'); await p.press('#elev', 'Enter');
+      const a = await rm();
+      check('2c: recess-mirror off the step with 离地 0: elev −0.3, rebuilt on the slab', near(a.pose.pos[1], 9) && near(a.pose.elev, -0.3) && near(a.y, 2.5) && Math.abs(a.h) < 1e-6, JSON.stringify(a));
+      const rs = await scr(-0.06, 9.0), rx = Math.round(rs.x), ry = Math.round(rs.y), rdy = Math.round(0.7 * rs.ppm);
+      await p.mouse.move(rx, ry); await p.mouse.down();
+      for (let i = 1; i <= 10; i++) await p.mouse.move(rx, ry + Math.round(rdy * i / 10));
+      await p.mouse.up();
+      const c = await rm();
+      check('2c: drag onto the step lifts recess-mirror (elev −0.12, group y 2.8 − 0.12), one step, still selected', near(c.pose.pos[1], 9.7) && c.pose.pos[0] === 0.03 && near(c.pose.elev, -0.12) && Math.abs(c.y - (2.8 - 0.12)) < 1e-6 && c.sel === 'recess-mirror' && Math.abs(c.h) < 1e-6 && (await undoDepth()) === ur0 + 3, JSON.stringify(c));
+      await shot('wall-recess-mirror-on-step');
+      await p.click('#undo');
+      const d = await rm();
+      check('2c: undo the drag: back off the step at elev −0.3, rebuilt at y 2.5', near(d.pose.pos[1], 9) && near(d.pose.elev, -0.3) && near(d.y, 2.5), JSON.stringify(d));
+      await p.click('#undo'); await p.click('#undo');
+      const e = await rm();
+      check('2c: undo all: recess-mirror back at its repo pose (z 9.7, elev 0, y 2.8)', near(e.pose.pos[1], 9.7) && !e.pose.elev && near(e.y, 2.8) && (await undoDepth()) === ur0, JSON.stringify(e));
+    }
+    // ---- delete a wall item, undo brings it back ----
+    {
+      await p.evaluate(() => window.__dbg.viewer.select2D('frame-1'));
+      await p.click('#delete');
+      const gone = !(await p.evaluate(() => !!window.__dbg.itemGroups['frame-1'])) && !(await bars()).includes('frame-1');
+      await p.click('#undo');
+      check('2c: 删除 frame-1 removes it (no bar); undo brings it back', gone && await has('frame-1') && (await bars()).includes('frame-1'));
+    }
 
     // ---- 复制一件 along the wall ----
     await p.evaluate(() => window.__dbg.viewer.select2D('frame-4'));
