@@ -21,7 +21,8 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
   const store = viewer.store;
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [mode, setMode] = useState<Mode>('product');
-  const byFloor = viewer.built.levels === 2; // a one-floor house has no 按楼层
+  // a one-floor house has no floors to group by: the second view is 按物件 (the same rows, no floor headers)
+  const byFloor = viewer.built.levels === 2;
   // while the list is open, keys don't reach the plan / walk behind it (the viewer listens on window, bubble phase); Esc closes it
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { e.stopPropagation(); if (e.key === 'Escape') onClose(); };
@@ -34,7 +35,7 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
   const { totals: t } = list, budget = data.project.budget;
   const over = budget !== undefined && t.buy > budget;
   const rows: Row[] = mode === 'product' ? list.byProduct : list.byFloor.flatMap(f => f.rows);
-  // 按楼层: a row opens the 2D plan with its item selected (the #plan-f<level>-<id> URL preset)
+  // 按楼层 / 按物件: a row opens the 2D plan with its item selected (the #plan-f<level>-<id> URL preset; the query, e.g. ?p, stays)
   const pick = (r: Row) => {
     const u = r.uses[0], hash = `plan-f${u.level}-${u.id}`;
     history.replaceState(null, '', '#' + hash);
@@ -48,7 +49,7 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
         <div>{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>{r.name}</a> : r.name}
           {r.size ? <span className="size"> {r.size}</span> : null}{r.status === 'owned' ? <span className="tag">已有</span> : null}</div>
         {r.note || r.priceNote ? <div className="muted">{[r.note, r.priceNote].filter(Boolean).join(' · ')}</div> : null}
-        {mode === 'product' ? <div className="muted uses">{usesText(r)}</div> : <div className="muted uses">{r.uses[0].name}</div>}
+        {mode === 'product' ? <div className="muted uses">{usesText(r, !byFloor)}</div> : <div className="muted uses">{r.uses[0].name}</div>}
       </td>
       <td className="num">{r.qty}</td>
       <td className={'num' + (r.price === undefined ? ' nop' : '')}>{m(r.price)}</td>
@@ -61,10 +62,10 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
     <div id="shoplist" role="dialog" aria-label="IKEA 清单">
       <div className="shead">
         <h2>IKEA 清单</h2>
-        {byFloor && <div className="seg">
+        <div className="seg">
           <button className={mode === 'product' ? 'on' : undefined} data-shop-mode="product" onClick={() => setMode('product')}>按商品</button>
-          <button className={mode === 'floor' ? 'on' : undefined} data-shop-mode="floor" onClick={() => setMode('floor')}>按楼层</button>
-        </div>}
+          <button className={mode === 'floor' ? 'on' : undefined} data-shop-mode="floor" onClick={() => setMode('floor')}>{byFloor ? '按楼层' : '按物件'}</button>
+        </div>
         <button id="shop-close" aria-label="关闭" onClick={onClose}>✕</button>
       </div>
       {snap.count > 0 && <div className="sedits">含未保存的改动（{snap.count} 处）</div>}
@@ -75,7 +76,7 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
             ? <tbody>{rows.map(row)}</tbody>
             : list.byFloor.map(f => (
               <tbody key={f.level}>
-                <tr className="floor"><td colSpan={4}>{f.level === 2 ? '2F' : '1F'}<span className="muted"> · 点一行在平面图里看</span></td></tr>
+                <tr className="floor"><td colSpan={4}>{byFloor ? (f.level === 2 ? '2F' : '1F') + ' · ' : ''}<span className="muted">点一行在平面图里看</span></td></tr>
                 {f.rows.map(row)}
               </tbody>
             ))}
@@ -95,7 +96,7 @@ export function ShoppingList({ viewer, data, onClose }: { viewer: Viewer; data: 
           </div>
         )}
         <div className="sbtns">
-          <button id="shop-csv" onClick={() => download(`${data.project.id}-清单.csv`, toCsv(rows, t))}>下载 CSV</button>
+          <button id="shop-csv" onClick={() => download(`${data.project.id}-清单.csv`, toCsv(rows, t, !byFloor))}>下载 CSV</button>
           <button id="shop-print" onClick={() => window.print()}>打印</button>
         </div>
       </div>

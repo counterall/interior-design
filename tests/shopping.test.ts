@@ -47,6 +47,12 @@ describe('shoppingList', () => {
     ]);
     expect(l.byFloor[0].rows[1].note).toBe('收起');
     expect(usesText(l.byFloor[0].rows[1])).toBe('1F · 餐桌');
+    // a one-floor house: no floor names
+    expect(usesText(l.byProduct[0], true)).toBe('餐桌 ×2、椅 1 ×1');
+    expect(usesText(l.byFloor[0].rows[1], true)).toBe('餐桌');
+    const csv1 = toCsv(l.byProduct, l.totals, true).slice(1).split('\r\n');
+    expect(csv1[0]).toBe(CSV_HEADER.map(h => `"${h === '楼层/物件' ? '物件' : h}"`).join(','));
+    expect(csv1[1]).toContain('"餐桌 ×2、椅 1 ×1"');
     const named = shoppingList([it_('c', 1, [{ product: 'led' }], '1F 窗帘')], cat);
     expect([usesText(named.byProduct[0]), usesText(named.byFloor[0].rows[0])]).toEqual(['1F 窗帘', '1F 窗帘']);
   });

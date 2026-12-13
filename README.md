@@ -1,7 +1,7 @@
 # loft3d
 
-Interactive 3D model of a two-floor loft (1F + 2F) with furniture at real IKEA sizes.
-The flat is described by JSON data files: the house and its furniture in **`projects/aoyuan-loft/`**, shared IKEA products, prefabs and materials in **`catalog/`** (see [Data files](#data-files)). The app is **Vite + TypeScript + React + react-three-fiber (three.js)** and builds to a normal static site in `dist/` (published on GitHub Pages).
+Interactive 3D models of homes (one or two floors) with furniture at real IKEA sizes.
+Each home is a **project**: its house and furniture in **`projects/<id>/`** (Kan's loft: `projects/aoyuan-loft/`, the default; a hidden one-floor example: `projects/demo-studio/`), with shared IKEA products, prefabs and materials in **`catalog/`** (see [Data files](#data-files) and [Projects](#projects)). The app is **Vite + TypeScript + React + react-three-fiber (three.js)** and builds to a normal static site in `dist/` (published on GitHub Pages).
 
 ## Use
 
@@ -14,14 +14,25 @@ npm run typecheck      # tsc --noEmit
 npm test               # vitest unit tests (builder transforms, walk physics, 2D plan SVG, schemas, composeLayout, formatter, GitHub save)
 npm run build          # check + vite build -> dist/ (base path /interior-design/)
 npm run verify         # typecheck + check + test + build
+npm run new-project <id> [--name "…"] [--floors 1|2] [--size 6x5]   # scaffold projects/<id>/ (docs/new-house.md)
 ```
 
 Needs Node ≥ 22.18 (`check.ts` runs TypeScript directly in Node). `dist/` must be served over http (`npm run preview`, or GitHub Pages); it no longer opens from disk.
 
-Controls: **3D / 2D plan toggle** (2D = top-down plan of one floor with walls, stair treads, door swings, dimension chains in mm, the other floor's outline dashed; tap an item for its size and distance to the side walls), orbit/zoom, 1F / 2F / both-floors toggle, first-person walk (WASD/arrows + mouse; touch on phone). URL hash presets: `#all`, `#f1`, `#f2`, `#plan-f1`, `#plan-f2`, `#plan-f2-<itemId>` (2D with that item selected), `#walk-<spot>` for every key in `walkSpots` (`#walk-entry`, `#walk-nook`, …). `?soft` forces the software renderer (it is also used automatically when WebGL is not available).
+Controls: **3D / 2D plan toggle** (2D = top-down plan of one floor with walls, stair treads, door swings, dimension chains in mm, the other floor's outline dashed when the floors differ in depth; tap an item for its size and distance to the side walls), orbit/zoom, 1F / 2F / both-floors toggle (two-floor houses only), first-person walk (WASD/arrows + mouse; touch on phone; 第一人称漫游 starts at the `entry` spot, else the first labelled one) with one start button per labelled walk spot. URL: `?p=<id>` picks the project ([Projects](#projects)); hash presets `#all`, `#f1`, `#f2`, `#plan-f1`, `#plan-f2`, `#plan-f2-<itemId>` (2D with that item selected), `#walk-<spot>` for every key in `walkSpots` (`#walk-entry`, `#walk-nook`, …); in a one-floor house `f2` falls back to `f1`. `?soft` forces the software renderer (it is also used automatically when WebGL is not available); it is a parameter of its own (`?soft&p=demo-studio`), an id containing "soft" does not count.
+
+## Projects
+
+- Every folder `projects/<id>/` (`project.json`, `house.json`, `furniture.json`) is bundled into the site; the folder name is the id (check.ts enforces it).
+- **Which one opens**: `?p=<id>` opens that project. Without `?p` the project whose `project.json` has `"default": true` opens (`check.ts` requires exactly one, and it must not be hidden). An unknown id opens the default project with a note. There is no "last used" memory.
+- **Switcher**: with more than one listed project the panel title becomes a dropdown of project names; choosing one loads the page again as `?p=<id>` (other parameters such as `?soft` kept) **without the hash**, because walk spots and item ids differ between projects. With one listed project the title is plain text. Unsaved edits are autosaved per project (`interior-design:v2:<id>:edits`), so switching loses nothing; while a 保存 runs the page is covered, so the dropdown cannot be used then.
+- **Hidden** projects (`"hidden": true`) never appear in the dropdown; they open only via `?p=<id>` (the example `?p=demo-studio`).
+- Per project: the title and description (`house.json` `meta.title` / `meta.description`; the title falls back to the project name), walk buttons, floors, the autosave and saved-base keys, the GitHub save path `projects/<id>/furniture.json`, and the 清单 / 下载改动 file names.
+- **One-floor houses** (`house.json` `"levels": 1`, no `dims.F2`): no floor buttons, no 移到 2F/1F, the 清单 shows 按商品 / 按物件 (no floor names), `#f2` / `#plan-f2` show 1F, and check.ts rejects anything on a 2F (items, labels, walk spots, `floors["2"]`, stairs, `views.f2`).
+- **New house**: `npm run new-project <id>` writes a placeholder house that `npm run check` accepts; then build it from the floor plan following **[docs/new-house.md](docs/new-house.md)**. The site and `check.ts` include every project, so **a broken project (also the hidden demo) blocks the deploy**.
 
 **清单 (shopping list)**: the **清单** button next to 收起 (in 3D and 2D, phone and desktop) opens the IKEA list of the furniture in the scene, **including unsaved editor edits** (added, duplicated and deleted items, floor changes; a 「含未保存的改动」 note shows then). It updates live.
-- **按商品**: one row per product (same product and status merged, quantities summed) with the items that use it; **按楼层**: 1F / 2F, one row per buy line; tapping a row opens the 2D plan with that item selected (`#plan-f<level>-<id>`, edit mode not needed).
+- **按商品**: one row per product (same product and status merged, quantities summed) with the items that use it; **按楼层**: 1F / 2F, one row per buy line; tapping a row opens the 2D plan with that item selected (`#plan-f<level>-<id>`, edit mode not needed; `?p` stays). A one-floor house shows **按物件** instead (the same rows without floor headers) and no floor names in the rows or the CSV (column 物件).
 - Every row shows qty, unit price (from `catalog/ikea.json`; 「未定价」 when the product has none) and subtotal; the product name links to its ikea.cn page; `priceNote` and the buy line's note are shown under it. Rows with `"status": "owned"` are greyed out and count as 已有.
 - Footer: **要买合计** (priced lines to buy), **已有**, **未定价 N 件** (pieces without a price), 「价格截至 …」 (the oldest – newest `priceDate` in the list) and the budget bar 要买合计 / 预算 (`project.json` `budget`), red when over budget. Delivery and assembly are not in the list or the budget.
 - **下载 CSV**: the rows of the current view as `<projectId>-清单.csv` (UTF-8 with BOM, CRLF, every field quoted; columns 商品, 尺寸, 数量, 单价, 小计, 状态, 楼层/物件, 链接, then 要买合计 / 已有 lines; text starting with `= + - @` gets a leading `'`). **打印**: the browser's print with only the list on the page.
@@ -54,7 +65,7 @@ Controls: **3D / 2D plan toggle** (2D = top-down plan of one floor with walls, s
 
 To apply copied edits: save the 复制改动 text (or just its JSON) to a file and run `npm run apply-edits <file>` (`--project projects/<id>`, default aoyuan-loft; `--dry-run`; `--force` skips conflicting entries). It uses `applyEdits()` from `src/edit/apply.ts`, validates the result (schema + cross-file checks) and writes `furniture.json` with `formatJson`; an entry whose base no longer matches the repo is a conflict, and nothing is written unless `--force`. Added items go right after their source item (else at the end). Then `npm run check` and `npm run build`.
 
-To move furniture by hand: in `projects/aoyuan-loft/furniture.json` change the item's `pos` ([x, z] of its origin, metres) and/or `rotY` (degrees); its parts and label move with it. Then `npm run check` and `npm run build`. House items (`house.json`: shell, rooms, kitchen, radiators, beams …) are fixed and use absolute coordinates.
+To move furniture by hand: in `projects/<id>/furniture.json` change the item's `pos` ([x, z] of its origin, metres) and/or `rotY` (degrees); its parts and label move with it. Then `npm run check` and `npm run build`. House items (`house.json`: shell, rooms, kitchen, radiators, beams …) are fixed and use absolute coordinates.
 
 ### Browser checks (Playwright, Firefox)
 
@@ -67,8 +78,11 @@ node tools/walktest.mjs dist                                          # scripted
 node tools/edittest.mjs dist [shots]                                  # 2D editor E2E (drag, undo, autosave, duplicate / add / delete / floor change, v1 migration, wall items, 多选); exits 1 on a failed check
 node tools/listtest.mjs dist [shots]                                  # 清单 E2E (totals computed from the JSON files, 按楼层 + row tap, delete / undo in the editor, CSV, print media, phone); exits 1 on a failed check
 node tools/savetest.mjs dist [shots]                                  # 保存到 GitHub E2E (api.github.com + version.json mocked: token dialog, 下载改动, errors, save + reload, 已上线, conflicts); exits 1 on a failed check
+node tools/projecttest.mjs dist [shots]                               # 多项目 E2E (?p=demo-studio one-floor UI, autosave / CSV / 下载改动 names, 清单 link keeps ?p, default / unknown project); exits 1 on a failed check
 node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-diff two screenshot folders
 ```
+
+`shot`, `walktest`, `edittest`, `listtest` and `savetest` take `--project <id>` (default `aoyuan-loft`; the page is opened as `?soft&p=<id>`). The editor, 清单 and save checks use the loft's furniture, so they are meant for the default project; `walktest` runs the loft's scripted legs for aoyuan-loft and a generic smoke walk (each direction from the start spot must move and stay inside the house) for any other project.
 
 `npm run screenshots` and `npm run walktest` do the build first. They use `playwright-core` with Firefox (`npx playwright-core install firefox` if it is not cached).
 
@@ -76,21 +90,23 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 
 | File | What |
 |---|---|
-| `projects/aoyuan-loft/project.json` | Project id, name, currency, budget |
-| `projects/aoyuan-loft/house.json` | **The house**: dimensions, floors, stairs, camera views, 2D plan dimensions/doors/notes, walk spots, and the fixed items (shell, rooms, built-ins) in absolute coordinates |
-| `projects/aoyuan-loft/furniture.json` | **The furniture**: movable items, each with an origin `pos`, its parts in local coordinates and its IKEA `buy` lines |
+| `projects/<id>/project.json` | Project id (= folder name), name, currency, budget, `default` / `hidden` |
+| `projects/<id>/house.json` | **The house**: title / description, number of floors, dimensions, floors, stairs, camera views, 2D plan dimensions/doors/notes, walk spots (with button labels), and the fixed items (shell, rooms, built-ins) in absolute coordinates |
+| `projects/<id>/furniture.json` | **The furniture**: movable items, each with an origin `pos`, its parts in local coordinates and its IKEA `buy` lines |
+| `projects/aoyuan-loft/`, `projects/demo-studio/` | Kan's two-floor loft (default) and the hidden one-floor example (`?p=demo-studio`) |
+| `docs/new-house.md` | How to build a new house from a floor plan (coordinates, shell parts, floors, stairs, views, walk spots, the checklist) |
 | `catalog/ikea.json`, `catalog/prefabs.json`, `catalog/materials.json` | Shared IKEA products (id, display name, size, CNY price + date + ikea.cn link), prefab part lists, materials |
 | `schema/*.schema.json` | JSON Schemas of the data files (generated by `npm run schema`; editors use them through each file's `"$schema"`) |
 | `index.html` | Page shell and CSS; loads `src/main.tsx` |
-| `src/main.tsx` | Entry: takes the composed layout from `src/currentProject.ts`, uses the saved base of a recent GitHub save instead of the bundled furniture.json while the site is not updated (`src/save/savedBase.ts`), loads the editor autosave (localStorage, v1 migrated) and builds the scene's furniture from it (deleted items left out, moves applied, added items composed like `composeLayout`), creates the `Viewer` with the edit store, mounts the React app |
-| `src/currentProject.ts` | Imports the project + catalog files (bundled) and composes them |
+| `src/main.tsx` | Entry: picks the project (`?p`, else the default) from `src/projects.ts` and composes it, builds the title dropdown, uses the saved base of a recent GitHub save instead of the bundled furniture.json while the site is not updated (`src/save/savedBase.ts`), loads the editor autosave (localStorage, v1 migrated) and builds the scene's furniture from it (deleted items left out, moves applied, added items composed like `composeLayout`), creates the `Viewer` with the edit store, mounts the React app |
+| `src/projects.ts` | Every `projects/*/` + the catalog, bundled eagerly (one `import.meta.glob`); pure `pickProject()` (?p / default / unknown), `switcherProjects()`, `projectUrl()` |
 | `src/project.ts` | `composeLayout()`: project files + catalog → the in-memory `Layout` (house items first); `itemComposer()` turns one file item into a layout item (`ikea` strings from `buy`), also used by the editor for added items; file types |
 | `src/schema.ts` | zod schemas of the data files (only check.ts, tests and `npm run schema` use them; not in the browser bundle) |
-| `src/validate.ts` | Cross-file checks (products, prefabs, materials incl. the builder's own, duplicate ids); warnings: unpriced products, catalog currency ≠ project currency |
+| `src/validate.ts` | Cross-file checks (products, prefabs, materials incl. the builder's own, duplicate ids, the views each floor needs, nothing on a 2F in a one-floor house); warnings: unpriced products, catalog currency ≠ project currency |
 | `src/format.ts` | Deterministic JSON formatter for the data files (2-space indent, objects/arrays up to 120 chars on one line) |
 | `src/layout.ts` | TypeScript types of the composed in-memory `Layout` |
 | `src/viewer.ts` | The viewer (imperative, outside React state): scene, lights, cameras, orbit and 2D plan controls, walk mode, URL presets, 2D picking (items with `pick: false` cannot be clicked), test hooks `window.__dbg` / `__rendered` / `__ready` |
-| `src/ui/App.tsx` | React UI: panel buttons, walk pad, hint line, and the react-three-fiber `<Canvas>` that hosts the renderer (WebGL, or `SoftRenderer` through the `gl` factory with `frameloop="never"`) |
+| `src/ui/App.tsx` | React UI: panel title / project dropdown, buttons (floor buttons for two floors only, walk buttons from the labelled walk spots), walk pad, hint line, and the react-three-fiber `<Canvas>` that hosts the renderer (WebGL, or `SoftRenderer` through the `gl` factory with `frameloop="never"`) |
 | `src/ui/Plan2D.tsx` | 2D plan overlay as React SVG elements (all layout texts escaped by React); in edit mode the selection is its rotated outline, red when it collides or stands where its floor has no floor (with a note); a 多选 group = every member's outline + a dashed outer rect and the 「已选 N 件」 card |
 | `src/ui/ShoppingList.tsx` | 清单 overlay: 按商品 / 按楼层 rows from the edit store's items, totals, budget bar, CSV download, print |
 | `src/shopping.ts` | Pure shopping list: `shoppingList(items, catalog)` (rows by product and by floor, totals, price dates), `toCsv`, money format; shared by the UI, check.ts and the tests |
@@ -111,16 +127,17 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `src/three/canvasArt.ts` | Label sprites and poster pictures drawn on canvases (`makeLabel`, `makePoster`, `LANDSCAPES`, seeded PRNG) |
 | `src/three/walk.ts` | First-person walk physics (`blocked`, `stepPlayer`), pure functions |
 | `src/three/soft.ts` | Software z-buffer renderer used when WebGL is unavailable or with `?soft` (flat shading; canvas textures such as posters are sampled with perspective-correct UVs) |
-| `check.ts` | Validates `catalog/` and every `projects/*/` in Node (zod schemas + cross-file checks), warns about unused catalog entries, builds each scene; `node check.ts projects/<id>` checks one project |
+| `check.ts` | Validates `catalog/` and every `projects/*/` in Node (zod schemas + cross-file checks, id = folder, exactly one default), warns about unused catalog entries, builds each scene; `node check.ts projects/<id>` checks one project; `--root <dir>` checks another repo-like folder |
 | `tests/` | vitest unit tests |
 | `tools/schema.ts` | Writes `schema/*.schema.json` |
+| `tools/new-project.ts` | `npm run new-project <id>`: scaffolds `projects/<id>/` (placeholder shell, views, entry spot) that check.ts accepts |
 | `tools/apply-edits.ts` | `npm run apply-edits <edits.json>`: writes 2D-editor edits (复制改动) into `furniture.json`, validated |
 | `tools/migrate-1b.ts` | One-off phase-1b migration from the old `layout.json` with its acceptance diff (kept until the migration is signed off) |
-| `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/listtest.mjs`, `tools/savetest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, 2D editor E2E, 清单 E2E, GitHub save E2E, pixel diff, in-process `vite preview` helper |
+| `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/listtest.mjs`, `tools/savetest.mjs`, `tools/projecttest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, 2D editor E2E, 清单 E2E, GitHub save E2E, 多项目 E2E, pixel diff, in-process `vite preview` helper (+ the tools' `--project` option) |
 
 ## Data files
 
-Coordinates are metres: **x** = across the flat (0 = left/kitchen wall, `dims.W` = right wall), **z** = depth (0 = big window, `dims.D` = entry door), **y** = up. Many dimensions are estimated from the floor plan and photos; not for construction.
+Coordinates are metres: **x** = across the flat (0 = left wall, `dims.W` = right wall; in the loft 0 = the kitchen wall), **z** = depth (0 = the window end, `dims.D` = the far end; in the loft the big window and the entry), **y** = up. More in [docs/new-house.md](docs/new-house.md). Many dimensions are estimated from the floor plan and photos; not for construction.
 Every file has `"$schema"` (its JSON Schema in `schema/`) and `"schemaVersion": 1`. The files are written by `src/format.ts` (`formatJson`): keep that layout when editing by hand (a unit test checks it).
 `src/project.ts` (`composeLayout`) merges a project and the catalog into one in-memory layout: house items first, then furniture; materials = catalog + the house's `materials` overrides.
 
@@ -138,19 +155,22 @@ Every file has `"$schema"` (its JSON Schema in `schema/`) and `"schemaVersion": 
 { "materials": { "oak": { "color": "#c39a6b", "roughness": 0.6 }, ... } }
 
 // projects/<id>/project.json
-{ "id": "aoyuan-loft", "name": "Kan 的西安 Loft", "currency": "CNY", "budget"?: 50000 }   // budget: the 清单 budget bar, in the project currency (IKEA only; no delivery / assembly)
+{ "id": "aoyuan-loft", "name": "Kan 的西安 Loft", "currency": "CNY", "budget"?: 50000,   // id = the folder name; budget: the 清单 budget bar, in the project currency (IKEA only; no delivery / assembly)
+  "default"?: true,           // the project the site opens without ?p= (exactly one)
+  "hidden"?: true }           // not in the project dropdown; only via ?p=<id> (examples)
 
 // projects/<id>/house.json
 {
-  "meta": { "title": "..." },
-  "dims": { "W": 3.4, "D": 11.07, "D1": 9.27, "F2": 2.8, "CEIL1": 2.65, "CEIL2": 2.25, "TOP": 5.05 },   // D = 2F depth, D1 = 1F depth, CEIL1 / CEIL2 = ceiling above each floor
+  "meta": { "title"?: "...", "description"?: "..." },                      // page / panel title (default: the project name) and the panel paragraph
+  "levels"?: 1,                                                             // floors: 1 or 2 (default 2)
+  "dims": { "W": 3.4, "D": 11.07, "D1": 9.27, "F2": 2.8, "CEIL1": 2.65, "CEIL2": 2.25, "TOP": 5.05 },   // D = 2F depth, D1 = 1F depth, F2 = 2F floor height (two floors only), CEIL1 / CEIL2 = ceiling above each floor
   "materials"?: { "oak": { ... } },                                        // optional overrides / additions to the catalog
   "floors": { "2": { "holes": [{x,z}], "raised": [{x,z,h}] } },          // walkable 2F floor: void + raised step
   "stairs": { "kind": "steps", "risers": 13, "materials": { "tread": "stone" }, "steps": [{ "poly": [[x, z], ...], "riser": 1, "under"? }] },
                               // or "kind": "dogleg" with "lower": { x, zStart, treads, tread }, "winder": { zEnd, steps: [{ x, riser }] }, "upper": { x, zEnd, treads }
-  "views": { "all": { "p": [...], "t": [...] } },                         // orbit camera position + target
+  "views": { "all": { "p": [...], "t": [...] }, "f1": {...}, "f2": {...} },  // orbit camera position + target; all + one per floor are required
   "plan2d": { "1": { "chains": [{ "axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1.0, 5.5] }], "doors": [{ "hinge", "closed", "open" }] } },  // 2D mode
-  "walkSpots": { "entry": { "x", "z", "level", "yaw", "pitch", "eye"? } },
+  "walkSpots": { "entry": { "x", "z", "level", "yaw", "pitch", "eye"?, "label"?: "入户" } },   // label: a 漫游起点 button (in file order)
   "items": [ { "id": "kitchen", "level": 1, "group"?: "stair", "pick"?: false, "parts": [...] } ]   // fixed; absolute coordinates (pos optional)
 }
 
