@@ -1,11 +1,14 @@
 // Scripted first-person walks through the built site (smoke test of the walk physics and colliders, via window.__dbg).
-//   node tools/walktest.mjs <dist dir | site URL> [--project <id>]   (a dist dir is served with vite preview in this process)
+//   node tools/walktest.mjs [dist dir | site URL] [--project <id>]   (no site: the fixture site, preview.mjs siteArgs; a dist dir is served with vite preview in this process)
 // The default project (aoyuan-loft) runs its scripted legs; any other project runs a generic smoke walk from its start spot.
 // Prints the log; read it: every leg should end with a step count (not STUCK) and every probe with "blocked ok" / "moved ok".
 import { firefox } from 'playwright-core';
-import { projectArg, withSite } from './preview.mjs';
+import { projectArg, siteArgs, withSite } from './preview.mjs';
 const { args, project, query } = projectArg(process.argv.slice(2));
-await withSite(args[0] || 'dist', async site => {
+if (args.length > 1) { console.error('usage: node tools/walktest.mjs [dist dir | site URL] [--project <id>]'); process.exit(2); }
+const { target, out } = await siteArgs(args, 'walktest'); // default: the fixture site (README "Tests and live data")
+if (out) { console.error(`${out}: not a dist dir (no index.html) or URL; walktest takes no screenshot dir`); process.exit(2); }
+await withSite(target, async site => {
 const b = await firefox.launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 await p.goto(site + query + '#walk-' + (project === 'aoyuan-loft' ? 'entry' : '')); await p.reload();

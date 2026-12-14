@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "verify": "npm run typecheck && npm run check >/dev/null && npm test && npm run build",
     "screenshots": "npm run build && node tools/shot.mjs dist \"${OUT:-shots}\" all f1 f2 plan-f1 plan-f2 walk-nook",
-    "walktest": "npm run build && node tools/walktest.mjs dist",
+    "walktest": "node tools/walktest.mjs",
     "diff": "node tools/imgdiff.mjs",
     "schema": "node tools/schema.ts",
     "apply-edits": "node tools/apply-edits.ts",

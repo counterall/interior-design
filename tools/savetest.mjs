@@ -1,6 +1,6 @@
 // E2E for 保存到 GitHub + 下载改动 (phase 4a), Playwright Firefox against the built site with ?soft:
 // --project <id> (default aoyuan-loft) changes only the URL, storage keys and file paths: the checks use the loft's items.
-//   node tools/savetest.mjs <dist dir | site URL> [screenshot dir]
+//   node tools/savetest.mjs [dist dir | site URL] [screenshot dir]   (no site: builds the fixture site, preview.mjs siteArgs)
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // api.github.com and the site's version.json are mocked with page routes (an in-memory repo built from the JSON files on disk), so
 // no token or network is needed. Covers: 保存 without a token opens ⚙ 保存设置; a bad token (401) and a good one; 忘记 token; 下载改动
@@ -17,11 +17,9 @@
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { projectArg, withSite } from './preview.mjs';
+import { projectArg, siteArgs, withSite } from './preview.mjs';
 import { formatJson } from '../src/format.ts';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // the checks use the default project's furniture (aoyuan-loft); --project only changes the URL, paths and storage keys
 const { args, project, query } = projectArg(process.argv.slice(2));
 const FILES = ['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', ...['project', 'house', 'furniture'].map(k => `projects/${project}/${k}.json`)];
@@ -29,14 +27,14 @@ const FUR = `projects/${project}/furniture.json`;
 const GOOD = 'github_pat_good', BAD = 'github_pat_bad';
 const b64 = s => Buffer.from(s, 'utf8').toString('base64');
 
-const [target = 'dist', out] = args;
+const { target, out, dataRoot } = await siteArgs(args, 'savetest'); // default: the fixture site; dataRoot = the files it was built from
 if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };
 
 // ---- the fake repo: main, the editor branch (issue #46) and its pull requests ----
 const BRANCH = `editor/${project}`;
-const mainFiles = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
+const mainFiles = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(dataRoot, f), 'utf8'), sha: 'blob' + i }]));
 const mainText0 = mainFiles.get(FUR).text;
 let branchFiles = null, branchOwn = 0; // null: the branch does not exist yet; branchOwn: its commits that main does not have
 const filesAt = ref => (ref === BRANCH ? branchFiles : ref === 'main' ? mainFiles : null);

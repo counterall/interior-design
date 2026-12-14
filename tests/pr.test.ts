@@ -3,8 +3,6 @@
 // entries (src/save/savedBase.ts fate / pickBase / peekSaved, src/schemes.ts pruneIndex). fetch is a fake in-memory GitHub
 // with branches, commits and pull requests.
 import { describe, expect, it } from 'vitest';
-import fs from 'fs';
-import path from 'path';
 import { PROBE_BRANCH, PR_FORBIDDEN, fromBase64, github, httpError, toBase64, type FetchLike } from '../src/save/github';
 import { createScheme, deleteScheme, renameScheme, saveEdits, type Schemas } from '../src/save/save';
 import { editorBranch, fetchPrStates, prTitle, viaPr } from '../src/save/pr';
@@ -13,9 +11,9 @@ import { emptyIndex, pruneIndex, readIndex, writeIndex, schemePath } from '../sr
 import { emptyEdits, itemPose, type Edits } from '../src/edit/edits';
 import { SCHEMAS } from '../src/schema';
 import type { FurnitureFile } from '../src/project';
+import { readData } from './loft';
 
-const root = path.resolve(import.meta.dirname, '..');
-const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = readData; // projects/<id>/furniture.json comes from tests/fixtures (#45)
 const PID = 'aoyuan-loft', BRANCH = editorBranch(PID);
 const FILES = ['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', ...['project', 'house', 'furniture'].map(k => `projects/${PID}/${k}.json`)];
 const FUR = `projects/${PID}/furniture.json`;

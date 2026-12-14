@@ -1,8 +1,6 @@
 // Phase 4a 保存到 GitHub: the GitHub client (error mapping, UTF-8 base64), saveEdits (request sequence, 409 retry, conflicts,
 // validation, nothing to commit), the commit message, the saved base rules and the deploy poll. fetch is a fake in-memory GitHub.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fs from 'fs';
-import path from 'path';
 import { GitHubError, fromBase64, github, httpError, toBase64, type FetchLike } from '../src/save/github';
 import { MAX_MESSAGE_LINES, commitMessage, saveEdits, splitEdits, type Schemas } from '../src/save/save';
 import { SAVED_TTL, isLive, pickBase, savedKey, watchDeploy, writeSavedBase, type DeployState, type SavedBase } from '../src/save/savedBase';
@@ -12,9 +10,9 @@ import { applyEdits } from '../src/edit/apply';
 import { formatJson } from '../src/format';
 import { SCHEMAS } from '../src/schema';
 import type { FurnitureFile } from '../src/project';
+import { readData } from './loft';
 
-const root = path.resolve(import.meta.dirname, '..');
-const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = readData; // projects/<id>/furniture.json comes from tests/fixtures (#45)
 const FILES = ['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', 'projects/aoyuan-loft/project.json', 'projects/aoyuan-loft/house.json', 'projects/aoyuan-loft/furniture.json'];
 const FUR = 'projects/aoyuan-loft/furniture.json';
 const furniture = JSON.parse(read(FUR)) as FurnitureFile;

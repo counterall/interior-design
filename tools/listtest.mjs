@@ -1,6 +1,6 @@
 // E2E for the 清单 (phase 3), Playwright Firefox against the built site with ?soft:
 // --project <id> (default aoyuan-loft) changes only the URL, storage keys and file paths: the checks use the loft's items.
-//   node tools/listtest.mjs <dist dir | site URL> [screenshot dir]
+//   node tools/listtest.mjs [dist dir | site URL] [screenshot dir]   (no site: builds the fixture site, preview.mjs siteArgs)
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // The expected totals are computed from the JSON files with src/shopping.ts (never hard-coded), so later price fixes don't break it.
 // Opens 清单 in 3D, checks the total, rows and budget bar, 按楼层 + tapping a row (selects the item in the 2D plan), deletes an
@@ -9,19 +9,17 @@
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { projectArg, withSite } from './preview.mjs';
+import { projectArg, siteArgs, withSite } from './preview.mjs';
 import { shoppingList, money, toCsv, CSV_HEADER } from '../src/shopping.ts';
 
 // the checks use the default project's furniture (aoyuan-loft); --project only changes the URL and the files the totals come from
 const { args, project: projectId, query } = projectArg(process.argv.slice(2));
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const json = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
+const { target, out, dataRoot } = await siteArgs(args, 'listtest'); // default: the fixture site; dataRoot = the files it was built from
+const json = rel => JSON.parse(fs.readFileSync(path.join(dataRoot, rel), 'utf8'));
 const ikea = json('catalog/ikea.json'), furniture = json(`projects/${projectId}/furniture.json`), project = json(`projects/${projectId}/project.json`);
 const expected = shoppingList(furniture.items, { ikea });
 const price = id => ikea.products.find(p => p.id === id)?.price;
 
-const [target = 'dist', out] = args;
 if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };

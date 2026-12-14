@@ -1,5 +1,5 @@
 // E2E for 多方案 (several furniture layouts per house), Playwright Firefox against the built site with ?soft:
-//   node tools/schemetest.mjs <dist dir | site URL> [screenshot dir]
+//   node tools/schemetest.mjs [dist dir | site URL] [screenshot dir]   (no site: builds the fixture site, preview.mjs siteArgs)
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // api.github.com and version.json are mocked with page routes (an in-memory repo built from the JSON files on disk; since issue
 // #46 every action commits to the branch editor/<project> and its PR, which is never merged, so created / deleted schemes stay
@@ -17,7 +17,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { withSite } from './preview.mjs';
+import { siteArgs, withSite } from './preview.mjs';
 import { formatJson } from '../src/format.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,14 +27,14 @@ const FUR = `projects/${P}/furniture.json`;
 const GOOD = 'github_pat_good';
 const b64 = s => Buffer.from(s, 'utf8').toString('base64');
 
-const [target = 'dist', out] = process.argv.slice(2);
+const { target, out, dataRoot } = await siteArgs(process.argv.slice(2), 'schemetest'); // default: the fixture site; dataRoot = the files it was built from
 if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };
 
 // ---- the fake repo: the editor branch's files (it starts as a copy of main), its ref and PRs ----
 const BRANCH = `editor/${P}`;
-const repo = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
+const repo = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(dataRoot, f), 'utf8'), sha: 'blob' + i }]));
 const reqs = [], prs = [];
 let branchExists = false, branchOwn = 0;
 let commits = 0;
@@ -138,7 +138,7 @@ await withSite(target, async site => {
   check(`另存为: on ${BRANCH} (reads too), and a PR opened with the commit message as its body`, put.body.branch === BRANCH && reqs.filter(q => q.method === 'GET' && q.ref).every(q => q.ref === BRANCH) && prs.length === 1 && prs[0].body.body === put.body.message && prs[0].body.base === 'main');
   const fileA = JSON.parse(repo.get(put.path).text);
   check('另存为: name, $schema rewritten, the edit included', fileA.name === '沙发靠窗' && fileA.$schema === '../../../schema/scheme.schema.json' && near(fileA.items.find(i => i.id === 'sofa').pos[0], s1.pos[0]));
-  check('另存为: main\'s furniture.json untouched', repo.get(FUR).text === fs.readFileSync(path.join(root, FUR), 'utf8'));
+  check('另存为: main\'s furniture.json untouched', repo.get(FUR).text === fs.readFileSync(path.join(dataRoot, FUR), 'utf8'));
   check('the new scheme opens before the deploy (hash kept)', (await p.evaluate(() => location.hash)) === '#plan-f1' && (await p.inputValue('#scheme')) === sidA && near((await pose('sofa')).pos[0], s1.pos[0]) && (await count()) === 0);
   check('… listed as pending', (await options()).find(o => o.v === sidA)?.t === '沙发靠窗（PR 待合并）');
   check('… banner: 已提交到 PR #1', (await text('#deploy-status span')) === '已提交到 PR #1 · 合并后生效', await text('#deploy-status span'));
@@ -149,8 +149,8 @@ await withSite(target, async site => {
 
   // ---- the created file passes check.ts ----
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'schemetest-'));
-  fs.cpSync(path.join(root, 'catalog'), path.join(tmp, 'catalog'), { recursive: true });
-  fs.cpSync(path.join(root, 'projects', P), path.join(tmp, 'projects', P), { recursive: true });
+  fs.cpSync(path.join(dataRoot, 'catalog'), path.join(tmp, 'catalog'), { recursive: true });
+  fs.cpSync(path.join(dataRoot, 'projects', P), path.join(tmp, 'projects', P), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'projects', P, 'schemes'), { recursive: true });
   fs.writeFileSync(path.join(tmp, put.path), repo.get(put.path).text);
   const ck = spawnSync(process.execPath, ['check.ts', '--root', tmp], { cwd: root, encoding: 'utf8' });
@@ -277,7 +277,7 @@ await withSite(target, async site => {
   check('… commit message names the scheme', /^编辑器保存（方案「沙发靠窗」）：1 处改动\n\n移动 /.test(sputs[1]?.body.message ?? ''), sputs[1]?.body.message.split('\n')[0]);
   check('… the file has our move and theirs, name and $schema kept; main untouched',
     near(fileB.items.find(i => i.id === 'coffee-table').pos[0], t1.pos[0]) && near(fileB.items.find(i => i.id === 'bed').pos[0], bedTheirs) && fileB.name === '沙发靠窗'
-    && fileB.$schema === '../../../schema/scheme.schema.json' && repo.get(FUR).text === fs.readFileSync(path.join(root, FUR), 'utf8'));
+    && fileB.$schema === '../../../schema/scheme.schema.json' && repo.get(FUR).text === fs.readFileSync(path.join(dataRoot, FUR), 'utf8'));
   const ls4 = await store();
   check('… reload: still the scheme, 0 edits, the saved place; saved base under <pid>~<sid>, its edits key gone',
     (await sidOf()) === sidB && (await count()) === 0 && near((await pose('coffee-table')).pos[0], t1.pos[0]) && !near(t0.pos[0], t1.pos[0])
