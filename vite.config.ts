@@ -2,7 +2,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execFileSync } from 'child_process';
-import { parseReadOnly } from './src/buildInfo';
+import { parseReadOnly } from './src/buildInfo.ts';
 
 // Build info (phase 4a): the bundle knows the commit it was built from, so after a GitHub save the page can tell whether the
 // site already has the saved furniture.json (src/save/savedBase.ts) and poll dist/version.json until the deploy is live.

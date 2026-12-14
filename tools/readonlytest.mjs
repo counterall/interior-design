@@ -8,7 +8,8 @@
 // scheme in the local index, and autosaved edits of a scheme the site does not have (ro-gone: the orphan 下载改动 box).
 // Read-only must: show none of 编辑 / the edit toolbar / 保存 / ⚙ 设置 / 复制改动 / 下载改动 / the deploy banner / 方案操作 /
 // the orphan box / the storage warning; ignore every seeded key (bundled version shown) and leave localStorage unchanged;
-// never fetch version.json; keep 3D / 2D / 漫游, 清单 (下载 CSV, 对比) and #scheme switching.
+// never fetch version.json or anything on github.com; keep 3D / 2D / 漫游, 清单 (下载 CSV, 对比), #scheme switching and the
+// project switcher (#project: the copy unhides demo-studio so two projects are listed; demo-studio is also checked read-only).
 import { firefox } from 'playwright-core';
 import { build } from 'vite';
 import fs from 'fs';
@@ -35,6 +36,11 @@ const scheme = { ...furniture, $schema: '../../../schema/furniture.schema.json',
 fs.mkdirSync(path.join(tmp, 'projects', P, 'schemes'), { recursive: true });
 fs.writeFileSync(path.join(tmp, 'projects', P, 'schemes', SID + '.json'), JSON.stringify(scheme, null, 2) + '\n');
 const ct = scheme.items.find(i => i.id === 'coffee-table');
+// the hidden example is listed in the copy, so the project switcher (#project, ≥2 listed projects) shows
+const demoProject = path.join(tmp, 'projects', 'demo-studio', 'project.json');
+const demoJson = JSON.parse(fs.readFileSync(demoProject, 'utf8'));
+delete demoJson.hidden;
+fs.writeFileSync(demoProject, JSON.stringify(demoJson, null, 2) + '\n');
 
 const site = async (readOnly, outDir) => {
   const prev = process.env.READ_ONLY;
@@ -66,7 +72,8 @@ async function run(dir, readOnly) {
   await withSite(dir, async url => {
     const b = await firefox.launch();
     const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
-    await ctx.route(u => !u.href.startsWith(url.replace(/\/interior-design\/$/, '')), route => route.abort()); // no third-party calls
+    const thirdParty = [];
+    await ctx.route(u => !u.href.startsWith(url.replace(/\/interior-design\/$/, '')), route => { thirdParty.push(route.request().url()); return route.abort(); }); // no third-party calls
     const versionReqs = [];
     await ctx.route('**/version.json*', route => { versionReqs.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sha: 'bundle', date: '2000-01-01T00:00:00Z' }) }); });
     const p = await ctx.newPage();
@@ -146,10 +153,28 @@ async function run(dir, readOnly) {
     else check(`${tag} (control): ?s=ro-gone shows the orphan box`, await has('#orphan-edits'));
     await shot('orphan');
 
+    // the project switcher (shown: the copy lists demo-studio too) and the other project
+    await open('');
+    const projOpts = await p.$$eval('#project option', os => os.map(o => o.value)).catch(() => []);
+    check(`${tag}: #project lists ${P} + demo-studio`, JSON.stringify(projOpts) === JSON.stringify([P, 'demo-studio']), JSON.stringify(projOpts));
+    if (projOpts.includes('demo-studio')) {
+      await Promise.all([p.waitForURL(u => new URL(u).searchParams.get('p') === 'demo-studio', { timeout: 15000 }), p.selectOption('#project', 'demo-studio')]);
+      await ready();
+      check(`${tag}: #project switched to demo-studio`, (await p.$eval('#project', s => s.value)) === 'demo-studio' && !new URL(p.url()).searchParams.has('s'), p.url());
+      if (readOnly) {
+        for (const [sel, what] of [['#edit', '编辑'], ['#editbar', 'edit toolbar'], ['#save', '保存'], ['#save-settings', '⚙ 设置'], ['#copy-changes', '复制改动'], ['#deploy-status', 'deploy banner'], ['#orphan-edits', 'orphan box'], ['#editnotes', 'notes / storage warning'], ['#scheme optgroup', '方案操作']])
+          check(`${tag}: demo-studio has no ${what} (${sel})`, !(await has(sel)));
+        check(`${tag}: demo-studio keeps #scheme`, await has('#scheme'));
+      } else check(`${tag} (control): demo-studio shows 编辑`, await has('#edit'));
+      await shot('project-demo');
+    }
+
     if (readOnly) {
       const after = await dump();
       check(`${tag}: localStorage unchanged`, JSON.stringify(after) === JSON.stringify(before), JSON.stringify(Object.keys(after)));
       check(`${tag}: version.json never fetched`, versionReqs.length === 0, versionReqs.join(' '));
+      const gh = thirdParty.filter(u => /^https?:\/\/([^/]+\.)?github(usercontent)?\.com\//.test(u));
+      check(`${tag}: no requests to api.github.com / github.com (a token is seeded)`, gh.length === 0, gh.join(' '));
     }
     check(`${tag}: no page / console errors`, !errs.length, errs.slice(0, 3).join(' | '));
     await b.close();
