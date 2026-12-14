@@ -46,15 +46,60 @@
       "name": "餐桌",
       "level": 1,
       "pos": [2.37, 4.75],
-      "buy": [{"product": "lisabo-table-88x78"}, {"product": "frosvi-folding-chair", "qty": 2, "note": "收在梯下柜"}],
-      "note": "v13 (Kan 2026-12-11): pushed against the stair's window-facing side panel (2 cm gap at z 5.47); it covers the under-stair cupboard door, accepted (rarely opened). Keep x ≥ 1.89 so the corridor under the soffit stays clear. 2 LISABO chairs as a daily corner pair (window side + right short end). Guests: pull the table back out to z 4.08–4.86 and use all 4 sides with the 2 FRÖSVI folding chairs stored flat in the under-stair cupboard (not modelled)",
-      "label": {"text": "LISABO 88×78 靠楼梯 · 椅子 ×2", "sub": "来客时拉出桌子 + 梯下柜里的 FRÖSVI ×2 → 4 人", "at": [0, 1.2, 0]},
+      "buy": [
+        {"product": "lisabo-table-88x78"},
+        {"product": "frosvi-folding-chair", "qty": 2, "note": "收在梯下柜"},
+        {"product": "tidvatten-vase-17"},
+        {"product": "smycka-hydrangea", "qty": 3}
+      ],
+      "note": "v13 (Kan 2026-12-11): pushed against the stair's window-facing side panel (2 cm gap at z 5.47); it covers the under-stair cupboard door, accepted (rarely opened). Keep x ≥ 1.89 so the corridor under the soffit stays clear. 2 LISABO chairs as a daily corner pair (window side + right short end). Guests: pull the table back out to z 4.08–4.86 and use all 4 sides with the 2 FRÖSVI folding chairs stored flat in the under-stair cupboard (not modelled). Hydrangeas (#54): TIDVATTEN glass vase + 3 SMYCKA hydrangeas; modelled light lilac as Kan asked, but ikea.cn has no lilac one (checked 2026-12-14): buy the 淡粉红色 (light pink) SMYCKA",
+      "label": {"text": "LISABO 88×78 靠楼梯 · 椅子 ×2 · 绣球花", "sub": "来客时拉出桌子 + 梯下柜里的 FRÖSVI ×2 → 4 人", "at": [0, 1.2, 0]},
       "parts": [
         {"t": "box", "x": [-0.44, 0.44], "y": [0.71, 0.74], "z": [-0.39, 0.39], "mat": "oakLight", "collide": true},
         {"t": "box", "x": [-0.425, -0.375], "y": [0, 0.71], "z": [-0.375, -0.325], "mat": "oakLight"},
         {"t": "box", "x": [0.375, 0.425], "y": [0, 0.71], "z": [-0.375, -0.325], "mat": "oakLight"},
         {"t": "box", "x": [-0.425, -0.375], "y": [0, 0.71], "z": [0.325, 0.375], "mat": "oakLight"},
-        {"t": "box", "x": [0.375, 0.425], "y": [0, 0.71], "z": [0.325, 0.375], "mat": "oakLight"}
+        {"t": "box", "x": [0.375, 0.425], "y": [0, 0.71], "z": [0.325, 0.375], "mat": "oakLight"},
+        {
+          "t": "cyl",
+          "at": [0, 0],
+          "y": [0.74, 0.91],
+          "r": [0.05, 0.045],
+          "seg": 24,
+          "mat": "glass",
+          "cast": false,
+          "note": "TIDVATTEN vase, clear glass 17 cm"
+        },
+        {"t": "cyl", "at": [0, 0], "y": [0.75, 0.99], "r": 0.018, "seg": 8, "mat": "plant", "note": "stems"},
+        {
+          "t": "sphere",
+          "at": [0.07, 0.95, 0.035],
+          "r": 0.055,
+          "seg": [10, 8],
+          "scale": [1.4, 0.5, 1],
+          "mat": "plant",
+          "note": "leaves"
+        },
+        {
+          "t": "sphere",
+          "at": [-0.065, 0.96, -0.04],
+          "r": 0.055,
+          "seg": [10, 8],
+          "scale": [1.3, 0.5, 1.1],
+          "mat": "plant",
+          "note": "leaves"
+        },
+        {
+          "t": "sphere",
+          "at": [-0.045, 1.04, 0.04],
+          "r": 0.075,
+          "seg": [14, 10],
+          "scale": [1, 0.9, 1],
+          "mat": "hydrangeaLilac",
+          "note": "SMYCKA hydrangea head (modelled lilac)"
+        },
+        {"t": "sphere", "at": [0.055, 1.05, 0.03], "r": 0.072, "seg": [14, 10], "scale": [1, 0.9, 1], "mat": "hydrangeaLilac"},
+        {"t": "sphere", "at": [0.005, 1.08, -0.055], "r": 0.075, "seg": [14, 10], "scale": [1, 0.9, 1], "mat": "hydrangeaLilac"}
       ]
     },
     {

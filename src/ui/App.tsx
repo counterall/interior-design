@@ -119,6 +119,17 @@ export function App({ viewer, notes = [], shop, save, name, switcher, schemes, o
   const editable = !readOnly;
   const s = useSyncExternalStore(viewer.subscribe, viewer.getSnapshot);
   const [folded, setFolded] = useState(() => innerWidth < 600);
+  // narrow (phone) screens: a tap on the 3D/2D view folds the open panel. Capture phase, never stopped, so the same tap still
+  // rotates / pans / selects. Only taps inside #app (the canvas; #plan2d has pointer-events:none) count: the panel, toolbar,
+  // 清单, dialogs, size card and walk pad are outside it. Wide screens keep the panel open (#54).
+  useEffect(() => {
+    if (folded) return;
+    const onDown = (e: PointerEvent) => {
+      if (innerWidth < 600 && e.target instanceof Element && e.target.closest('#app')) setFolded(true);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [folded]);
   const [shopOpen, setShopOpen] = useState(false);
   const closeShop = useCallback(() => setShopOpen(false), []);
   // the 3D size card sits just above the hint line, which wraps to several lines on narrow screens

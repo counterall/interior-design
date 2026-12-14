@@ -43,7 +43,9 @@ await withSite(target, async site => {
   check('demo: no floor buttons (两层 / 只看 1F / 只看 2F)', (await p.$$('[data-mode]')).length === 0);
   const spots = Object.entries(demo.house.walkSpots).filter(([, s]) => s.label);
   check('demo: walk buttons = the labelled spots, in file order', JSON.stringify(await texts('[data-spot]')) === JSON.stringify(spots.map(([, s]) => s.label)), (await texts('[data-spot]')).join(' / '));
-  check('demo: 1F labels shown in the 3D overview', await p.evaluate(() => { const G = window.__dbg.viewer.built.G; return G.labels1.visible && G.labels1.children.length > 0; }));
+  check('demo: labels off when the page opens (#54)', await p.evaluate(() => { const v = window.__dbg.viewer; return !v.ui.labels && !v.built.G.labels1.visible; }));
+  await p.click('#labels');
+  check('demo: 标签 turns the 1F labels on in the 3D overview', await p.evaluate(() => { const G = window.__dbg.viewer.built.G; return G.labels1.visible && G.labels1.children.length > 0; }));
   await shot('demo-3d');
   await p.click('#walk');
   check('demo: 第一人称漫游 starts at entry', await p.evaluate(() => window.__dbg.viewer.ui.walk && window.__dbg.viewer.ui.spot === 'entry'));
