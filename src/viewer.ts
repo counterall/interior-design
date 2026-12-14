@@ -76,7 +76,7 @@ export class Viewer {
   readonly camera: THREE.PerspectiveCamera;
   readonly ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   readonly built: Built;
-  readonly ui: UiState = { mode: 'all', walk: false, labels: true, spot: null, view: '3d', sel: null, edit: false, dragging: false, step: 0.01, multi: false, group: null, note: null };
+  readonly ui: UiState = { mode: 'all', walk: false, labels: false, spot: null, view: '3d', sel: null, edit: false, dragging: false, step: 0.01, multi: false, group: null, note: null };
   /** unsaved furniture poses + undo history (src/edit/store.ts) */
   readonly store: EditStore;
   readonly touch: boolean;

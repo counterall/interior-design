@@ -99,7 +99,7 @@ describe('project files (aoyuan-loft)', () => {
 describe('composeLayout', () => {
   it('house items first, then furniture; catalog materials + prefabs; no file metadata', () => {
     expect(layout.items.map(i => i.id)).toEqual([...files.house.items, ...files.furniture.items].map(i => i.id));
-    expect(Object.keys(layout.materials)).toHaveLength(53);  // +4 for the #49 kitchen (stainless, silverGrey, chrome, washerGlass), +1 rugLightGrey (#51)
+    expect(Object.keys(layout.materials)).toHaveLength(54);  // +4 for the #49 kitchen (stainless, silverGrey, chrome, washerGlass), +1 rugLightGrey (#51), +1 hydrangeaLilac (#54)
     expect(Object.keys(layout.prefabs!)).toEqual(['lisabo-chair', 'kallax-2x2-doors', 'pax-100', 'ac-split', 'silverhojden-50x70']);
     expect(layout).not.toHaveProperty('schemaVersion');
     expect(layout).not.toHaveProperty('$schema');

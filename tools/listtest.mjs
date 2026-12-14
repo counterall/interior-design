@@ -5,7 +5,7 @@
 // The expected totals are computed from the JSON files with src/shopping.ts (never hard-coded), so later price fixes don't break it.
 // Opens 清单 in 3D, checks the total, rows and budget bar, 按楼层 + tapping a row (selects the item in the 2D plan), deletes an
 // item in the 2D editor (total drops by its price, 「含未保存的改动」, undo brings it back), the CSV download (BOM, CRLF,
-// header, totals), print media (canvas + panel hidden, list shown) and a phone viewport.
+// header, totals), print media (canvas + panel hidden, list shown), a phone viewport and the phone-only panel fold on view taps (#54).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';
@@ -183,6 +183,79 @@ await withSite(target, async site => {
   check('phone: the list fills the screen', box[0] === 0 && box[1] === 0 && box[2] === 390 && Math.abs(box[3] - 844) < 2, box.join());
   check('phone: CSV / print buttons visible', (await p.isVisible('#shop-csv')) && (await p.isVisible('#shop-print')));
   await shot('list-phone');
+
+  // ---- phone: a tap on the view folds the open panel; a tap inside the panel does not (#54) ----
+  await p.click('#shop-close');
+  const folded = () => p.$eval('.panel', e => e.classList.contains('folded'));
+  // a point whose topmost element is inside #app (the canvas), clear of the panel, hint and size card
+  const viewPoint = () => p.evaluate(() => {
+    for (let y = innerHeight - 120; y > 40; y -= 20) for (let x = innerWidth - 10; x > 10; x -= 20) {
+      const el = document.elementFromPoint(x, y);
+      if (el && el.closest('#app')) return [x, y];
+    }
+    return null;
+  });
+  check('phone: the panel starts folded', await folded());
+  await p.click('#fold');
+  check('phone: 展开 opens the panel', !(await folded()));
+  await p.click('.panel', { position: { x: 4, y: 4 } });
+  check('phone: a tap inside the panel keeps it open', !(await folded()));
+  await p.click('#shop');
+  await p.click('#shoplist', { position: { x: 20, y: 300 } });
+  await p.click('#shop-close');
+  check('phone: taps in 清单 keep the panel open', !(await folded()));
+  let pt = await viewPoint();
+  check('phone: found a point on the 3D view', !!pt, String(pt));
+  if (pt) { await p.mouse.click(pt[0], pt[1]); check('phone: a tap on the 3D view folds the panel', await folded()); }
+  await shot('panel-phone-folded');
+  if (await folded()) await p.click('#fold');
+  await p.evaluate(() => window.__dbg.viewer.setView('2d'));
+  check('phone: the panel is open again before the 2D tap', !(await folded()));
+  pt = await viewPoint();
+  if (pt) { await p.mouse.click(pt[0], pt[1]); check('phone: a tap on the 2D plan folds the panel', await folded()); } else check('phone: found a point on the 2D plan', false);
+  // the folding tap is not swallowed: a tap on a 1F item in the 2D plan folds the panel AND selects the item
+  await p.click('#fold');
+  await p.evaluate(() => window.__dbg.viewer.selectItem(null));
+  check('phone: nothing selected before the item tap', await p.evaluate(() => !window.__dbg.viewer.ui.sel));
+  // the open panel covers the phone plan from side to side: pan the plan so the dining table sits between the panel and the hint
+  const itemPt = await p.evaluate(() => {
+    const v = window.__dbg.viewer, rec = v.built.records['dining-table'];
+    if (!rec) return null;
+    const [cx, cz] = rec.item.pos, [, y0] = v.P(cx, cz), [, y1] = v.P(cx, cz + 1), k = y1 - y0;
+    const top = document.querySelector('.panel').getBoundingClientRect().bottom, bottom = document.querySelector('#hint').getBoundingClientRect().top;
+    const dz = ((top + bottom) / 2 - y0) / k;
+    v.ortho.position.z -= dz; v.controls2.target.z -= dz; v.controls2.update(); v.ortho.updateMatrixWorld();
+    const [x, y] = v.P(cx, cz), el = document.elementFromPoint(x, y);
+    return el?.closest('#app') ? { id: rec.item.id, x, y } : { miss: el?.id || el?.tagName, x, y, top, bottom };
+  });
+  check('phone: the dining table is on the 2D plan clear of the panel', !!itemPt?.id, JSON.stringify(itemPt));
+  if (itemPt?.id) {
+    await p.mouse.click(itemPt.x, itemPt.y);
+    const selId = await p.evaluate(() => window.__dbg.viewer.ui.sel?.id ?? null);
+    check('phone: the same tap folds the panel and selects the item (event not swallowed)', (await folded()) && selId === itemPt.id, `folded=${await folded()} sel=${selId} (aimed at ${itemPt.id})`);
+    await shot('panel-phone-2d-tap-selects');
+  }
+  await p.evaluate(() => window.__dbg.viewer.setView('3d'));
+  // taps on the edit toolbar and the walk pad keep the panel open
+  if (await folded()) await p.click('#fold');
+  await p.click('#edit');
+  check('phone: the edit toolbar is shown', await p.isVisible('#editbar'));
+  await p.click('#editbar', { position: { x: 4, y: 4 } });
+  check('phone: a tap on the edit toolbar keeps the panel open', !(await folded()));
+  await p.click('#edit');
+  if (await folded()) await p.click('#fold');
+  await p.evaluate(() => window.__dbg.viewer.enterWalk(window.__dbg.viewer.startSpot));
+  check('phone: the walk pad is shown', await p.isVisible('#walkpad'));
+  await p.click('#walkpad > *');
+  check('phone: a tap on the walk pad keeps the panel open', !(await folded()));
+  await p.evaluate(() => window.__dbg.viewer.exitWalk());
+
+  // ---- wide screen: a click on the view keeps the panel open ----
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await load('all');
+  check('wide: the panel starts open', !(await folded()));
+  await p.mouse.click(900, 400);
+  check('wide: a click on the 3D view keeps the panel open', !(await folded()));
 
   check('no page / console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();

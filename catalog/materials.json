@@ -62,6 +62,7 @@
     "stainless": {"color": "#c4c7c9", "roughness": 0.28, "metalness": 0.75},
     "silverGrey": {"color": "#a9adb1", "roughness": 0.35, "metalness": 0.5},
     "chrome": {"color": "#e6e8ea", "roughness": 0.08, "metalness": 0.95},
-    "washerGlass": {"color": "#3b444b", "roughness": 0.05, "metalness": 0.3}
+    "washerGlass": {"color": "#3b444b", "roughness": 0.05, "metalness": 0.3},
+    "hydrangeaLilac": {"color": "#c9b8e0", "roughness": 0.85}
   }
 }

@@ -103,7 +103,7 @@ names for this house only (e.g. a different floor colour). New shared materials 
    `plan-f2` for two floors). Compare walls, openings and dimension chains with the floor plan.
 3. `node tools/walktest.mjs dist --project <id>`: every leg `ok` (no `STUCK`, no `LEFT THE HOUSE`); walk the stairs by hand
    in the browser for a two-floor house.
-4. Open `?p=<id>` in the browser: buttons, labels, the 2D plan and the 清单.
+4. Open `?p=<id>` in the browser: buttons, labels (off on load: turn them on with 标签), the 2D plan and the 清单.
 5. PR with the screenshots. `npm run verify` must pass.
 
 **A broken project blocks every deploy**: the site bundles all projects and the Pages workflow runs `check.ts` on all of
