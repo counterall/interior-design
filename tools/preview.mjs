@@ -37,7 +37,7 @@ export function projectArg(argv) {
 }
 
 // ---- the fixture site (#45) ----
-// The in-app editor commits furniture straight to main, so the E2E tools must not depend on the live projects/*/furniture.json
+// Editor saves reach main through a PR (editor/<id>, #46) that Kan merges, so the E2E tools must not depend on the live projects/*/furniture.json
 // or schemes/ (their checks use fixed ids and positions). By default they build the site from a temp copy of this repo with
 // the frozen test furniture (tests/fixtures/projects/<id>/furniture.json) laid over projects/<id>/ and every projects/*/schemes/
 // removed; house, project and catalog stay as they are (the same split as the unit tests, tests/loft.ts).

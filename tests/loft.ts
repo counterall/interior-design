@@ -1,7 +1,7 @@
 // Test data. The in-app editor commits furniture (projects/<id>/furniture.json, projects/<id>/schemes/) to a PR that Kan
 // merges (#46), so tests must never depend on the live furniture or schemes (#45): an editor save that passes `npm run check`
 // must not break `npm test`. Each project's furniture is frozen in tests/fixtures/projects/<id>/furniture.json (copied from a163577; update it
-// by hand, see README "Tests"); house.json, project.json and catalog/ stay live (only developer commits change them).
+// by hand, see README "Tests and live data"); house.json, project.json and catalog/ stay live (only developer commits change them).
 // readData()/dataPath() are the one redirect point for tests that read data files from disk.
 import fs from 'fs';
 import path from 'path';

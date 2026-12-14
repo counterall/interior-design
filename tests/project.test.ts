@@ -92,7 +92,7 @@ describe('project files (aoyuan-loft)', () => {
   it.each(FIXTURE_PROJECTS)('the %s furniture fixture passes the cross-file checks against the live house + catalog', id => {
     const errs: string[] = [];
     crossCheck(fixtureProject(id), catalog, `tests/fixtures/projects/${id}`, e => errs.push(e));
-    expect(errs, `${errs.join('; ')}\nThe frozen test furniture no longer matches the live catalog/house (a product, prefab or material was removed or renamed?). Update tests/fixtures/projects/${id}/furniture.json by hand (README "Tests").`).toEqual([]);
+    expect(errs, `${errs.join('; ')}\nThe frozen test furniture no longer matches the live catalog/house (a product, prefab or material was removed or renamed?). Update tests/fixtures/projects/${id}/furniture.json by hand (README "Tests and live data").`).toEqual([]);
   });
 });
 
