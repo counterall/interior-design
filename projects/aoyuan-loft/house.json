@@ -53,7 +53,7 @@
     "1": {
       "chains": [
         {"axis": "z", "at": 3.85, "side": 1, "ticks": [0, 1, 5.5, 6.42, 8.57, 9.27]},
-        {"axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.5, 0.8, 4.5, 5.15, 5.8, 8.39, 9.27]},
+        {"axis": "z", "at": -0.45, "side": -1, "ticks": [0, 0.5, 0.8, 4.5, 5.15, 5.8, 7.64, 8.09, 8.39, 9.27]},
         {"axis": "x", "at": -0.45, "side": -1, "ticks": [0, 2.4, 3.4]},
         {"axis": "x", "at": 9.72, "side": 1, "ticks": [0, 0.81, 1.8, 3.4]},
         {"axis": "x", "at": 7.55, "side": -1, "ticks": [0.6, 1.9], "color": "#7a4fb3"},
@@ -85,7 +85,7 @@
     "living": {"x": 1.2, "z": 6, "level": 1, "yaw": 0.12, "pitch": -0.1, "label": "餐厅看客厅"},
     "corridor": {"x": 0.8, "z": 9.2, "level": 2, "yaw": 0.05, "pitch": -0.08, "label": "2F 走廊"},
     "nook": {"x": 0.6, "z": 7.2, "level": 2, "yaw": -1.95, "pitch": -0.2, "label": "读书角"},
-    "seat": {"x": 3, "z": 8.12, "level": 2, "yaw": 1.5708, "pitch": -0.05, "eye": 1.1, "label": "坐在 POÄNG 上"},
+    "sofa": {"x": 2.95, "z": 2.24, "level": 1, "yaw": 1.5708, "pitch": -0.05, "eye": 1.1, "label": "坐在沙发上"},
     "bedroom": {"x": 0.8, "z": 3.2, "level": 2, "yaw": -0.45, "pitch": -0.15, "label": "卧室"},
     "sofawall": {"x": 0.6, "z": 2.6, "level": 1, "yaw": -1.45, "pitch": 0.02, "label": "看沙发墙"},
     "bedview": {"x": 2.7, "z": 2.18, "level": 2, "yaw": 1.5708, "pitch": -0.02, "eye": 1.1, "label": "床上看对面墙"},
@@ -208,10 +208,88 @@
       "id": "kitchen",
       "name": "一字型厨房",
       "level": 1,
-      "note": "positions from the plan's left-wall chain (fridge to z 5.15, 650 pipe chase, base/wall cabinet run with hob/sink/washer to z 8.39, shoe cabinet to the entry wall). v19: Kan 2026-12-12 (site photos of the shoe cabinet and the kitchen run): there is no 600 tall unit; base cabinets, worktop and wall cabinets (now up to the ceiling) run to the shoe cabinet; shoe cabinet modelled from the photos (sizes estimated): floats 10 cm with a warm LED strip under it, 2 doors, 2 drawers, a warm-lit open niche with a switch plate, 2 upper doors",
-      "label": {"text": "一字型厨房", "sub": "冰箱 · 灶台 · 水槽 · 洗衣机 · 鞋柜", "at": [0.8, 2.55, 7]},
+      "note": "positions from the plan's left-wall chain (fridge to z 5.15, 650 pipe chase, base/wall cabinet run with hob/sink/washer to z 8.39, shoe cabinet to the entry wall). v19: Kan 2026-12-12 (site photos of the shoe cabinet and the kitchen run): there is no 600 tall unit; base cabinets, worktop and wall cabinets (now up to the ceiling) run to the shoe cabinet; shoe cabinet modelled from the photos (sizes estimated): floats 10 cm with a warm LED strip under it, 2 doors, 2 drawers, a warm-lit open niche with a switch plate, 2 upper doors. v22 (#49, Kan 2026-12-14): sink moved to z 7.64–8.09 (30 cm to the shoe cabinet); the washer is built in between the hob and the sink (z 6.65–7.25, front only, silver-grey 60×85 front-loader); the fridge is a stainless 2-door bottom-freezer",
+      "label": {"text": "一字型厨房", "sub": "冰箱 · 灶台 · 洗衣机 · 水槽 · 鞋柜", "at": [0.8, 2.55, 7]},
       "parts": [
-        {"t": "box", "x": [0, 0.68], "y": [0, 1.85], "z": [4.5, 5.13], "mat": "steel", "collide": true, "note": "fridge"},
+        {"t": "collider", "x": [0, 0.68], "z": [4.5, 5.13], "note": "fridge (one collider for all its boxes)"},
+        {
+          "t": "box",
+          "x": [0.01, 0.62],
+          "y": [0.02, 1.84],
+          "z": [4.51, 5.12],
+          "mat": "stainless",
+          "note": "fridge: body (1 cm off the wall and the pipe chase)"
+        },
+        {
+          "t": "box",
+          "x": [0.62, 0.675],
+          "y": [0.08, 0.66],
+          "z": [4.51, 5.12],
+          "mat": "stainless",
+          "note": "fridge: freezer door (bottom)"
+        },
+        {
+          "t": "box",
+          "x": [0.62, 0.675],
+          "y": [0.68, 1.84],
+          "z": [4.51, 5.12],
+          "mat": "stainless",
+          "note": "fridge: fridge door (top)"
+        },
+        {
+          "t": "box",
+          "x": [0.615, 0.672],
+          "y": [0.66, 0.68],
+          "z": [4.515, 5.115],
+          "mat": "dark",
+          "note": "fridge: gap between the doors"
+        },
+        {
+          "t": "box",
+          "x": [0.617, 0.623],
+          "y": [0.08, 1.84],
+          "z": [4.505, 4.51],
+          "mat": "dark",
+          "note": "fridge: door / body seam (dining side)"
+        },
+        {"t": "box", "x": [0.62, 0.675], "y": [1.835, 1.845], "z": [4.51, 5.12], "mat": "dark", "note": "fridge: top edge trim"},
+        {"t": "box", "x": [0.62, 0.672], "y": [0.02, 0.075], "z": [4.53, 5.1], "mat": "black", "note": "fridge: vent grille"},
+        {
+          "t": "box",
+          "x": [0.672, 0.676],
+          "y": [0.036, 0.042],
+          "z": [4.55, 5.08],
+          "mat": "stainless",
+          "note": "fridge: grille slat"
+        },
+        {
+          "t": "box",
+          "x": [0.672, 0.676],
+          "y": [0.054, 0.06],
+          "z": [4.55, 5.08],
+          "mat": "stainless",
+          "note": "fridge: grille slat"
+        },
+        {
+          "t": "box",
+          "x": [0.69, 0.705],
+          "y": [0.93, 1.49],
+          "z": [5.06, 5.08],
+          "mat": "chrome",
+          "note": "fridge: vertical handle (hinges on the dining side)"
+        },
+        {"t": "box", "x": [0.675, 0.69], "y": [0.95, 0.97], "z": [5.06, 5.08], "mat": "chrome"},
+        {"t": "box", "x": [0.675, 0.69], "y": [1.45, 1.47], "z": [5.06, 5.08], "mat": "chrome"},
+        {
+          "t": "box",
+          "x": [0.69, 0.705],
+          "y": [0.38, 0.63],
+          "z": [5.06, 5.08],
+          "mat": "chrome",
+          "note": "freezer: vertical handle"
+        },
+        {"t": "box", "x": [0.675, 0.69], "y": [0.4, 0.42], "z": [5.06, 5.08], "mat": "chrome"},
+        {"t": "box", "x": [0.675, 0.69], "y": [0.59, 0.61], "z": [5.06, 5.08], "mat": "chrome"},
         {
           "t": "box",
           "x": [0, 0.6],
@@ -222,29 +300,84 @@
           "plan": "wall",
           "note": "pipe chase (red in the plan); v21: Kan 2026-12-12: 60 cm deep like the shoe cabinet (was 35), front 8 cm behind the fridge front"
         },
-        {
-          "t": "box",
-          "x": [0, 0.6],
-          "y": [0.1, 0.86],
-          "z": [5.8, 8.39],
-          "mat": "greige",
-          "collide": true,
-          "note": "base cabinets"
-        },
+        {"t": "collider", "x": [0, 0.6], "z": [5.8, 8.39], "note": "base cabinets + washer (one collider)"},
+        {"t": "box", "x": [0, 0.6], "y": [0.1, 0.86], "z": [5.8, 6.65], "mat": "greige", "note": "base cabinets (hob side)"},
+        {"t": "box", "x": [0, 0.6], "y": [0.1, 0.86], "z": [7.25, 8.39], "mat": "greige", "note": "base cabinets (sink side)"},
         {"t": "box", "x": [0, 0.62], "y": [0.86, 0.9], "z": [5.8, 8.39], "mat": "white", "note": "worktop"},
         {"t": "box", "x": [0.05, 0.55], "y": [0.9, 0.91], "z": [5.95, 6.55], "mat": "black", "note": "hob"},
-        {"t": "box", "x": [0.08, 0.5], "y": [0.86, 0.905], "z": [6.8, 7.25], "mat": "steel", "note": "sink"},
-        {"t": "cyl", "at": [0.12, 7.02], "y": [0.9, 1.2], "r": 0.012, "mat": "black", "note": "tap"},
         {
-          "t": "cyl",
-          "at": [0.6, 7.48],
-          "y": [0.3, 0.7],
-          "r": 0.17,
-          "seg": 24,
+          "t": "box",
+          "x": [0.08, 0.5],
+          "y": [0.86, 0.905],
+          "z": [7.64, 8.09],
           "mat": "steel",
-          "cast": false,
-          "note": "washing machine door (front)"
+          "note": "sink (v22: 30 cm to the shoe cabinet)"
         },
+        {"t": "cyl", "at": [0.12, 7.865], "y": [0.9, 1.2], "r": 0.012, "mat": "black", "note": "tap"},
+        {
+          "t": "box",
+          "x": [0.03, 0.6],
+          "y": [0.02, 0.85],
+          "z": [6.655, 7.245],
+          "mat": "silverGrey",
+          "note": "washer: 60×85 front-loader built in under the worktop (only the front shows)"
+        },
+        {"t": "box", "x": [0.58, 0.605], "y": [0.02, 0.08], "z": [6.67, 7.23], "mat": "dark", "note": "washer: bottom kick"},
+        {
+          "t": "box",
+          "x": [0.6, 0.604],
+          "y": [0.715, 0.722],
+          "z": [6.66, 7.24],
+          "mat": "dark",
+          "note": "washer: control panel line"
+        },
+        {
+          "t": "box",
+          "x": [0.6, 0.608],
+          "y": [0.735, 0.825],
+          "z": [6.67, 6.85],
+          "mat": "steel",
+          "note": "washer: detergent drawer"
+        },
+        {"t": "box", "x": [0.608, 0.611], "y": [0.77, 0.79], "z": [6.7, 6.82], "mat": "dark", "note": "washer: drawer grip"},
+        {"t": "box", "x": [0.6, 0.606], "y": [0.75, 0.805], "z": [6.92, 7.06], "mat": "black", "note": "washer: display"},
+        {
+          "t": "box",
+          "x": [0.606, 0.609],
+          "y": [0.77, 0.785],
+          "z": [6.95, 7],
+          "mat": "art3",
+          "cast": false,
+          "note": "washer: display digits"
+        },
+        {
+          "t": "sphere",
+          "at": [0.6, 0.78, 7.15],
+          "r": 0.032,
+          "scale": [0.5, 1, 1],
+          "mat": "chrome",
+          "note": "washer: program knob"
+        },
+        {
+          "t": "sphere",
+          "at": [0.6, 0.39, 6.95],
+          "r": 0.2,
+          "seg": [32, 16],
+          "scale": [0.06, 1, 1],
+          "mat": "chrome",
+          "note": "washer: porthole chrome ring"
+        },
+        {
+          "t": "sphere",
+          "at": [0.6, 0.39, 6.95],
+          "r": 0.155,
+          "seg": [32, 16],
+          "scale": [0.15, 1, 1],
+          "mat": "washerGlass",
+          "cast": false,
+          "note": "washer: glass door, bulging out"
+        },
+        {"t": "box", "x": [0.6, 0.625], "y": [0.33, 0.45], "z": [7.13, 7.16], "mat": "chrome", "note": "washer: door handle"},
         {
           "t": "box",
           "x": [0, 0.35],

@@ -99,7 +99,7 @@ describe('project files (aoyuan-loft)', () => {
 describe('composeLayout', () => {
   it('house items first, then furniture; catalog materials + prefabs; no file metadata', () => {
     expect(layout.items.map(i => i.id)).toEqual([...files.house.items, ...files.furniture.items].map(i => i.id));
-    expect(Object.keys(layout.materials)).toHaveLength(48);
+    expect(Object.keys(layout.materials)).toHaveLength(52);  // +4 for the #49 kitchen (stainless, silverGrey, chrome, washerGlass)
     expect(Object.keys(layout.prefabs!)).toEqual(['lisabo-chair', 'kallax-2x2-doors', 'pax-100', 'ac-split', 'silverhojden-50x70']);
     expect(layout).not.toHaveProperty('schemaVersion');
     expect(layout).not.toHaveProperty('$schema');
@@ -151,7 +151,7 @@ describe('crossCheck', () => {
     for (const m of BUILDER_MATERIALS) expect(used.materials.has(m)).toBe(true);
     expect(used.materials.has('stone')).toBe(true); // stairs.materials.tread
     expect(used.materials.has('black')).toBe(true); // poster frame / mat
-    expect(used.materials.size).toBe(45);           // door, ac, lampShade are unused today (check.ts warns)
+    expect(used.materials.size).toBe(49);           // door, ac, lampShade are unused today (check.ts warns)
   });
 });
 

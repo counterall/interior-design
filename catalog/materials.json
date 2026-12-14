@@ -57,6 +57,10 @@
     "mirror": {"color": "#c9d0d4", "roughness": 0.15, "metalness": 0.2},
     "lackOak": {"color": "#e3d7c3", "roughness": 0.6},
     "rodflik": {"color": "#e8dfcc", "roughness": 0.5},
-    "nicheGlow": {"color": "#f6e6cc", "roughness": 0.7, "emissive": "#ffc27a", "emissiveIntensity": 0.6}
+    "nicheGlow": {"color": "#f6e6cc", "roughness": 0.7, "emissive": "#ffc27a", "emissiveIntensity": 0.6},
+    "stainless": {"color": "#c4c7c9", "roughness": 0.28, "metalness": 0.75},
+    "silverGrey": {"color": "#a9adb1", "roughness": 0.35, "metalness": 0.5},
+    "chrome": {"color": "#e6e8ea", "roughness": 0.08, "metalness": 0.95},
+    "washerGlass": {"color": "#3b444b", "roughness": 0.05, "metalness": 0.3}
   }
 }

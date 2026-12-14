@@ -195,6 +195,6 @@ describe('real layout', () => {
     const scene = new THREE.Scene();
     const r = buildLayout(realLayout, scene, { makeLabel });
     let meshes = 0; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes++; });
-    expect([meshes, r.labelSprites.length, r.colliders[1].length, r.colliders[2].length]).toEqual([436, 28, 19, 17]);
+    expect([meshes, r.labelSprites.length, r.colliders[1].length, r.colliders[2].length]).toEqual([461, 28, 19, 17]);  // #49 kitchen remodel: +25 meshes (fridge, washer), colliders unchanged
   });
 });
