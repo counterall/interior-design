@@ -22,6 +22,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read   # configure-pages reads the Pages settings (on pushes to main only)
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

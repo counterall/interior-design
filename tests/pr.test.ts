@@ -41,8 +41,9 @@ type Req = { method: string; path: string; query: URLSearchParams; body?: Record
 /** an in-memory GitHub repo: commits (sha -> files), branches (name -> sha), pull requests. `status(req)` forces an answer */
 function fakeRepo(o: { status?: (r: Req) => number | null } = {}) {
   let n = 0;
-  const commits = new Map<string, Files>(), branches = new Map<string, string>(), prs: Pr[] = [], reqs: Req[] = [];
-  const commit = (files: Files) => { const sha = `c${++n}`; commits.set(sha, files); return sha; };
+  const commits = new Map<string, Files>(), parents = new Map<string, string[]>(), branches = new Map<string, string>(), prs: Pr[] = [], reqs: Req[] = [];
+  const commit = (files: Files, ps: string[] = []) => { const sha = `c${++n}`; commits.set(sha, files); parents.set(sha, ps); return sha; };
+  const reach = (sha: string, out = new Set<string>()): Set<string> => { if (!out.has(sha)) { out.add(sha); for (const p of parents.get(sha) ?? []) reach(p, out); } return out; };
   branches.set('main', commit(new Map(FILES.map((f, i) => [f, { text: read(f), sha: 'blob' + i }]))));
   const filesOf = (b: string) => commits.get(branches.get(b)!)!;
   const prJson = (p: Pr) => ({ number: p.number, html_url: `https://github.com/counterall/interior-design/pull/${p.number}`, state: p.state, merged_at: p.merged_at,
@@ -62,6 +63,10 @@ function fakeRepo(o: { status?: (r: Req) => number | null } = {}) {
       const ref = String(r.body!.ref).replace('refs/heads/', '');
       if (branches.has(ref)) return json(422);
       branches.set(ref, String(r.body!.sha)); return json(201, {});
+    }
+    if ((m = p.match(/^\/compare\/(.+)\.\.\.(.+)$/))) {
+      const b = reach(branches.get(decodeURIComponent(m[1]))!), h = reach(branches.get(decodeURIComponent(m[2]))!);
+      return json(200, { ahead_by: [...h].filter(x => !b.has(x)).length, behind_by: [...b].filter(x => !h.has(x)).length });
     }
     if ((m = p.match(/^\/git\/refs\/heads\/(.+)$/)) && method === 'PATCH') { branches.set(decodeURIComponent(m[1]), String(r.body!.sha)); return json(200, {}); }
     if (p === '/pulls' && method === 'GET') {
@@ -94,7 +99,7 @@ function fakeRepo(o: { status?: (r: Req) => number | null } = {}) {
         if (cur.sha !== r.body!.sha) return json(409);
         files.delete(file);
       }
-      const sha = commit(files); branches.set(b, sha);
+      const sha = commit(files, [branches.get(b)!]); branches.set(b, sha);
       return json(200, { content: {}, commit: { sha, committer: { date: '2026-12-14T10:00:00Z' } } });
     }
     return json(404);
@@ -103,10 +108,10 @@ function fakeRepo(o: { status?: (r: Req) => number | null } = {}) {
     fetchFn, reqs, branches, prs, filesOf,
     text: (b: string, f = FUR) => filesOf(b).get(f)?.text,
     /** merge a PR (merge commit on main with the branch's files) */
-    merge(num: number) { const pr = prs.find(x => x.number === num)!; pr.head = branches.get(pr.branch)!; const sha = commit(new Map(filesOf(pr.branch))); branches.set('main', sha); Object.assign(pr, { state: 'closed', merged_at: '2026-12-14T11:00:00Z', merge_commit_sha: sha }); },
+    merge(num: number) { const pr = prs.find(x => x.number === num)!; pr.head = branches.get(pr.branch)!; const sha = commit(new Map(filesOf(pr.branch)), [branches.get('main')!, pr.head]); branches.set('main', sha); Object.assign(pr, { state: 'closed', merged_at: '2026-12-14T11:00:00Z', merge_commit_sha: sha }); },
     close(num: number) { const pr = prs.find(x => x.number === num)!; pr.head = branches.get(pr.branch)!; pr.state = 'closed'; },
     /** someone else commits to main (moves main ahead) */
-    bumpMain() { const files = new Map(filesOf('main')); files.set('README.md', { text: 'x', sha: 'r' + n }); branches.set('main', commit(files)); },
+    bumpMain() { const files = new Map(filesOf('main')); files.set('README.md', { text: 'x', sha: 'r' + n }); branches.set('main', commit(files, [branches.get('main')!])); },
     writes: () => reqs.filter(q => q.method !== 'GET' && !(q.path === '/pulls' && q.body?.head === PROBE_BRANCH)),
   };
 }
@@ -181,6 +186,19 @@ describe('editor saves go to a PR (viaPr)', () => {
     gh.branches.set(BRANCH, gh.branches.get('main')!);
     await save(gh, moveOf(A.id, 0.1));
     expect(gh.writes().map(q => `${q.method} ${q.path}`)).toEqual([`PUT /contents/${FUR}`, 'POST /pulls']);
+  });
+
+  it('a branch without commits of its own at an older main (no PR ever) is moved to main\'s head first: reads never see an old main', async () => {
+    const gh = fakeRepo();
+    gh.branches.set(BRANCH, gh.branches.get('main')!);
+    gh.bumpMain(); gh.bumpMain();
+    const main = gh.branches.get('main');
+    const r = await save(gh, moveOf(A.id, 0.1));
+    expect(r.status === 'saved' && r.pr?.number).toBe(10);
+    const w = gh.writes();
+    expect(w.map(q => `${q.method} ${q.path}`)).toEqual([`PATCH /git/refs/heads/${BRANCH}`, `PUT /contents/${FUR}`, 'POST /pulls']);
+    expect(w[0].body).toEqual({ sha: main, force: true });
+    expect(gh.filesOf(BRANCH).has('README.md')).toBe(true);
   });
 
   it('PR creation fails after the commit: saved with prError (commit kept on the branch); the retry reuses the branch and opens the PR', async () => {

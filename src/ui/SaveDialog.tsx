@@ -3,7 +3,7 @@
 // and a PR, src/save/pr.ts), or for an old save without a PR the deploy status. The dialogs are portalled to <body>: the edit bar
 // has a transform, which would make their position: fixed relative to the bar. Logic lives in src/save/ (github.ts, save.ts,
 // savedBase.ts, device.ts); this file only wires it to the viewer and the DOM. Buttons are at least 44 px (touch).
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Viewer } from '../viewer';
 import { storageKey, type StorageLike } from '../edit/store';
@@ -193,21 +193,24 @@ export function DeployStatus({ env }: { env: SaveEnv }) {
 /** mergeable_state values that need GitHub's Update branch (dirty: conflicts, behind: main moved on) */
 export const needsUpdate = (m: string | null | undefined) => m === 'dirty' || m === 'behind';
 /** 已提交到 PR #n · 合并后生效, with a hint when the PR must be updated first. GitHub computes mergeable_state lazily: when it is
- *  not known yet the PR is asked for again (at most 3 times, 3 s apart; needs the token) */
+ *  not known yet the PR is asked for again (at most 3 times, 3 s apart; needs the token). A PR found merged or closed meanwhile
+ *  hides the banner (the next load sorts the saved version out) */
 export function PrStatus({ env, pr, retryMs = 3000 }: { env: SaveEnv; pr: OpenPr; retryMs?: number }) {
   const [mergeable, setMergeable] = useState(pr.mergeable ?? null);
+  const [tries, setTries] = useState(0);
   const [hidden, setHidden] = useState(false);
-  const tries = useRef(0);
   useEffect(() => {
-    if (mergeable && mergeable !== 'unknown') return;
+    if (hidden || (mergeable && mergeable !== 'unknown')) return;
     const token = getToken(env.storage);
-    if (!token || tries.current >= 3) return;
+    if (!token || tries >= 3) return;
     const t = setTimeout(() => {
-      tries.current++;
-      github(token, env.fetchFn).getPr(pr.number).then(p => setMergeable(p.state === 'open' ? (p.mergeable_state ?? 'unknown') : 'closed'), () => setMergeable('unknown'));
+      github(token, env.fetchFn).getPr(pr.number).then(p => {
+        if (p.state !== 'open') setHidden(true);
+        else setMergeable(p.mergeable_state ?? 'unknown');
+      }, () => { /* try again */ }).finally(() => setTries(n => n + 1));
     }, retryMs);
     return () => clearTimeout(t);
-  }, [mergeable, env, pr.number, retryMs]);
+  }, [mergeable, tries, hidden, env, pr.number, retryMs]);
   if (hidden) return null;
   return (
     <div id="deploy-status" className="pr">

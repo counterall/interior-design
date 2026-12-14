@@ -79,6 +79,13 @@ function start(prs: PrStates) {
   if (choice.note) notes.push(choice.note);
   notes.push(...base.notes);
   const sid = choice.sid, sto = storageId(projectId, sid);
+  // the other schemes' saved bases that are in the build by now or expired go too (pickBase only cleans the open one's), so
+  // their PRs are not asked for on every later load
+  for (const id of storedIds) {
+    if (id === sto) continue;
+    const v = readSaved(storage, id), f = v && fate(BUILD, v, prs);
+    if (f === 'live' || f === 'expired') try { storage!.removeItem(savedKey(id)); } catch { /* ignore */ }
+  }
   const furniture = base.saved?.furniture ?? (sid === MAIN ? picked.files.furniture : bundled[sid]);
   const files = { ...picked.files, furniture };
   const layout = composeLayout(files, catalog);
@@ -127,7 +134,7 @@ function start(prs: PrStates) {
   const items = [...layout.items.filter(i => i.source !== 'furniture').map(i => ({ ...i })), ...store.ids().map(id => composer.item(store.item(id)!, 'furniture'))];
   const viewer = new Viewer({ ...layout, items }, store, { composer, scheme: { id: sid, name: current.name } });
   // the banner's PR: the newest PR this device saved to that is still open (or whose state is unknown)
-  const ownPrs = [base.saved?.pr, ...storedIds.map(id => peekSaved(storage, id, BUILD, undefined, prs)?.pr), ...[...Object.values(index.pending), ...Object.values(index.deleted)].map(v => v.pr)]
+  const ownPrs = [...storedIds.map(id => peekSaved(storage, id, BUILD, undefined, prs)?.pr), ...[...Object.values(index.pending), ...Object.values(index.deleted)].map(v => v.pr)]
     .filter((n): n is number => n !== undefined && (prs[n] === undefined || prs[n].state === 'open'));
   const prNo = ownPrs.length ? Math.max(...ownPrs) : undefined, prKnown = prNo === undefined ? undefined : prs[prNo];
   const openPr: OpenPr | undefined = prNo === undefined ? undefined : { number: prNo, ...(prKnown?.state === 'open' ? { url: prKnown.url, mergeable: prKnown.mergeable } : {}) };

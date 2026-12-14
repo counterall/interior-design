@@ -36,7 +36,7 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} 
 const BRANCH = `editor/${P}`;
 const repo = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
 const reqs = [], prs = [];
-let branchExists = false;
+let branchExists = false, branchOwn = 0;
 let commits = 0;
 /** one-shot hook on the next PUT (path -> a status to answer with instead, or nothing to go on) */
 let onPut = null;
@@ -55,6 +55,7 @@ await withSite(target, async site => {
     if (r === '/git/ref/heads/main') return json(200, { object: { sha: 'main0' } });
     if (r === `/git/ref/heads/${BRANCH}`) return branchExists ? json(200, { object: { sha: 'b' + commits } }) : json(404, { message: 'Not Found' });
     if (r === '/git/refs' && method === 'POST') { branchExists = true; return json(201, {}); }
+    if (r.startsWith('/compare/')) return json(200, { ahead_by: branchOwn, behind_by: 0 });
     if (r === '/pulls' && method === 'GET') return json(200, prs.map(prJson));
     if (r === '/pulls' && method === 'POST') {
       const body = JSON.parse(req.postData());
@@ -66,7 +67,7 @@ await withSite(target, async site => {
     const p = m && decodeURIComponent(m[1]), f = p && repo.get(p);
     const body = req.postData() ? JSON.parse(req.postData()) : undefined;
     reqs.push({ method: req.method(), path: p, body, ref: u.searchParams.get('ref') });
-    const commit = () => ({ commit: { sha: 'c0ffee' + ++commits, committer: { date: new Date(Date.now() + 3600e3).toISOString().replace(/\.\d+Z$/, 'Z') } } });
+    const commit = () => (branchOwn++, { commit: { sha: 'c0ffee' + ++commits, committer: { date: new Date(Date.now() + 3600e3).toISOString().replace(/\.\d+Z$/, 'Z') } } });
     if (req.method() === 'GET') {
       if (f) return json(200, { type: 'file', encoding: 'base64', content: b64(f.text), sha: f.sha });
       const kids = [...repo.keys()].filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/'));

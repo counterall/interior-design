@@ -1,7 +1,8 @@
-// After a GitHub save (phase 4a) the site still serves the old bundle until the Pages deploy finishes (~1–2 min). The saved
+// After a GitHub save (phase 4a) the site still serves the old bundle until the change is built and deployed. The saved
 // scheme file is kept in localStorage as a "saved base" (interior-design:v2:<storage id>:saved; the storage id is the project id
 // for the main scheme, "<projectId>~<sid>" for the others, src/schemes.ts) that main.tsx uses instead of
-// the bundled file while it is newer than the bundle; watchDeploy() polls dist/version.json until the new build is live.
+// the bundled file while it is newer than the bundle; for an old save straight to main (before issue #46, no PR number)
+// watchDeploy() polls dist/version.json until the new build is live.
 // Since issue #46 saves go to a PR (src/save/pr.ts): a base with a PR number is kept while the PR is open (even when main has
 // newer commits), dropped once the build has the PR's merge commit, and dropped with a note when the PR was closed unmerged.
 // The PR states come from GitHub on load (main.tsx, only with a token); unknown (no token, network error) -> the date rule with

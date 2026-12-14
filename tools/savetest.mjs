@@ -36,7 +36,7 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} 
 const BRANCH = `editor/${project}`;
 const mainFiles = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
 const mainText0 = mainFiles.get(FUR).text;
-let branchFiles = null; // null: the branch does not exist yet
+let branchFiles = null, branchOwn = 0; // null: the branch does not exist yet; branchOwn: its commits that main does not have
 const filesAt = ref => (ref === BRANCH ? branchFiles : ref === 'main' ? mainFiles : null);
 /** the editor branch's furniture file once it exists, else main's (what the next save reads) */
 const repo = { get: p => (branchFiles ?? mainFiles).get(p) };
@@ -61,8 +61,9 @@ await withSite(target, async site => {
     const headSha = () => 'b' + commits;
     if (r === `/git/ref/heads/${BRANCH}`) return branchFiles ? json(200, { object: { sha: headSha() } }) : json(404, { message: 'Not Found' });
     if (r === '/git/ref/heads/main') return json(200, { object: { sha: 'main0' } });
-    if (r === '/git/refs' && method === 'POST') { branchFiles = new Map(mainFiles); return json(201, {}); }
-    if (r === `/git/refs/heads/${BRANCH}` && method === 'PATCH') { branchFiles = new Map(mainFiles); return json(200, {}); }
+    if (r === '/git/refs' && method === 'POST') { branchFiles = new Map(mainFiles); branchOwn = 0; return json(201, {}); }
+    if (r === `/git/refs/heads/${BRANCH}` && method === 'PATCH') { branchFiles = new Map(mainFiles); branchOwn = 0; return json(200, {}); }
+    if (r.startsWith('/compare/')) return json(200, { ahead_by: branchOwn, behind_by: 0 });
     if (r === '/pulls' && method === 'GET') return json(200, prs.filter(x => u.searchParams.get('state') === 'all' || x.state === 'open').reverse().map(prJson));
     if (r === '/pulls' && method === 'POST') {
       if (failPrCheck) return json(failPrCheck, { message: 'Resource not accessible by personal access token' });
@@ -88,6 +89,7 @@ await withSite(target, async site => {
     commits++;
     lastCommit = { sha: 'c0ffee' + commits, date: new Date(Date.now() + 3600e3 * commits).toISOString().replace(/\.\d+Z$/, 'Z') }; // newer than the bundle
     files.set(p, { text: Buffer.from(body.content, 'base64').toString('utf8'), sha: 'blob-new' + commits });
+    if (files === branchFiles) branchOwn++;
     for (const pr of prs) if (pr.state === 'open') pr.head = headSha();
     return json(200, { content: {}, commit: { sha: lastCommit.sha, committer: { date: lastCommit.date } } });
   });

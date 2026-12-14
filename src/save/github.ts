@@ -36,11 +36,11 @@ export function fromBase64(b64: string): string {
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-/** a failed response -> GitHubError (rate limit is checked before 403 / 429: GitHub uses both for it); file: the repo path the
- *  request was about (named in the 404 / 409 texts) */
 /** what a request was about: a pull request call gets its own 403 text (the token lacks the Pull requests permission) */
 export type CallKind = 'contents' | 'pulls';
 export const PR_FORBIDDEN = '没有创建 PR 的权限：token 需要这个仓库的 Pull requests 读写权限（Read and write）。可以在 GitHub 上编辑现有的 fine-grained token 加上这个权限，不用重新创建';
+/** a failed response -> GitHubError (rate limit is checked before 403 / 429: GitHub uses both for it); file: the repo path the
+ *  request was about (named in the 404 / 409 texts); kind: 'pulls' for the PR calls */
 export function httpError(res: { status: number; headers: { get(k: string): string | null } }, file?: string, kind: CallKind = 'contents'): GitHubError {
   const s = res.status, remaining = res.headers.get('x-ratelimit-remaining'), reset = Number(res.headers.get('x-ratelimit-reset'));
   // secondary rate limit: 403 with retry-after (seconds) while x-ratelimit-remaining is not 0
@@ -127,6 +127,11 @@ export function github(token: string, fetchFn: FetchLike = (u, i) => fetch(u, i)
     /** create a branch at a commit */
     async createRef(branch: string, sha: string): Promise<void> {
       await call(`${base}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${branch}`, sha }) });
+    },
+    /** how far `head` is from `base` (both branch names): ahead_by = commits on head that base does not have */
+    async compare(baseRef: string, head: string): Promise<{ ahead_by: number; behind_by: number }> {
+      const j = await (await call(`${base}/compare/${path(baseRef)}...${path(head)}`)).json() as { ahead_by?: number; behind_by?: number };
+      return { ahead_by: Number(j.ahead_by ?? 0), behind_by: Number(j.behind_by ?? 0) };
     },
     /** move a branch to a commit even when that drops commits (force: its old PR was merged or closed) */
     async resetRef(branch: string, sha: string): Promise<void> {

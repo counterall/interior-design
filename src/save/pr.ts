@@ -4,9 +4,11 @@
 //     - an open PR from the branch -> commit on top of it (same PR)
 //     - else check the token may open PRs (canCreatePr: 403 -> the Pull requests permission message), then
 //       - no branch -> create it at main's head
+//       - the branch has no commits of its own (compare: ahead_by 0, e.g. created by a save that then failed validation, or its
+//         PR was merged with a merge commit) -> move it to main's head (so it never reads an old main)
 //       - the branch head is still the head of its newest PR, and that PR was merged or closed -> reset it to main's head
 //         (force; the old commits are in main or were thrown away)
-//       - else (no PR was ever opened from it, or commits came after the last PR: an earlier PR creation failed) -> reuse as it is
+//       - else (commits came after the last PR, or no PR was ever opened: an earlier PR creation failed) -> reuse as it is
 //   finishPr (after the commit): no open PR -> create one (title 编辑器保存：<project>, body = the commit message). A failure here
 //   does not undo the commit: the result carries prError and the next action retries (the branch is reused, see above).
 // Pure apart from the injected GitHub client; erasable TS with .ts import extensions.
@@ -37,12 +39,12 @@ export async function prepareBranch(client: GitHubClient, projectId: string): Pr
     await client.createRef(branch, main);
     return { branch, pr: null, ahead: false };
   }
+  if (head === main) return { branch, pr: null, ahead: false };
+  const reset = async () => { await client.resetRef(branch, main); return { branch, pr: null, ahead: false }; };
+  if ((await client.compare(REPO.branch, branch)).ahead_by === 0) return reset();
   const [last] = await client.listPrs(branch, 'all');
-  if (last && last.head_sha === head) {
-    if (head !== main) await client.resetRef(branch, main);
-    return { branch, pr: null, ahead: false };
-  }
-  return { branch, pr: null, ahead: head !== main };
+  if (last && last.head_sha === head) return reset();
+  return { branch, pr: null, ahead: true };
 }
 
 export interface PrOutcome {
