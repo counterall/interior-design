@@ -5,13 +5,15 @@ import { SCHEMAS, PART_TYPES, jsonSchemas, FurnitureFile, HouseFile, IkeaCatalog
 import { buyText, composeLayout, type Catalog, type ProjectFiles } from '../src/project';
 import { crossCheck, BUILDER_MATERIALS } from '../src/validate';
 import { formatJson } from '../src/format';
-import { files, catalog, layout } from './loft';
+import { FIXTURE_PROJECTS, files, catalog, fixtureProject, layout } from './loft';
+import { projects } from '../src/projects';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const json = (dir: string) => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.json')).map(f => `${dir}/${f}`);
-const DATA_FILES = [...json('catalog'), ...fs.readdirSync(path.join(root, 'projects'), { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => json(`projects/${d.name}`))];
+const DATA_FILES = [...json('catalog'), ...fs.readdirSync(path.join(root, 'projects'), { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => json(`projects/${d.name}`)),
+  ...FIXTURE_PROJECTS.map(id => `tests/fixtures/projects/${id}/furniture.json`)]; // the frozen test furniture (#45) too
 const KIND: Record<string, keyof typeof SCHEMAS> = { 'ikea.json': 'ikea', 'prefabs.json': 'prefabs', 'materials.json': 'materials', 'project.json': 'project', 'house.json': 'house', 'furniture.json': 'furniture' };
 
 const HOUSE_IDS = ['floor-1f', 'slab-2f', 'roof', 'shell-1f', 'shell-2f', 'ac-room-1f', 'ac-room-2f', 'kitchen', 'bathroom', 'shaft-1f', 'shaft-2f', 'ac-1f', 'ac-2f',
@@ -69,8 +71,13 @@ describe('schemas (zod)', () => {
 });
 
 describe('project files (aoyuan-loft)', () => {
-  it('house holds exactly the 26 fixed items, furniture the rest; every furniture item has an origin', () => {
-    expect(files.house.items.map(i => i.id).sort()).toEqual([...HOUSE_IDS].sort());
+  it('live data: house holds exactly the 26 fixed items; every live furniture item has an origin (no furniture count: the editor saves change it)', () => {
+    const live = projects['aoyuan-loft'];
+    expect(live.house.items.map(i => i.id).sort()).toEqual([...HOUSE_IDS].sort());
+    for (const it of live.furniture.items) expect(it.pos, it.id).toHaveLength(2);
+    for (const s of Object.values(live.schemes ?? {})) for (const it of s.items) expect(it.pos, it.id).toHaveLength(2);
+  });
+  it('fixture furniture (tests/fixtures, frozen at a163577): 37 items, every one with an origin', () => {
     expect(files.furniture.items).toHaveLength(37); // 2c: entry-mirror split out of entry
     for (const it of files.furniture.items) expect(it.pos, it.id).toHaveLength(2);
     expect(files.furniture.items.find(i => i.id === 'recess-mirror')).toMatchObject({ level: 2, buy: [{ product: 'nissedal-mirror-black-40x150' }] });
@@ -82,10 +89,10 @@ describe('project files (aoyuan-loft)', () => {
     expect(layout.items.find(i => i.id === 'bedroom-wall-lamps')?.pick).toBe(false);
     expect(layout.items.find(i => i.id === 'kitchen')?.pick).toBeUndefined();
   });
-  it('passes the cross-file checks', () => {
+  it.each(FIXTURE_PROJECTS)('the %s furniture fixture passes the cross-file checks against the live house + catalog', id => {
     const errs: string[] = [];
-    crossCheck(files, catalog, 'aoyuan-loft', e => errs.push(e));
-    expect(errs).toEqual([]);
+    crossCheck(fixtureProject(id), catalog, `tests/fixtures/projects/${id}`, e => errs.push(e));
+    expect(errs, `${errs.join('; ')}\nThe frozen test furniture no longer matches the live catalog/house (a product, prefab or material was removed or renamed?). Update tests/fixtures/projects/${id}/furniture.json by hand (README "Tests").`).toEqual([]);
   });
 });
 

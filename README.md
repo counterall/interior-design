@@ -74,6 +74,12 @@ To apply copied edits: save the 复制改动 text (or just its JSON) to a file a
 
 To move furniture by hand: in `projects/<id>/furniture.json` change the item's `pos` ([x, z] of its origin, metres) and/or `rotY` (degrees); its parts and label move with it. Then `npm run check` and `npm run build`. House items (`house.json`: shell, rooms, kitchen, radiators, beams …) are fixed and use absolute coordinates.
 
+### Tests and live data
+
+The editor commits furniture straight to `main` (`projects/<id>/furniture.json`, `projects/<id>/schemes/`), so **tests must not depend on the live `projects/*/furniture.json` or `schemes/`**: any save that passes `npm run check` must leave `npm test` green. The unit tests use frozen copies, `tests/fixtures/projects/{aoyuan-loft,demo-studio}/furniture.json` (taken from commit a163577), with the live `project.json`, `house.json` and `catalog/` (only developer commits change those). `tests/loft.ts` is the one redirect point: `readData(rel)` / `dataPath(rel)` map `projects/<id>/furniture.json` to the fixture; `fixtureProject(id)`, `files` and `layout` are the composed test project (no schemes); `copyProject(id, dir)` makes a temp copy with the fixture. Tests on live data assert only invariants (schemas, `formatJson` layout, the house's fixed items).
+
+The fixtures are updated **by hand**, never refreshed from the live files (that would break the tests that rely on their ids and counts). It is needed only when a product, prefab or material they use is removed or renamed in `catalog/`, when a house change makes them invalid, or on a schema migration: the zod and `crossCheck` fixture tests in `tests/project.test.ts` then fail and name the file. Edit the fixture like any data file (keep the `formatJson` layout) and adjust the tests that relied on what changed.
+
 ### Browser checks (Playwright, Firefox)
 
 `tools/shot.mjs` and `tools/walktest.mjs` take a **dist directory or a site URL**. Given a directory they start `vite preview` in the same process, so the server and the browser run in one command (needed in sandboxes where each command has its own network):
@@ -143,7 +149,7 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `src/three/walk.ts` | First-person walk physics (`blocked`, `stepPlayer`), pure functions |
 | `src/three/soft.ts` | Software z-buffer renderer used when WebGL is unavailable or with `?soft` (flat shading; canvas textures such as posters are sampled with perspective-correct UVs) |
 | `check.ts` | Validates `catalog/` and every `projects/*/` in Node (zod schemas + cross-file checks, id = folder, exactly one default), warns about unused catalog entries, builds each scene; `node check.ts projects/<id>` checks one project; `--root <dir>` checks another repo-like folder |
-| `tests/` | vitest unit tests |
+| `tests/` | vitest unit tests; `tests/fixtures/projects/<id>/furniture.json` = frozen test furniture, `tests/loft.ts` = the test data helper ([Tests and live data](#tests-and-live-data)) |
 | `tools/schema.ts` | Writes `schema/*.schema.json` |
 | `tools/new-project.ts` | `npm run new-project -- <id>`: scaffolds `projects/<id>/` (placeholder shell, views, entry spot) that check.ts accepts |
 | `tools/apply-edits.ts` | `npm run apply-edits <edits.json>`: writes 2D-editor edits (复制改动) into `furniture.json`, validated |

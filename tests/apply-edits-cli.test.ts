@@ -9,11 +9,13 @@ import { applyEdits } from '../src/edit/apply';
 import { itemHash, itemPose, parseEdits } from '../src/edit/edits';
 import { formatJson } from '../src/format';
 import type { FurnitureFile, FurnitureItem } from '../src/project';
+import { copyProject as copyFixture, readData } from './loft';
 
 const root = path.resolve(import.meta.dirname, '..');
+// the live file is only checked to be left untouched; the edits are made against the frozen fixture (#45)
 const repoFurniture = path.join(root, 'projects/aoyuan-loft/furniture.json');
 const repoText = fs.readFileSync(repoFurniture, 'utf8');
-const furniture = JSON.parse(repoText) as FurnitureFile;
+const furniture = JSON.parse(readData('projects/aoyuan-loft/furniture.json')) as FurnitureFile;
 const byId = (id: string) => furniture.items.find(i => i.id === id)!;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-edits-'));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -23,11 +25,10 @@ const run = (...args: string[]) => {
   return { code: r.status, out: r.stdout + r.stderr };
 };
 const write = (name: string, v: unknown) => { const f = path.join(tmp, name); fs.writeFileSync(f, typeof v === 'string' ? v : JSON.stringify(v, null, 2)); return f; };
-/** a fresh copy of projects/aoyuan-loft under the temp dir */
+/** a fresh copy of projects/aoyuan-loft (fixture furniture) under the temp dir */
 const copyProject = (name: string) => {
   const dir = path.join(tmp, name);
-  fs.mkdirSync(dir);
-  for (const f of ['project.json', 'house.json', 'furniture.json']) fs.copyFileSync(path.join(root, 'projects/aoyuan-loft', f), path.join(dir, f));
+  copyFixture('aoyuan-loft', dir);
   return dir;
 };
 
@@ -43,12 +44,14 @@ const edits = {
 
 describe('npm run apply-edits (CLI)', () => {
   it('--dry-run reports the changes and writes nothing', () => {
-    const r = run(write('edits.json', edits), '--dry-run');
+    const dir = copyProject('dry'), before = fs.readFileSync(path.join(dir, 'furniture.json'), 'utf8');
+    const r = run(write('edits.json', edits), '--project', dir, '--dry-run');
     expect(r.code, r.out).toBe(0);
     expect(r.out).toContain('dry run: 3 change(s)');
     expect(r.out).toContain('move coffee-table');
     expect(r.out).toContain('add dining-chair-3 (from dining-chair-1)');
     expect(r.out).toContain('delete floor-lamp-sofa');
+    expect(fs.readFileSync(path.join(dir, 'furniture.json'), 'utf8')).toBe(before);
     expect(fs.readFileSync(repoFurniture, 'utf8')).toBe(repoText);
   });
 

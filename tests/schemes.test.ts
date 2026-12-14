@@ -21,9 +21,10 @@ import {
   type SchemeIndex,
 } from '../src/schemes';
 import type { FurnitureFile } from '../src/project';
+import { copyProject, readData } from './loft';
 
 const root = path.resolve(import.meta.dirname, '..');
-const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = readData; // projects/<id>/furniture.json comes from tests/fixtures (#45)
 const FUR = 'projects/aoyuan-loft/furniture.json';
 const FILES = ['catalog/ikea.json', 'catalog/prefabs.json', 'catalog/materials.json', 'projects/aoyuan-loft/project.json', 'projects/aoyuan-loft/house.json', FUR];
 const furniture = JSON.parse(read(FUR)) as FurnitureFile;
@@ -455,7 +456,7 @@ describe('check.ts: schemes', () => {
   const tempRoot = (name: string, schemes: Record<string, unknown>) => {
     const r = path.join(tmp, name);
     fs.cpSync(path.join(root, 'catalog'), path.join(r, 'catalog'), { recursive: true });
-    fs.cpSync(path.join(root, 'projects/aoyuan-loft'), path.join(r, 'projects/aoyuan-loft'), { recursive: true });
+    copyProject('aoyuan-loft', path.join(r, 'projects/aoyuan-loft'));
     fs.mkdirSync(path.join(r, 'projects/aoyuan-loft/schemes'), { recursive: true });
     for (const [f, v] of Object.entries(schemes)) fs.writeFileSync(path.join(r, 'projects/aoyuan-loft/schemes', f), typeof v === 'string' ? v : formatJson(v));
     return r;
@@ -516,7 +517,7 @@ describe('apply-edits --scheme', () => {
   const run = (...args: string[]) => { const r = spawnSync(process.execPath, ['tools/apply-edits.ts', ...args], { cwd: root, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
   const copy = (name: string) => {
     const dir = path.join(tmp, name);
-    fs.cpSync(path.join(root, 'projects/aoyuan-loft'), dir, { recursive: true });
+    copyProject('aoyuan-loft', dir);
     fs.mkdirSync(path.join(dir, 'schemes'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'schemes', 's-1.json'), schemeFile('甲'));
     return dir;

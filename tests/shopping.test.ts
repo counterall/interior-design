@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { files, catalog } from './loft';
+import { copyProject, files, catalog, root } from './loft';
 import { shoppingList, toCsv, csvCell, money, datesText, usesText, CSV_HEADER, type ShopItem } from '../src/shopping';
 import { IkeaCatalog, ProjectFile } from '../src/schema';
 import { crossCheck } from '../src/validate';
@@ -258,9 +258,16 @@ describe('test audit (issue #33): edge cases', () => {
   });
   it('check.ts prints the 清单 totals line computed by shoppingList', async () => {
     const { execFileSync } = await import('child_process');
-    const out = execFileSync(process.execPath, ['check.ts'], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-    const t = shoppingList(files.furniture.items, catalog).totals;
-    expect(out).toContain(`清单: 要买 ${money(t.buy)} / 预算 ${money(50000)} · 已有 ${money(t.owned)} · 未定价 ${t.unpriced} 件`);
+    // on a temp repo-like root with the fixture furniture, so an editor save to the live furniture cannot change the totals (#45)
+    const fs = await import('fs'), os = await import('os'), path = await import('path');
+    const r = fs.mkdtempSync(path.join(os.tmpdir(), 'shopping-check-'));
+    try {
+      fs.cpSync(path.join(root, 'catalog'), path.join(r, 'catalog'), { recursive: true });
+      copyProject('aoyuan-loft', path.join(r, 'projects/aoyuan-loft'));
+      const out = execFileSync(process.execPath, ['check.ts', '--root', r], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      const t = shoppingList(files.furniture.items, catalog).totals;
+      expect(out).toContain(`清单: 要买 ${money(t.buy)} / 预算 ${money(50000)} · 已有 ${money(t.owned)} · 未定价 ${t.unpriced} 件`);
+    } finally { fs.rmSync(r, { recursive: true, force: true }); }
   }, 60000);
 });
 

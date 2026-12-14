@@ -16,13 +16,14 @@ import { floorInfo, floorProblem } from '../src/edit/model';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { ID_RE, newProject, scaffold } from '../tools/new-project';
+import { dataPath, demoFiles, files as loftFiles } from './loft';
 
 const root = path.resolve(import.meta.dirname, '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'projects-'));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const makeLabel = () => { const s = new THREE.Sprite(); s.userData.base = s.scale.clone(); return s; };
-const proj = (id: string, over: Partial<ProjectFiles['project']> = {}): ProjectFiles => ({ ...clone(projects['demo-studio']), project: { ...projects['demo-studio'].project, id, name: id, hidden: undefined, ...over } });
+const proj = (id: string, over: Partial<ProjectFiles['project']> = {}): ProjectFiles => ({ ...clone(demoFiles), project: { ...projects['demo-studio'].project, id, name: id, hidden: undefined, ...over } });
 /** a repo-like temp folder: the real catalog + the given projects */
 const tempRoot = (name: string, ps: Record<string, ProjectFiles['project']>) => {
   const r = path.join(tmp, name);
@@ -30,7 +31,7 @@ const tempRoot = (name: string, ps: Record<string, ProjectFiles['project']>) => 
   for (const [id, p] of Object.entries(ps)) {
     const d = path.join(r, 'projects', id);
     fs.mkdirSync(d, { recursive: true });
-    for (const k of ['house', 'furniture']) fs.copyFileSync(path.join(root, 'projects/demo-studio', `${k}.json`), path.join(d, `${k}.json`));
+    for (const k of ['house', 'furniture']) fs.copyFileSync(dataPath(`projects/demo-studio/${k}.json`), path.join(d, `${k}.json`));
     fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p));
   }
   return r;
@@ -173,7 +174,7 @@ describe('check.ts: the default project', () => {
 });
 
 describe('one-floor houses', () => {
-  const demo = () => clone(projects['demo-studio']);
+  const demo = () => clone(demoFiles); // fixture furniture (#45)
   const errs = (f: ProjectFiles) => { const e: string[] = []; crossCheck(f, catalog, 'demo', m => e.push(m)); return e; };
   it('demo-studio passes', () => {
     expect(errs(demo())).toEqual([]);
@@ -204,7 +205,7 @@ describe('one-floor houses', () => {
     const g = demo();
     delete (g.house.views as Record<string, unknown>).f1;
     expect(errs(g).join('\n')).toContain('views.f1 is missing');
-    const loft = clone(projects['aoyuan-loft']);
+    const loft = clone(loftFiles);
     delete (loft.house.views as Record<string, unknown>).f2;
     const e: string[] = []; checkLevels(loft, 'loft', m => e.push(m));
     expect(e.join('\n')).toContain('views.f2 is missing');
@@ -221,8 +222,8 @@ describe('one-floor houses', () => {
     const rec = r.records['sofa'];
     expect(floorProblem(rec, { pos: [3, 5.3], rotY: 0, level: 1 }, f)).toBe('超出楼板范围');
     expect(floorProblem(rec, { pos: [3, 2.5], rotY: 0, level: 1 }, f)).toBeNull();
-    const loft = buildLayout(clone(composeLayout(projects['aoyuan-loft'], catalog)), new THREE.Scene(), { makeLabel });
-    const fl = floorInfo(loft, projects['aoyuan-loft'].house.floors);
+    const loft = buildLayout(clone(composeLayout(loftFiles, catalog)), new THREE.Scene(), { makeLabel });
+    const fl = floorInfo(loft, loftFiles.house.floors);
     const msgs = [floorProblem(loft.records['coffee-table'], { pos: [1.7, 9.2], rotY: 0, level: 1 }, fl), floorProblem(loft.records['coffee-table'], { pos: [2.4, 5.0], rotY: 0, level: 2 }, fl)];
     expect(msgs).toEqual(['超出 1F 楼板范围', '落在楼梯井 / 楼板开洞上方（这里没有楼板）']);
     expect(msgs.join()).not.toMatch(/入户墙|2F 才有/);
@@ -234,7 +235,7 @@ describe('one-floor houses', () => {
     expect(r.G.f2.children).toHaveLength(0);
     expect(r.heightAt(3, 2.5, 5)).toBe(0);
     expect(r.upstairs).toBe(Infinity);
-    expect(buildLayout(clone(composeLayout(projects['aoyuan-loft'], catalog)), new THREE.Scene(), { makeLabel }).upstairs).toBe(2); // the loft: 2F floor 2.8 − 0.8, as before
+    expect(buildLayout(clone(composeLayout(loftFiles, catalog)), new THREE.Scene(), { makeLabel }).upstairs).toBe(2); // the loft: 2F floor 2.8 − 0.8, as before
   });
 });
 

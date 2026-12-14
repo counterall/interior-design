@@ -181,7 +181,7 @@ describe('heightAt (walking floor)', () => {
     expect(h(1, 10, 2.8)).toBeCloseTo(2.98);
     expect(h(1, 10, 0)).toBe(0);
   });
-  it('real project (aoyuan-loft): every walk spot stands on its floor height', () => {
+  it('real project (aoyuan-loft, fixture furniture): every walk spot stands on its floor height', () => {
     const r = buildLayout(realLayout, new THREE.Scene(), { makeLabel });
     for (const [k, s] of Object.entries(realLayout.walkSpots)) {
       const cur = s.level === 2 ? 2.8 : 0;
@@ -191,7 +191,7 @@ describe('heightAt (walking floor)', () => {
 });
 
 describe('real layout', () => {
-  it('builds the real project (same counts as the old builder.js and layout.json; the 1b recess-mirror split moves a mesh, not adds one; +1 for its black backing, Kan 2026-12-12)', () => {
+  it('builds the real project: live house + fixture furniture (same counts as the old builder.js and layout.json; the 1b recess-mirror split moves a mesh, not adds one; +1 for its black backing, Kan 2026-12-12)', () => {
     const scene = new THREE.Scene();
     const r = buildLayout(realLayout, scene, { makeLabel });
     let meshes = 0; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes++; });
