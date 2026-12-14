@@ -175,7 +175,7 @@ await withSite(target, async site => {
   const ls2 = await store();
   check('edits stored per scheme', !!ls2[`interior-design:v2:${P}:edits`] && !!ls2[`interior-design:v2:${P}~${sidA}:edits`]);
 
-  // ---- 清单 对比 (the scheme drops one of the 2 bedside tables: one HATTASEN less) ----
+  // ---- 清单 对比 (the scheme drops the bedside table: one HATTASEN less) ----
   await editOn();
   await p.evaluate(() => { const v = window.__dbg.viewer; v.selectItem('bedside'); v.deleteSel(); });
   await p.click('#shop');
@@ -185,7 +185,7 @@ await withSite(target, async site => {
   const money = t => Number(t.replace(/[^\d.-]/g, ''));
   const rows = await p.$$eval('#shop-compare-rows li', ls => ls.map(l => l.getAttribute('data-cmp') + ' ' + l.textContent));
   check('对比: the other\'s 要买合计, a negative difference = the two totals', money(totalMain) > money(totalA) && (await text('#shop-compare-result')).includes('当前方案少') && Math.abs(money(totalMain) - money(diff) - money(totalA)) < 0.01, JSON.stringify({ totalA, totalMain, diff }));
-  check('对比: the product whose quantity differs', rows.length === 1 && rows[0].startsWith('hattasen-bedside-table|buy') && rows[0].includes('当前 1') && rows[0].includes(' 2'), rows.join('; '));
+  check('对比: the product whose quantity differs', rows.length === 1 && rows[0].startsWith('hattasen-bedside-table|buy') && rows[0].includes('当前 0') && rows[0].includes(' 1'), rows.join('; '));
   await shot('scheme-compare');
   await p.click('#shop-close');
 
