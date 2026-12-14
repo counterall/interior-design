@@ -110,6 +110,12 @@
       "priceNote": "高床架 白色，含 LURÖY 床板条，不含床垫（会员价 ¥1,199 至 2027-01-05）"
     },
     {
+      "id": "malm-bed-160x200",
+      "name": "MALM 床",
+      "size": "160×200",
+      "priceNote": "ikea.cn 没有 160×200（2026-12-14 查：MALM 高床架只有 150×200 ¥1,299 和 180×200 ¥1,499），待 Kan 定"
+    },
+    {
       "id": "hattasen-bedside-table",
       "name": "HATTÅSEN 床头桌",
       "price": 129,
@@ -268,6 +274,23 @@
       "price": 129,
       "priceDate": "2026-12-13",
       "url": "https://www.ikea.cn/cn/zh/p/skadis-si-kao-di-si-dong-dong-ban-bai-se-90321619/"
+    },
+    {
+      "id": "micke-desk-105x50",
+      "name": "MICKE 书桌 白色",
+      "size": "105×50",
+      "price": 699,
+      "priceDate": "2026-12-14",
+      "url": "https://www.ikea.cn/cn/zh/p/micke-mi-ke-shu-zhuo-bai-se-80354276/",
+      "priceNote": "会员价 ¥599 至 2027-01-05"
+    },
+    {
+      "id": "utklassning-gaming-chair",
+      "name": "UTKLASSNING 电竞椅 煤黑色/黑色",
+      "price": 999,
+      "priceDate": "2026-12-14",
+      "url": "https://www.ikea.cn/cn/zh/p/utklassning-wu-la-si-ning-dian-jing-yi-ge-lai-nai-si-mei-hei-se-hei-se-40629046/",
+      "priceNote": "MATCHSPEL 在 ikea.cn 没有卖，换成黑色的 UTKLASSNING"
     }
   ]
 }

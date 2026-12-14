@@ -119,7 +119,7 @@ describe('loft-specific UI comes from the data', () => {
     expect(spotButtons({ b: { x: 0, z: 0, level: 1, yaw: 0, pitch: 0, label: 'B' }, a: { x: 0, z: 0, level: 1, yaw: 0, pitch: 0 }, c: { x: 0, z: 0, level: 1, yaw: 0, pitch: 0, label: 'C' } }))
       .toEqual([['b', 'B'], ['c', 'C']]);
     expect(spotButtons(projects['aoyuan-loft'].house.walkSpots)).toEqual([
-      ['entry', '入户'], ['living', '餐厅看客厅'], ['corridor', '2F 走廊'], ['nook', '读书角'], ['seat', '坐在 POÄNG 上'], ['bedroom', '卧室'],
+      ['entry', '入户'], ['living', '餐厅看客厅'], ['corridor', '2F 走廊'], ['nook', '读书角'], ['sofa', '坐在沙发上'], ['bedroom', '卧室'],
       ['sofawall', '看沙发墙'], ['bedview', '床上看对面墙'], ['dining', '看餐桌'], ['mirror', '看穿衣镜'], ['bedwindow', '卧室窗角暖气片'],
       ['pillar', '走廊柱 + 画墙'], ['shoes', '看鞋柜 + 入户'], ['wardrobe', '衣帽区'],
     ]);
