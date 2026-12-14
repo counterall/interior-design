@@ -252,7 +252,14 @@
           "mat": "dark",
           "note": "fridge: door / body seam (dining side)"
         },
-        {"t": "box", "x": [0.62, 0.675], "y": [1.835, 1.845], "z": [4.51, 5.12], "mat": "dark", "note": "fridge: top edge trim"},
+        {
+          "t": "box",
+          "x": [0.62, 0.674],
+          "y": [1.84, 1.848],
+          "z": [4.512, 5.118],
+          "mat": "dark",
+          "note": "fridge: top edge trim"
+        },
         {"t": "box", "x": [0.62, 0.672], "y": [0.02, 0.075], "z": [4.53, 5.1], "mat": "black", "note": "fridge: vent grille"},
         {
           "t": "box",
