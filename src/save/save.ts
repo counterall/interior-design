@@ -1,9 +1,11 @@
-// 保存到 GitHub (phase 4a): the editor's unsaved Edits v2 -> one commit on main that changes the open scheme's file only
-// (projects/<id>/furniture.json for the main scheme, projects/<id>/schemes/<sid>.json for the others, src/schemes.ts).
-//   1. read the scheme's file at main (Contents API: text + blob sha)
+// 保存到 GitHub (phase 4a): the editor's unsaved Edits v2 -> one commit on a branch that changes the open scheme's file only
+// (projects/<id>/furniture.json for the main scheme, projects/<id>/schemes/<sid>.json for the others, src/schemes.ts). The UI
+// runs every action on the editor branch editor/<projectId> through src/save/pr.ts viaPr (issue #46: saves go to a PR, never
+// straight to main); `branch` defaults to main only for tests and tools.
+//   1. read the scheme's file at the branch (Contents API: text + blob sha)
 //   2. applyEdits (src/edit/apply.ts, the same step as `npm run apply-edits`)
 //   3. conflicts (the repo changed an edited item since the edit) -> returned for the dialog unless skipConflicts
-//   4. validate the result against the remote catalog/ + project/house at main: zod (lazy import: zod stays out of the main
+//   4. validate the result against the remote catalog/ + project/house at the branch: zod (lazy import: zod stays out of the main
 //      bundle) + crossCheck, like tools/apply-edits.ts; any error -> nothing is committed
 //   5. formatJson; equal to the remote text -> nothing to commit
 //   6. PUT with the blob sha; 409 (the file changed meanwhile) -> the whole flow once more (applyEdits reconciles per item)
@@ -160,7 +162,7 @@ async function validate(o: Pick<SaveOpts, 'client' | 'schemas'>, branch: string,
 }
 
 /**
- * 另存为新方案: the open scheme at main + the unsaved edits (the same conflict step and validation as 保存) as a new scheme
+ * 另存为新方案: the open scheme at the branch + the unsaved edits (the same conflict step and validation as 保存) as a new scheme
  * projects/<id>/schemes/<sid>.json named `name` ("$schema" rewritten for the folder). The file is created with a PUT without sha;
  * 422 (the sid is taken in the repo) -> another sid, at most 5 times. Always a commit, even without edits (a plain copy).
  */
@@ -202,9 +204,10 @@ export async function repoNames(client: GitHubClient, projectId: string, branch:
 }
 const nameTaken = (n: string) => ({ status: 'invalid' as const, errors: [`仓库里已经有叫「${n}」的方案了（可能是别的设备刚建的），请换一个名字`] });
 
-export type FileResult = { status: 'done'; commitSha: string; committerDate: string; furniture?: FurnitureFile } | Extract<SaveResult, { status: 'invalid' | 'error' }>;
+/** message: the commit's message (none when nothing was committed: a scheme that was already deleted) */
+export type FileResult = { status: 'done'; commitSha: string; committerDate: string; furniture?: FurnitureFile; message?: string } | Extract<SaveResult, { status: 'invalid' | 'error' }>;
 
-/** 改名: the scheme's file at main with a new "name" (zod-checked), PUT with its sha (409 -> once more) */
+/** 改名: the scheme's file at the branch with a new "name" (zod-checked), PUT with its sha (409 -> once more) */
 export async function renameScheme(o: { client: GitHubClient; projectId: string; schemeId: string; name: string; branch?: string; schemas?: () => Promise<Schemas> }): Promise<FileResult> {
   const branch = o.branch ?? 'main', path = schemePath(o.projectId, o.schemeId), name = o.name.trim();
   return withRetry(path, async (): Promise<FileResult> => {
@@ -216,8 +219,9 @@ export async function renameScheme(o: { client: GitHubClient; projectId: string;
     if (!res.success) return { status: 'invalid', errors: res.error.issues.slice(0, 20).map(i => `${path}: ${i.path.join('.') || '(root)'}: ${i.message}`) };
     if ((await repoNames(o.client, o.projectId, branch, o.schemeId)).includes(name)) return nameTaken(name);
     const old = schemeName(json, o.schemeId);
-    const put = await o.client.putFile(path, { text: formatJson(furniture), sha: remote.sha, message: `方案改名：「${old}」→「${name}」`, branch });
-    return { status: 'done', ...put, furniture };
+    const message = `方案改名：「${old}」→「${name}」`;
+    const put = await o.client.putFile(path, { text: formatJson(furniture), sha: remote.sha, message, branch });
+    return { status: 'done', ...put, furniture, message };
   });
 }
 
@@ -234,7 +238,8 @@ export async function deleteScheme(o: { client: GitHubClient; projectId: string;
       await o.client.verify(); // throws when the token cannot see the repo at all
       return { status: 'done', commitSha: '', committerDate: new Date((o.now ?? Date.now)()).toISOString() };
     }
-    const del = await o.client.deleteFile(path, { sha, message: `删除方案「${o.name}」`, branch });
-    return { status: 'done', ...del };
+    const message = `删除方案「${o.name}」`;
+    const del = await o.client.deleteFile(path, { sha, message, branch });
+    return { status: 'done', ...del, message };
   });
 }
