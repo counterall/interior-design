@@ -1,8 +1,9 @@
 // E2E for 多方案 (several furniture layouts per house), Playwright Firefox against the built site with ?soft:
 //   node tools/schemetest.mjs <dist dir | site URL> [screenshot dir]
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
-// api.github.com and version.json are mocked with page routes (an in-memory repo built from the JSON files on disk; the deploy
-// never catches up, so created / deleted schemes stay pending / tombstoned on this device). Covers: the dropdown without a token
+// api.github.com and version.json are mocked with page routes (an in-memory repo built from the JSON files on disk; since issue
+// #46 every action commits to the branch editor/<project> and its PR, which is never merged, so created / deleted schemes stay
+// pending / tombstoned on this device; the in-memory files are the editor branch's, main is the files on disk). Covers: the dropdown without a token
 // (actions disabled with a hint); 另存为新方案 (PUT without sha, $schema + name, the new scheme opens from its saved base before
 // the deploy with the hash kept, the source's edits cleared); the created file passes check.ts; ?s switching keeps the hash and
 // autosaved edits stay per scheme; 清单 对比; 改名 (dropdown shows the new name before the deploy); 下载改动 carries the scheme id;
@@ -31,9 +32,11 @@ if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };
 
-// ---- the fake repo ----
+// ---- the fake repo: the editor branch's files (it starts as a copy of main), its ref and PRs ----
+const BRANCH = `editor/${P}`;
 const repo = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
-const reqs = [];
+const reqs = [], prs = [];
+let branchExists = false, branchOwn = 0;
 let commits = 0;
 /** one-shot hook on the next PUT (path -> a status to answer with instead, or nothing to go on) */
 let onPut = null;
@@ -44,14 +47,27 @@ await withSite(target, async site => {
   await ctx.route('https://api.github.com/**', async route => {
     const req = route.request(), u = new URL(req.url());
     const json = (status, v) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(v) });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, PUT, DELETE' } });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, PUT, DELETE, POST, PATCH' } });
     if (req.headers()['authorization'] !== `Bearer ${GOOD}`) return json(401, { message: 'Bad credentials' });
     if (u.pathname === '/repos/counterall/interior-design') return json(200, {});
+    const r = u.pathname.replace('/repos/counterall/interior-design', ''), method = req.method();
+    const prJson = x => ({ number: x.number, html_url: `https://github.com/counterall/interior-design/pull/${x.number}`, state: 'open', merged_at: null, mergeable_state: 'clean', head: { sha: 'b' + commits } });
+    if (r === '/git/ref/heads/main') return json(200, { object: { sha: 'main0' } });
+    if (r === `/git/ref/heads/${BRANCH}`) return branchExists ? json(200, { object: { sha: 'b' + commits } }) : json(404, { message: 'Not Found' });
+    if (r === '/git/refs' && method === 'POST') { branchExists = true; return json(201, {}); }
+    if (r.startsWith('/compare/')) return json(200, { ahead_by: branchOwn, behind_by: 0 });
+    if (r === '/pulls' && method === 'GET') return json(200, prs.map(prJson));
+    if (r === '/pulls' && method === 'POST') {
+      const body = JSON.parse(req.postData());
+      if (body.head !== BRANCH) return json(422, { message: 'Validation Failed' }); // the permission check
+      prs.push({ number: prs.length + 1, body }); return json(201, prJson(prs.at(-1)));
+    }
+    if (/^\/pulls\/\d+$/.test(r)) return json(200, prJson({ number: Number(r.split('/')[2]) }));
     const m = u.pathname.match(/^\/repos\/counterall\/interior-design\/contents\/(.+)$/);
     const p = m && decodeURIComponent(m[1]), f = p && repo.get(p);
     const body = req.postData() ? JSON.parse(req.postData()) : undefined;
-    reqs.push({ method: req.method(), path: p, body });
-    const commit = () => ({ commit: { sha: 'c0ffee' + ++commits, committer: { date: new Date(Date.now() + 3600e3).toISOString().replace(/\.\d+Z$/, 'Z') } } });
+    reqs.push({ method: req.method(), path: p, body, ref: u.searchParams.get('ref') });
+    const commit = () => (branchOwn++, { commit: { sha: 'c0ffee' + ++commits, committer: { date: new Date(Date.now() + 3600e3).toISOString().replace(/\.\d+Z$/, 'Z') } } });
     if (req.method() === 'GET') {
       if (f) return json(200, { type: 'file', encoding: 'base64', content: b64(f.text), sha: f.sha });
       const kids = [...repo.keys()].filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/'));
@@ -119,12 +135,13 @@ await withSite(target, async site => {
   const put = reqs.find(r => r.method === 'PUT');
   const sidA = await sidOf();
   check('另存为: one PUT without sha to schemes/<sid>.json', !!put && !put.body.sha && put.path === `projects/${P}/schemes/${sidA}.json` && /^s-[a-z0-9]+$/.test(sidA || ''), JSON.stringify({ path: put?.path, sha: put?.body?.sha, sidA }));
+  check(`另存为: on ${BRANCH} (reads too), and a PR opened with the commit message as its body`, put.body.branch === BRANCH && reqs.filter(q => q.method === 'GET' && q.ref).every(q => q.ref === BRANCH) && prs.length === 1 && prs[0].body.body === put.body.message && prs[0].body.base === 'main');
   const fileA = JSON.parse(repo.get(put.path).text);
   check('另存为: name, $schema rewritten, the edit included', fileA.name === '沙发靠窗' && fileA.$schema === '../../../schema/scheme.schema.json' && near(fileA.items.find(i => i.id === 'sofa').pos[0], s1.pos[0]));
   check('另存为: main\'s furniture.json untouched', repo.get(FUR).text === fs.readFileSync(path.join(root, FUR), 'utf8'));
   check('the new scheme opens before the deploy (hash kept)', (await p.evaluate(() => location.hash)) === '#plan-f1' && (await p.inputValue('#scheme')) === sidA && near((await pose('sofa')).pos[0], s1.pos[0]) && (await count()) === 0);
-  check('… listed as pending', (await options()).find(o => o.v === sidA)?.t === '沙发靠窗（网站更新中）');
-  check('… deploy banner', (await text('#deploy-status span'))?.includes('网站更新中'));
+  check('… listed as pending', (await options()).find(o => o.v === sidA)?.t === '沙发靠窗（PR 待合并）');
+  check('… banner: 已提交到 PR #1', (await text('#deploy-status span')) === '已提交到 PR #1 · 合并后生效', await text('#deploy-status span'));
   const ls = await store();
   check('… pending in the index + saved base under <pid>~<sid>', !!JSON.parse(ls[`interior-design:v2:${P}:schemes`]).pending[sidA] && !!ls[`interior-design:v2:${P}~${sidA}:saved`]);
   check('… the source\'s unsaved edits are cleared', ls[`interior-design:v2:${P}:edits`] === undefined);
@@ -188,7 +205,7 @@ await withSite(target, async site => {
   await ready();
   const rput = reqs.filter(r => r.method === 'PUT').at(-1);
   check('改名: PUT with the sha', rput.path === put.path && rput.body.sha === shaRename && JSON.parse(repo.get(put.path).text).name === '沙发靠窗 B');
-  check('改名: the dropdown shows it before the deploy; the edits are kept', (await options()).find(o => o.v === sidA)?.t === '沙发靠窗 B（网站更新中）' && (await count()) === 2);
+  check('改名: the dropdown shows it before the deploy; the edits are kept', (await options()).find(o => o.v === sidA)?.t === '沙发靠窗 B（PR 待合并）' && (await count()) === 2);
 
   // ---- 删除 ----
   await choose('delete');
@@ -199,7 +216,7 @@ await withSite(target, async site => {
   await Promise.all([p.waitForEvent('load'), p.click('#scheme-delete-ok')]);
   await ready();
   const del = reqs.find(r => r.method === 'DELETE');
-  check('删除: DELETE with the sha', del?.path === put.path && del.body.sha === shaBefore && !repo.has(put.path));
+  check('删除: DELETE with the sha, on the editor branch, same PR', del?.path === put.path && del.body.sha === shaBefore && del.body.branch === BRANCH && !repo.has(put.path) && prs.length === 1);
   const ls3 = await store();
   check('删除: back on main, scheme hidden', (await sidOf()) === null && !(await options()).some(o => o.v === sidA));
   check('删除: its keys are gone, tombstone stored', !ls3[`interior-design:v2:${P}~${sidA}:edits`] && !ls3[`interior-design:v2:${P}~${sidA}:saved`] && !!JSON.parse(ls3[`interior-design:v2:${P}:schemes`]).deleted[sidA]);
@@ -282,7 +299,7 @@ await withSite(target, async site => {
   await p.evaluate(k => localStorage.removeItem(k), `interior-design:v2:${P}~${sidB}:saved`);
   await open(`&s=${sidB}`, 'plan-f1');
   check('pending scheme without its saved base: main opens with a note', (await p.inputValue('#scheme')) === 'main' && (await count()) === 0 && (await text('#editnotes'))?.includes('方案「沙发靠窗」还没有出现在网站上，已打开主方案'), await text('#editnotes'));
-  check('… still listed as pending', (await options()).find(o => o.v === sidB)?.t === '沙发靠窗（网站更新中）');
+  check('… still listed as pending', (await options()).find(o => o.v === sidB)?.t === '沙发靠窗（PR 待合并）');
   await shot('scheme-pending-no-base');
 
   check('no page errors', !errs.filter(e => !/WebGL|webgl/.test(e)).length, errs.join(' | ').slice(0, 300));

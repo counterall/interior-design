@@ -3,15 +3,16 @@
 // unless ?s=<sid> asks for another one. Everything stored in the browser is keyed by a storage id: the project id for main
 // (the keys from before schemes, no migration), "<projectId>~<sid>" for the others.
 //
-// A scheme created or deleted on this device is in the repo before the Pages deploy has it (~1–2 min), so a small local index
+// A scheme created or deleted on this device is on the editor branch / in a PR before the bundle has it, so a small local index
 // (interior-design:v2:<projectId>:schemes) remembers pending schemes (created here, not bundled yet: they open from their saved
-// base) and tombstones (deleted here, maybe still bundled: hidden). Entries go once the bundle is at least as new as their commit
-// (isLive) or after SAVED_TTL, like the saved base (src/save/savedBase.ts).
+// base) and tombstones (deleted here, maybe still bundled: hidden). Entries follow the saved base's rules (src/save/savedBase.ts
+// fate): kept while their PR is open, gone once the bundle has the commit / the PR's merge commit, when the PR was closed
+// unmerged, or after the TTL.
 // Pure: no DOM besides the injected storage; erasable TS with .ts import extensions (check.ts and tools/ import it under node).
 import type { BuildInfo } from './buildInfo.ts';
 import type { FurnitureFile } from './project.ts';
 import type { StorageLike } from './edit/store.ts';
-import { SAVED_TTL, isLive } from './save/savedBase.ts';
+import { fate, validPr, type PrStates } from './save/savedBase.ts';
 
 export const MAIN = 'main';
 export const MAIN_NAME = '主方案';
@@ -53,7 +54,8 @@ export function nameProblem(name: string, taken: string[]): string | null {
 }
 
 // ---- the local index ----
-export interface CommitInfo { commitSha: string; committerDate: string; savedAt: number }
+/** pr: the PR the commit is in (issue #46) */
+export interface CommitInfo { commitSha: string; committerDate: string; savedAt: number; pr?: number }
 export interface SchemeIndex {
   /** created on this device, maybe not bundled yet: opens from its saved base */
   pending: Record<string, CommitInfo & { name: string }>;
@@ -65,7 +67,7 @@ export const emptyIndex = (): SchemeIndex => ({ pending: {}, deleted: {} });
 
 const isInfo = (v: unknown): v is CommitInfo => {
   const o = v as CommitInfo;
-  return !!o && typeof o === 'object' && typeof o.commitSha === 'string' && typeof o.committerDate === 'string' && typeof o.savedAt === 'number' && Number.isFinite(o.savedAt);
+  return !!o && typeof o === 'object' && typeof o.commitSha === 'string' && typeof o.committerDate === 'string' && typeof o.savedAt === 'number' && Number.isFinite(o.savedAt) && validPr(o.pr);
 };
 /** the stored index (unreadable entries dropped; never throws) */
 export function readIndex(storage: StorageLike | null, projectId: string): SchemeIndex {
@@ -78,7 +80,7 @@ export function readIndex(storage: StorageLike | null, projectId: string): Schem
   for (const [sid, v] of Object.entries(o?.pending ?? {})) if (isSid(sid) && isInfo(v) && typeof v.name === 'string' && v.name) idx.pending[sid] = v;
   for (const [sid, v] of Object.entries(o?.deleted ?? {})) if (isSid(sid) && isInfo(v)) {
     const name = (v as { name?: unknown }).name;
-    idx.deleted[sid] = { commitSha: v.commitSha, committerDate: v.committerDate, savedAt: v.savedAt, ...(typeof name === 'string' && name ? { name } : {}) };
+    idx.deleted[sid] = { commitSha: v.commitSha, committerDate: v.committerDate, savedAt: v.savedAt, ...(v.pr !== undefined ? { pr: v.pr } : {}), ...(typeof name === 'string' && name ? { name } : {}) };
   }
   return idx;
 }
@@ -90,11 +92,12 @@ export function writeIndex(storage: StorageLike | null, projectId: string, idx: 
     return true;
   } catch { return false; }
 }
-/** drop the entries the bundle caught up with (isLive: same commit or a newer build) or older than SAVED_TTL. A pending scheme
- *  the bundle already has is dropped too. Returns a new index */
-export function pruneIndex(idx: SchemeIndex, o: { bundled: Iterable<string>; build: BuildInfo; now?: number }): SchemeIndex {
+/** keep only the entries savedBase's fate keeps: drop those the bundle caught up with, whose PR was closed unmerged, or that
+ *  expired; an entry whose PR is open stays even when main has newer commits. A pending scheme the bundle already has is
+ *  dropped too. prs: the PR states fetched on load. Returns a new index */
+export function pruneIndex(idx: SchemeIndex, o: { bundled: Iterable<string>; build: BuildInfo; now?: number; prs?: PrStates }): SchemeIndex {
   const now = o.now ?? Date.now(), bundled = new Set(o.bundled), out = emptyIndex();
-  const keep = (v: CommitInfo) => !isLive(o.build, v) && now - v.savedAt <= SAVED_TTL;
+  const keep = (v: CommitInfo) => fate(o.build, v, o.prs, now) === 'keep';
   for (const [sid, v] of Object.entries(idx.pending)) if (!bundled.has(sid) && keep(v) && !Object.hasOwn(idx.deleted, sid)) out.pending[sid] = v;
   for (const [sid, v] of Object.entries(idx.deleted)) if (keep(v)) out.deleted[sid] = v;
   return out;

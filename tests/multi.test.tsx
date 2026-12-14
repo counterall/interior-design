@@ -10,6 +10,7 @@ import { collides, footprint, groupDragPoses, groupRect, groupRotate, poseOf, wa
 import { EditStore } from '../src/edit/store';
 import type { FurnitureItem } from '../src/project';
 import { PlanSvg, type PlanInput } from '../src/ui/Plan2D';
+import { DeployStatus, PrStatus, type SaveEnv } from '../src/ui/SaveDialog';
 
 const makeLabel = () => { const s = new THREE.Sprite(); s.userData.base = s.scale.clone(); return s; };
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -237,5 +238,18 @@ describe('2D plan: 多选 group', () => {
     expect(html).toContain('>900</text>');  // group → right wall
     expect(html).not.toContain('餐桌 · '); // the single-item card is not drawn
     expect(html).not.toContain('data-sel=');
+  });
+});
+
+describe('save banner: 已提交到 PR #n (issue #46)', () => {
+  const env: SaveEnv = { projectId: 'aoyuan-loft', projectName: '奥园', storage: null, saved: null, versionUrl: 'version.json' };
+  it('links 「PR #n」 to the PR; no deploy text; the Update branch hint only for dirty / behind', () => {
+    const html = renderToStaticMarkup(<DeployStatus env={{ ...env, pr: { number: 7, url: 'https://github.com/counterall/interior-design/pull/7', mergeable: 'clean' } }} />);
+    expect(html).toContain('<span>已提交到 <a class="prlink" href="https://github.com/counterall/interior-design/pull/7" target="_blank" rel="noreferrer">PR #7</a> · 合并后生效</span>');
+    expect(html).not.toContain('网站更新中');
+    expect(html).not.toContain('pr-update');
+    for (const m of ['dirty', 'behind']) expect(renderToStaticMarkup(<PrStatus env={env} pr={{ number: 7, mergeable: m }} />)).toContain('Update branch');
+    // no URL known (no token on load): the link is built from the number
+    expect(renderToStaticMarkup(<PrStatus env={env} pr={{ number: 8 }} />)).toContain('href="https://github.com/counterall/interior-design/pull/8"');
   });
 });

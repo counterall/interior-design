@@ -1,22 +1,30 @@
 name: Deploy to GitHub Pages
 
+# push to main: test, build and deploy (the github-pages environment waits for Kan's approval).
+# pull_request into main (the editor's saves, issue #46, and every other PR): the same tests and build, no deploy. The job is
+# called `build` so a ruleset on main can require it as a status check (docs/editor.md).
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# one group per ref: a PR's runs never queue behind the Pages deploy. Editor saves are one commit per file change, so a newer
+# push to the same PR cancels the run in progress; runs on main are never cancelled
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read   # configure-pages reads the Pages settings (on pushes to main only)
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,14 +40,20 @@ jobs:
           # view-only site (issue #43): set the repo-level Actions variable READ_ONLY = true (Settings → Secrets and variables →
           # Actions → Variables). Not an environment variable: this job has no `environment:` (github-pages needs approval)
           READ_ONLY: ${{ vars.READ_ONLY }}
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

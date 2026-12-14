@@ -99,6 +99,8 @@ button:disabled{opacity:.45;cursor:default}
 #deploy-status.failed{background:#b3261e}
 #deploy-status a{color:#fff}
 #deploy-status button{background:transparent;color:#fff;border:0;min-width:36px;min-height:36px}
+#deploy-status.pr{flex-wrap:wrap;width:max-content;max-width:min(520px,calc(100vw - 24px))}
+#deploy-status #pr-update{flex-basis:100%;order:3;line-height:1.4;color:#ffd27a;padding-bottom:4px}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
   #app,#plan2d,.panel,#hint,#walkpad,#editbar,#editnotes,#copybox,.savebox,.savebusy,#deploy-status,#shop-close,#shoplist .seg,#shoplist .sbtns{display:none!important}

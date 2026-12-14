@@ -4,11 +4,16 @@
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // api.github.com and the site's version.json are mocked with page routes (an in-memory repo built from the JSON files on disk), so
 // no token or network is needed. Covers: 保存 without a token opens ⚙ 保存设置; a bad token (401) and a good one; 忘记 token; 下载改动
-// (file name + content = the Edits v2 JSON); an error message (403 on the PUT); a save (PUT body: path, sha, branch, message,
-// UTF-8 content); the reload that follows (saved positions, 0 unsaved edits, saved base in localStorage); 网站更新中… -> 已上线 ✓
-// when version.json flips; a conflict (dialog lists the item, 下载冲突的改动 = only that entry, 只保存其余 commits the rest); a network
-// error; 仓库里已经有这些改动了 (no PUT, edits kept); saved base rules at load with a seeded localStorage (newer: used + the 10-min
-// failure banner with the Actions link; > 24 h: bundled file + note; failing crossCheck: bundled file + note; older: dropped).
+// (file name + content = the Edits v2 JSON); a token without the Pull requests permission (403 on the PR check: message, nothing
+// written); an error message (403 on the PUT); a save (issue #46: branch editor/<project> created at main, PUT body: path, sha,
+// branch, message, UTF-8 content; a PR into main opened; main untouched); the reload that follows (saved positions, 0 unsaved
+// edits, saved base with the PR number; banner 已提交到 PR #n with the link and the Update branch hint, no version.json polling);
+// a conflict (dialog lists the item, 下载冲突的改动 = only that entry, 只保存其余 commits the rest to the same PR); a network error;
+// 这些改动已经在 PR 里了 (no PUT, edits kept); saved base rules at load with a seeded localStorage (an old save without a PR: newer:
+// used + the 10-min failure banner with the Actions link; > 24 h: bundled file + note; failing crossCheck: bundled file + note;
+// older: dropped. With a PR: open -> kept although the bundle is newer; mergeable_state unknown on load -> asked again, the
+// Update branch hint appears for dirty; closed unmerged -> dropped with a note); after the closed PR, a save whose PR creation
+// fails (branch reset once, commit kept, 已提交到分支…但没有 PR box, reload on 知道了), then the retry (branch reused, PR #2).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';
@@ -29,12 +34,20 @@ if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };
 
-// ---- the fake repo ----
-const repo = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
-const puts = [];
-let commits = 0, failNextPut = 0, delayPut = 0, lastCommit = null, live = false, abortNext = false;
-const bundled = JSON.parse(repo.get(FUR).text); // what dist/ was built with
-const setFurniture = fn => { const f = JSON.parse(repo.get(FUR).text); fn(f); repo.set(FUR, { text: formatJson(f), sha: 'blob-other' + Date.now() }); };
+// ---- the fake repo: main, the editor branch (issue #46) and its pull requests ----
+const BRANCH = `editor/${project}`;
+const mainFiles = new Map(FILES.map((f, i) => [f, { text: fs.readFileSync(path.join(root, f), 'utf8'), sha: 'blob' + i }]));
+const mainText0 = mainFiles.get(FUR).text;
+let branchFiles = null, branchOwn = 0; // null: the branch does not exist yet; branchOwn: its commits that main does not have
+const filesAt = ref => (ref === BRANCH ? branchFiles : ref === 'main' ? mainFiles : null);
+/** the editor branch's furniture file once it exists, else main's (what the next save reads) */
+const repo = { get: p => (branchFiles ?? mainFiles).get(p) };
+const puts = [], prs = [], prPosts = [], versionReqs = [];
+let commits = 0, failNextPut = 0, delayPut = 0, lastCommit = null, live = false, abortNext = false, failPrCheck = 0, failPrCreate = 0, patches = 0, mergeable = 'behind';
+const bundled = JSON.parse(mainText0); // what dist/ was built with
+const bundledName = JSON.parse(mainFiles.get(`projects/${project}/project.json`).text).name;
+const setFurniture = fn => { const files = branchFiles ?? mainFiles, f = JSON.parse(files.get(FUR).text); fn(f); files.set(FUR, { text: formatJson(f), sha: 'blob-other' + Date.now() }); };
+const prJson = p => ({ number: p.number, html_url: `https://github.com/counterall/interior-design/pull/${p.number}`, state: p.state, merged_at: p.merged_at ?? null, merge_commit_sha: null, mergeable_state: mergeable, head: { sha: p.head, ref: BRANCH } });
 
 await withSite(target, async site => {
   const b = await firefox.launch();
@@ -42,26 +55,49 @@ await withSite(target, async site => {
   await ctx.route('https://api.github.com/**', async route => {
     const req = route.request(), u = new URL(req.url()), auth = req.headers()['authorization'];
     const json = (status, v, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...headers }, body: JSON.stringify(v) });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, PUT' } });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, PUT, POST, PATCH' } });
     if (abortNext) { abortNext = false; return route.abort('internetdisconnected'); }
     if (auth !== `Bearer ${GOOD}`) return json(401, { message: 'Bad credentials' });
     if (u.pathname === '/repos/counterall/interior-design') return json(200, { full_name: 'counterall/interior-design' });
-    const m = u.pathname.match(/^\/repos\/counterall\/interior-design\/contents\/(.+)$/);
-    const p = m && decodeURIComponent(m[1]), f = p && repo.get(p);
+    const r = u.pathname.replace('/repos/counterall/interior-design', ''), method = req.method();
+    const headSha = () => 'b' + commits;
+    if (r === `/git/ref/heads/${BRANCH}`) return branchFiles ? json(200, { object: { sha: headSha() } }) : json(404, { message: 'Not Found' });
+    if (r === '/git/ref/heads/main') return json(200, { object: { sha: 'main0' } });
+    if (r === '/git/refs' && method === 'POST') { branchFiles = new Map(mainFiles); branchOwn = 0; return json(201, {}); }
+    if (r === `/git/refs/heads/${BRANCH}` && method === 'PATCH') { patches++; branchFiles = new Map(mainFiles); branchOwn = 0; return json(200, {}); }
+    if (r.startsWith('/compare/')) return json(200, { ahead_by: branchOwn, behind_by: 0 });
+    if (r === '/pulls' && method === 'GET') return json(200, prs.filter(x => u.searchParams.get('state') === 'all' || x.state === 'open').reverse().map(prJson));
+    if (r === '/pulls' && method === 'POST') {
+      if (failPrCheck) return json(failPrCheck, { message: 'Resource not accessible by personal access token' });
+      const body = JSON.parse(req.postData());
+      if (body.head !== BRANCH) return json(422, { message: 'Validation Failed' }); // the permission check's impossible head
+      if (failPrCreate) return json(failPrCreate, { message: 'Server Error' }); // the editor branch's PR fails after the commit
+      prPosts.push(body);
+      const pr = { number: prs.length + 1, state: 'open', head: headSha() };
+      prs.push(pr);
+      return json(201, prJson(pr));
+    }
+    const pm = r.match(/^\/pulls\/(\d+)$/);
+    if (pm) { const pr = prs.find(x => x.number === Number(pm[1])); return pr ? json(200, prJson(pr)) : json(404, { message: 'Not Found' }); }
+    const m = r.match(/^\/contents\/(.+)$/);
+    const p = m && decodeURIComponent(m[1]);
+    const body = method === 'GET' ? null : JSON.parse(req.postData());
+    const files = filesAt(method === 'GET' ? u.searchParams.get('ref') : body.branch), f = p && files?.get(p);
     if (!f) return json(404, { message: 'Not Found' });
-    if (req.method() === 'GET') return json(200, { type: 'file', encoding: 'base64', content: b64(f.text).replace(/(.{60})/g, '$1\n'), sha: f.sha });
-    const body = JSON.parse(req.postData());
+    if (method === 'GET') return json(200, { type: 'file', encoding: 'base64', content: b64(f.text).replace(/(.{60})/g, '$1\n'), sha: f.sha });
     puts.push({ path: p, body });
     if (delayPut) { const ms = delayPut; delayPut = 0; await new Promise(r => setTimeout(r, ms)); }
     if (failNextPut) { const s = failNextPut; failNextPut = 0; return json(s, { message: 'Resource not accessible by personal access token' }); }
     if (body.sha !== f.sha) return json(409, { message: 'sha mismatch' });
     commits++;
     lastCommit = { sha: 'c0ffee' + commits, date: new Date(Date.now() + 3600e3 * commits).toISOString().replace(/\.\d+Z$/, 'Z') }; // newer than the bundle
-    repo.set(p, { text: Buffer.from(body.content, 'base64').toString('utf8'), sha: 'blob-new' + commits });
+    files.set(p, { text: Buffer.from(body.content, 'base64').toString('utf8'), sha: 'blob-new' + commits });
+    if (files === branchFiles) branchOwn++;
+    for (const pr of prs) if (pr.state === 'open') pr.head = headSha();
     return json(200, { content: {}, commit: { sha: lastCommit.sha, committer: { date: lastCommit.date } } });
   });
-  await ctx.route('**/version.json*', route => route.fulfill({ status: 200, contentType: 'application/json',
-    body: JSON.stringify(live && lastCommit ? lastCommit : { sha: 'bundle', date: '2000-01-01T00:00:00Z' }) }));
+  await ctx.route('**/version.json*', route => { versionReqs.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify(live && lastCommit ? lastCommit : { sha: 'bundle', date: '2000-01-01T00:00:00Z' }) }); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   p.on('dialog', d => d.accept());
@@ -111,6 +147,16 @@ await withSite(target, async site => {
   check('download: file name', new RegExp(`^${project}-改动-\\d{8}-\\d{4}\\.json$`).test(dl.suggestedFilename()), dl.suggestedFilename());
   check('download: content = the Edits v2 JSON (scheme main)', file === formatJson(edits), file.slice(0, 80));
 
+  // ---- a token without the Pull requests permission: 403 on the PR check, before anything is written ----
+  failPrCheck = 403;
+  await p.click('#save');
+  await p.waitForSelector('#save-msg');
+  check('PR permission 403: 没有保存 + Pull requests message', (await text('#save-msg')) === '没有保存' && /没有创建 PR 的权限.*Pull requests.*Read and write/.test(await text('#savebox')), await text('#savebox'));
+  check('PR permission 403: nothing written (no branch, no PUT), edits kept', branchFiles === null && puts.length === 0 && (await count()) === 1);
+  await shot('save-pr-forbidden');
+  await p.click('#savebox-close');
+  failPrCheck = 0;
+
   // ---- an error: 403 on the PUT ----
   failNextPut = 403; delayPut = 1500;
   await p.click('#save');
@@ -131,20 +177,23 @@ await withSite(target, async site => {
   await ready();
   const put = puts[nPuts];
   check('one commit', commits === 1 && puts.length === nPuts + 1);
-  check('PUT: furniture.json on main with the read sha', put?.path === FUR && put.body.branch === 'main' && put.body.sha === 'blob5', JSON.stringify({ path: put?.path, branch: put?.body.branch, sha: put?.body.sha }));
+  check(`PUT: furniture.json on ${BRANCH} with the read sha`, put?.path === FUR && put.body.branch === BRANCH && put.body.sha === 'blob5', JSON.stringify({ path: put?.path, branch: put?.body.branch, sha: put?.body.sha }));
+  check('main untouched', mainFiles.get(FUR).text === mainText0);
+  check('PR opened: 编辑器保存：<project>, head = the editor branch, base main, body = the change lines', prs.length === 1 && prPosts[0]?.title === `编辑器保存：${bundledName}` && prPosts[0].head === BRANCH && prPosts[0].base === 'main' && prPosts[0].body === put?.body.message, JSON.stringify(prPosts[0]));
   check('PUT: commit message', /^编辑器保存（方案「[^」]+」）：1 处改动\n\n移动 /.test(put?.body.message ?? '') && put.body.message.includes('（coffee-table）'), put?.body.message.split('\n')[2]);
   const saved = JSON.parse(repo.get(FUR).text), ct = saved.items.find(i => i.id === 'coffee-table');
   check('PUT: content has the move (UTF-8 names intact)', near(ct.pos[0], t1.pos[0]) && ct.name === repoItem('coffee-table').name && repo.get(FUR).text === formatJson(saved));
   check('reload: the table is at the saved place', near((await pose('coffee-table')).pos[0], t1.pos[0]) && near(await p.evaluate(() => window.__dbg.itemGroups['coffee-table'].position.x), t1.pos[0]));
   check('reload: 0 unsaved edits', (await count()) === 0 && (await p.evaluate(() => localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:edits`))) === null);
-  check('reload: saved base stored', (await p.evaluate(() => JSON.parse(localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:saved`) || 'null')?.commitSha)) === lastCommit.sha);
+  const savedNow = await p.evaluate(() => JSON.parse(localStorage.getItem(`interior-design:v2:${new URLSearchParams(location.search).get('p')}:saved`) || 'null'));
+  check('reload: saved base stored with the PR number', savedNow?.commitSha === lastCommit.sha && savedNow?.pr === 1, JSON.stringify({ sha: savedNow?.commitSha, pr: savedNow?.pr }));
   await p.waitForSelector('#deploy-status');
-  check('deploy banner: 网站更新中…', (await text('#deploy-status span')) === '已保存 · 网站更新中…', await text('#deploy-status span'));
-  await shot('deploy-pending');
-  live = true;
-  await p.waitForFunction(() => document.querySelector('#deploy-status span')?.textContent === '已上线 ✓', null, { timeout: 25000 }).catch(() => {});
-  check('deploy banner flips to 已上线 ✓ (version.json)', (await text('#deploy-status span')) === '已上线 ✓');
-  await shot('deploy-live');
+  check('banner: 已提交到 PR #1 · 合并后生效', (await text('#deploy-status span')) === '已提交到 PR #1 · 合并后生效', await text('#deploy-status span'));
+  check('banner: links to the PR', (await p.getAttribute('#deploy-status a.prlink', 'href')) === 'https://github.com/counterall/interior-design/pull/1');
+  check('banner: mergeable_state behind -> the Update branch hint', (await text('#pr-update'))?.includes('Update branch'), await text('#deploy-status'));
+  await p.waitForTimeout(1000);
+  check('no version.json polling for a PR save', versionReqs.length === 0, versionReqs.join(' '));
+  await shot('pr-banner');
   check('t0 → t1 was a real move', !near(t0.pos[0], t1.pos[0]));
 
   // ---- conflict: someone moved the sofa in the repo since our edit ----
@@ -168,7 +217,7 @@ await withSite(target, async site => {
   check('下载冲突的改动 = only the sofa move', cf.version === 2 && Object.keys(cf.moves).join() === 'sofa' && !Object.keys(cf.added).length && !Object.keys(cf.deleted).length);
   await Promise.all([p.waitForEvent('load'), p.click('#conflict-save-rest')]);
   await ready();
-  check('只保存其余: one more commit', commits === 2);
+  check('只保存其余: one more commit, on the same branch and PR (no new PR)', commits === 2 && puts.at(-1).body.branch === BRANCH && prs.length === 1 && prPosts.length === 1);
   check('只保存其余: message has the lamp only', /^编辑器保存（方案「[^」]+」）：1 处改动/.test(puts.at(-1).body.message) && puts.at(-1).body.message.includes('floor-lamp-music') && !puts.at(-1).body.message.includes('（sofa）'));
   check('repo: lamp moved, sofa = their move', near(repoItem('floor-lamp-music').pos[1], l0.pos[1] + 0.02) && near(repoItem('sofa').pos[0], theirSofa));
   check('reload: lamp at the saved place, sofa = the repo\'s, 0 edits', near((await pose('floor-lamp-music')).pos[1], l0.pos[1] + 0.02) && near((await pose('sofa')).pos[0], theirSofa) && (await count()) === 0);
@@ -200,7 +249,7 @@ await withSite(target, async site => {
   const nCommits = commits;
   await p.click('#save');
   await p.waitForSelector('#save-msg');
-  check('repo already has it: message', (await text('#save-msg')) === '仓库里已经有这些改动了', await text('#savebox'));
+  check('repo already has it: message + the PR link', (await text('#save-msg')) === '这些改动已经在 PR 里了' && (await p.getAttribute('#save-pr a', 'href')) === 'https://github.com/counterall/interior-design/pull/1', await text('#savebox'));
   check('repo already has it: no PUT, edits kept, no reload', commits === nCommits && puts.length === nPuts3 && (await count()) === 1);
   await shot('save-nothing-to-commit');
   await p.click('#savebox-close');
@@ -242,6 +291,63 @@ await withSite(target, async site => {
   // the bundle already has the saved commit (version.json sha = bundle sha) -> dropped silently
   await seed(savedWith(moveCt, { committerDate: '2000-01-01T00:00:00Z' }));
   check('older than the bundle: dropped silently, bundled file', (await savedKeyVal()) === null && near((await pose('coffee-table')).pos[0], bundledCt.pos[0]) && !(await notesText()));
+
+  // with a PR (issue #46): open -> kept even though the bundle is newer than the commit (main moved on), banner with the PR
+  mergeable = 'clean';
+  await seed(savedWith(moveCt, { committerDate: '2000-01-01T00:00:00Z', pr: 1 }));
+  check('PR open: saved base kept although the bundle is newer', (await savedKeyVal()) !== null && near((await pose('coffee-table')).pos[0], bundledCt.pos[0] + 0.25));
+  check('PR open: banner, no Update branch hint for clean', (await text('#deploy-status span')) === '已提交到 PR #1 · 合并后生效' && !(await p.$('#pr-update')));
+  // GitHub has not computed mergeable_state yet on load ('unknown'): the banner asks again (3 s apart) and shows the hint for dirty
+  mergeable = 'unknown';
+  await seed(savedWith(moveCt, { committerDate: '2000-01-01T00:00:00Z', pr: 1 }));
+  check('PR mergeable unknown on load: banner without the hint', (await text('#deploy-status span')) === '已提交到 PR #1 · 合并后生效' && !(await p.$('#pr-update')));
+  mergeable = 'dirty';
+  await p.waitForSelector('#pr-update', { timeout: 12000 }).catch(() => {});
+  check('PR mergeable unknown -> asked again -> dirty: the Update branch hint appears', (await p.$('#pr-update')) !== null && (await text('#pr-update'))?.includes('Update branch'), await text('#deploy-status'));
+  await shot('pr-banner-update-branch');
+  // still unknown on load, and the PR gets closed meanwhile: the banner goes away
+  mergeable = 'unknown';
+  await seed(savedWith(moveCt, { committerDate: '2000-01-01T00:00:00Z', pr: 1 }));
+  const shownFirst = !!(await p.$('#deploy-status'));
+  prs[0].state = 'closed';
+  await p.waitForSelector('#deploy-status', { state: 'detached', timeout: 12000 }).catch(() => {});
+  check('PR closed while the banner retries: the banner hides', shownFirst && !(await p.$('#deploy-status')));
+  prs[0].state = 'open'; mergeable = 'clean';
+  // closed without merging -> dropped with a note, the bundled (main) version
+  prs[0].state = 'closed';
+  await seed(savedWith(moveCt, { pr: 1 }));
+  check('PR closed unmerged: bundled furniture.json, saved base dropped, no banner', near((await pose('coffee-table')).pos[0], bundledCt.pos[0]) && (await savedKeyVal()) === null && !(await p.$('#deploy-status')));
+  check('PR closed unmerged: note', /PR #1 没有合并就关闭了/.test(await notesText()), await notesText());
+  await shot('pr-closed-note');
+
+  // ---- PR creation fails after the commit (PR #1 is closed: the branch is reset first) -> box, reload on 知道了; the retry ----
+  const nCommits4 = commits, nPatches = patches;
+  failPrCreate = 500;
+  await p.evaluate(() => window.__dbg.viewer.setEdit(true));
+  await nudge('coffee-table', 'r', 2);
+  const t2 = await pose('coffee-table');
+  await p.click('#save');
+  await p.waitForSelector('#save-msg');
+  check('PR creation fails: 已提交到分支 editor/<project>，但没有 PR + the retry hint', (await text('#save-msg')) === `已提交到分支 ${BRANCH}，但没有 PR` && /PR 没有创建成功.*下次保存/.test(await text('#savebox')), await text('#savebox'));
+  check('PR creation fails: closed PR -> branch reset once, one commit on the branch, main untouched, no new PR', patches === nPatches + 1 && commits === nCommits4 + 1 && puts.at(-1).body.branch === BRANCH && prs.length === 1 && mainFiles.get(FUR).text === mainText0);
+  check('PR creation fails: no reload before 知道了', (await p.isVisible('#savebox')) && near((await pose('coffee-table')).pos[0], t2.pos[0]));
+  await shot('save-pr-create-failed');
+  const nVersion = versionReqs.length;
+  await Promise.all([p.waitForEvent('load'), p.click('#savebox-close')]);
+  await ready();
+  const savedFail = JSON.parse((await savedKeyVal()) || 'null');
+  check('PR creation fails: 知道了 reloads; saved base without a PR number, the table at the saved place, 0 edits', savedFail?.commitSha === lastCommit.sha && savedFail?.pr === undefined && near((await pose('coffee-table')).pos[0], t2.pos[0]) && (await count()) === 0, JSON.stringify({ sha: savedFail?.commitSha, pr: savedFail?.pr }));
+  check('PR creation fails: the saved base names the branch; banner says 已提交到分支 …还没有 PR (not 网站更新中), no version.json polling', savedFail?.branch === BRANCH && (await text('#deploy-status span'))?.startsWith(`已提交到分支 ${BRANCH}，还没有 PR`) && versionReqs.length === nVersion, (await text('#deploy-status')) + ' ' + versionReqs.length);
+  await shot('save-pr-create-failed-reloaded');
+  failPrCreate = 0;
+  await p.evaluate(() => window.__dbg.viewer.setEdit(true));
+  await nudge('coffee-table', 'r');
+  await Promise.all([p.waitForEvent('load'), p.click('#save')]);
+  await ready();
+  check('retry: the branch is reused (no second reset), PR #2 opened from it', patches === nPatches + 1 && commits === nCommits4 + 2 && prs.length === 2 && prPosts.at(-1)?.head === BRANCH, JSON.stringify({ patches: patches - nPatches, prs: prs.length }));
+  await p.waitForSelector('#deploy-status');
+  check('retry: saved base with PR 2, banner 已提交到 PR #2', JSON.parse((await savedKeyVal()) || 'null')?.pr === 2 && (await text('#deploy-status span')) === '已提交到 PR #2 · 合并后生效', await text('#deploy-status span'));
+  await shot('save-pr-retry-banner');
 
   // Firefox logs the aborted request of the network-error check as a CORS error
   const real = errs.filter(e => !/WebGL|webgl/.test(e) && !/CORS request did not succeed/.test(e));
