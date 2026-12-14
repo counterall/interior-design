@@ -84,7 +84,9 @@ function start(prs: PrStates) {
   for (const id of storedIds) {
     if (id === sto) continue;
     const v = readSaved(storage, id), f = v && fate(BUILD, v, prs);
-    if (f === 'live' || f === 'expired') try { storage!.removeItem(savedKey(id)); } catch { /* ignore */ }
+    // 'live' from the date fallback (PR state unknown: no token, no answer) is not trusted here: an open PR's base would go for good
+    const known = v?.pr === undefined || !!prs[v.pr];
+    if (f === 'expired' || (f === 'live' && known)) try { storage!.removeItem(savedKey(id)); } catch { /* ignore */ }
   }
   const furniture = base.saved?.furniture ?? (sid === MAIN ? picked.files.furniture : bundled[sid]);
   const files = { ...picked.files, furniture };
