@@ -28,6 +28,10 @@ jobs:
       - run: npm run check       # validate catalog/ + projects/*/ (zod + cross-file checks)
       - run: npm test            # vitest unit tests
       - run: npm run build       # vite build -> dist/ (base /interior-design/)
+        env:
+          # view-only site (issue #43): set the repo-level Actions variable READ_ONLY = true (Settings → Secrets and variables →
+          # Actions → Variables). Not an environment variable: this job has no `environment:` (github-pages needs approval)
+          READ_ONLY: ${{ vars.READ_ONLY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

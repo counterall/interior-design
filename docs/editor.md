@@ -4,6 +4,8 @@
 
 网站：https://counterall.github.io/interior-design/
 
+> **只读网站**：如果 GitHub Pages 是用 `READ_ONLY` 构建的（仓库设置里的 Actions 变量，见下面「只读构建」和 README「Read-only site」），网站只能看（3D / 2D / 漫游 / 清单 / 切换方案），没有编辑、保存、下载改动。这时编辑只在本机做：`npm run dev`，下面的说明都指本机打开的页面。
+
 ## 1. 编辑家具
 
 1. 打开网站，点 **2D 平面图**，再点底部工具栏的 **编辑**。
@@ -108,4 +110,5 @@ npm run apply-edits <文件>            # 按文件里的 "scheme" 改对应的�
 - 构建信息：`vite.config.ts` 把提交 sha（`GITHUB_SHA` 或 `git rev-parse HEAD`）和提交时间（`git log -1 --format=%cI`）写进代码（`src/buildInfo.ts`），并生成 `dist/version.json`。保存后每 15 秒带 `?t=` 和 `cache: 'no-store'` 读一次 version.json，最多 10 分钟。
 - 3D 编辑（phase 6）：`src/viewer.ts`（`pick3D`、`dragHit3D`、`applyMove`：拖动按 requestAnimationFrame 合并，每帧一次）、`src/three/pick3d.ts`（射线命中顺序）、`src/three/highlight.ts`（橙 / 红框，12 根细长方体，不参与射线和阴影）、`src/edit/geom.ts` `rayPlane` / `grabDelta`（射线和抓取平面的交点；与平面夹角 < 8°、在镜头后面、或远于 15 m 和 2.5 倍抓取点距离中较大的那个时，家具停在上一个位置）、`src/edit/model.ts` `wallDragPose` / `previewPlace`。测试：`tests/drag3d.test.ts`、`tools/edittest.mjs` 里的 "3d:" 检查。
 - 测试：`tests/save.test.ts`（单元）、`node tools/savetest.mjs dist [shots]`（E2E，模拟 api.github.com 和 version.json）。
+- 只读构建（issue #43）：环境变量 `READ_ONLY` = `true` / `1`（不分大小写，去掉空格；`src/buildInfo.ts` `parseReadOnly`）时，`vite.config.ts` 定义 `__READ_ONLY__`，`version.json` 带 `readOnly`。`src/main.tsx` 不用 localStorage（`storage = null`：不读自动保存、保存后的基准、方案索引，也不写；存着的键原样留着，也没有「浏览器不允许本地存储」提示），不传 `save`；`src/ui/App.tsx` 不显示 EditBar / DeployStatus / OrphanEdits，方案下拉框换成只能切换的 `SchemeSwitch`；`viewer.setEdit(true)` 无效。**设置方法**：GitHub 仓库 Settings → Secrets and variables → Actions → Variables → 新建**仓库级**变量 `READ_ONLY` = `true`（不要建在 `github-pages` 环境上：构建 job 没有声明 environment，环境变量传不到；声明了又会让构建也等审批）。本机：`READ_ONLY=true npm run dev` / `npm run build`；`.env` 文件不起作用。**隐藏按钮不等于安全**：真正防止保存的是 GitHub token（只存在粘贴过它的设备上）。测试：`tests/readonly.test.tsx`、`node tools/readonlytest.mjs [shots]`。
 - 多方案：`src/schemes.ts`（方案编号 `s-<毫秒 base36>`，永不重用；路径 `schemePath`；存储 id：主方案 = 项目 id，其他 = `<项目>~<编号>`，所以主方案的键和以前一样；`?s=` 的 `pickScheme`；本地索引 `interior-design:v2:<项目>:schemes` = `{pending, deleted}`：本机新建、网站还没有的方案（从保存后的基准打开），和本机删除、网站可能还有的方案（隐藏）；网站的版本 ≥ 那个提交、或超过 24 小时就清掉）、`src/save/save.ts`（`createScheme`：读当前方案 → 和保存一样的 `applyEdits` / 冲突 / 校验 → 改 `name` 和 `$schema` → 不带 sha 的 PUT，422 换一个编号重试；`renameScheme`；`deleteScheme`：带 sha 的 DELETE）、`src/ui/SchemeMenu.tsx`（下拉框和对话框）。测试：`tests/schemes.test.ts`、`node tools/schemetest.mjs dist [shots]`。

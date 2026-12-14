@@ -7,7 +7,7 @@ import { EditStore, legacyStorageKey, loadEdits, storageKey, type StorageLike } 
 import { composeLayout, itemComposer, type FurnitureFile, type FurnitureItem } from './project';
 import { buildLayout } from './three/builder';
 import * as THREE from 'three';
-import { BUILD } from './buildInfo';
+import { BUILD, READ_ONLY } from './buildInfo';
 import { crossCheck } from './validate';
 import { peekSaved, pickBase, savedKey } from './save/savedBase';
 import type { SaveEnv } from './ui/SaveDialog';
@@ -25,8 +25,10 @@ const picked = pickProject(location.search, projects);
 const projectId = picked.id;
 const bundled = picked.files.schemes ?? {};
 
+// READ_ONLY build (issue #43, e.g. GitHub Pages): view only. No storage at all: autosaved edits, saved bases and the local
+// scheme index on this device are ignored (and left as they are), so the page always shows the bundled (repo) version
 let storage: StorageLike | null = null;
-try { storage = window.localStorage; } catch { /* blocked: loadEdits reports it */ }
+if (!READ_ONLY) try { storage = window.localStorage; } catch { /* blocked: loadEdits reports it */ }
 
 // 多方案: the local index of schemes created / deleted on this device that the bundle does not reflect yet, pruned on every load
 const rawIndex = readIndex(storage, projectId);
@@ -70,7 +72,7 @@ const current = list.find(s => s.sid === sid) ?? { sid, name: furniture.name ?? 
 
 // a ?s= that could not be opened (deleted, unknown) whose autosaved edits are still on this device: offered as 下载改动
 let orphan: Orphan | undefined;
-if (choice.missing && storage) {
+if (choice.missing && storage && !READ_ONLY) {
   const id = storageId(projectId, choice.missing);
   try {
     const e = parseEdits(JSON.parse(storage.getItem(storageKey(id)) ?? 'null'));
@@ -93,7 +95,7 @@ const validate = (it: FurnitureItem) => {
   } catch (e) { return (e as Error).message; }
 };
 const loaded = storage ? loadEdits(storage, sto, Object.fromEntries(repo.map(i => [i.id, i])), { reserved, validate })
-  : { edits: undefined, notes: [], warning: '浏览器不允许本地存储：改动不会自动保存，关闭页面前请先「复制改动」', migrated: false };
+  : { edits: undefined, notes: [], warning: READ_ONLY ? null : '浏览器不允许本地存储：改动不会自动保存，关闭页面前请先「复制改动」', migrated: false };
 const store = new EditStore(repo, { edits: loaded.edits, storage, key: storageKey(sto), warning: loaded.warning, reserved });
 // write back the cleaned edits (entries equal to the repo or dropped with a note are gone); the v1 key goes only once v2 is written
 if (storage && store.persist() && loaded.migrated) { try { storage.removeItem(legacyStorageKey(sto)); } catch { /* keep it */ } }
@@ -101,7 +103,7 @@ if (storage && store.persist() && loaded.migrated) { try { storage.removeItem(le
 // composed like composeLayout does. Copies: the editor assigns pos / rotY on the viewer's items, never on the composed layout's
 const items = [...layout.items.filter(i => i.source !== 'furniture').map(i => ({ ...i })), ...store.ids().map(id => composer.item(store.item(id)!, 'furniture'))];
 const viewer = new Viewer({ ...layout, items }, store, { composer, scheme: { id: sid, name: current.name } });
-const save: SaveEnv = { projectId, schemeId: sid, schemeName: current.name, storage, saved: base.saved, versionUrl: import.meta.env.BASE_URL + 'version.json' };
+const save: SaveEnv | undefined = READ_ONLY ? undefined : { projectId, schemeId: sid, schemeName: current.name, storage, saved: base.saved, versionUrl: import.meta.env.BASE_URL + 'version.json' };
 // the scheme dropdown (always shown) and the 清单 对比: the other schemes' items (repo version or saved base)
 const others = list.filter(s => s.sid !== sid).flatMap(s => {
   const f = peekSaved(storage, storageId(projectId, s.sid), BUILD)?.furniture ?? (s.sid === MAIN ? picked.files.furniture : bundled[s.sid]);
@@ -115,4 +117,4 @@ const schemes: SchemeEnv = {
 // the title becomes a dropdown when there is more than one listed (not hidden) project (src/ui/App.tsx ProjectSwitcher)
 const listed = switcherProjects(projects);
 const switcher = listed.length < 2 ? undefined : { current: projectId, projects: listed, go: (id: string) => location.assign(projectUrl(location, id)) };
-createRoot(document.getElementById('root')!).render(<App viewer={viewer} notes={[...notes, ...loaded.notes]} shop={{ catalog, project: files.project, others }} save={save} schemes={schemes} orphan={orphan} name={files.project.name} switcher={switcher} />);
+createRoot(document.getElementById('root')!).render(<App viewer={viewer} notes={[...notes, ...loaded.notes]} shop={{ catalog, project: files.project, others }} save={save} schemes={schemes} orphan={orphan} readOnly={READ_ONLY} name={files.project.name} switcher={switcher} />);
