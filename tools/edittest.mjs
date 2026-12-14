@@ -1,6 +1,6 @@
 // E2E for the 2D furniture editor (phases 2a – 2d), Playwright Firefox against the built site with ?soft:
 // --project <id> (default aoyuan-loft) changes only the URL, storage keys and file paths: the checks use the loft's items.
-//   node tools/edittest.mjs <dist dir | site URL> [screenshot dir]
+//   node tools/edittest.mjs [dist dir | site URL] [screenshot dir]   (no site: builds the fixture site, preview.mjs siteArgs)
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
 // Mouse drag of the coffee table, synthetic touch drag (PointerEvent pointerType "touch": Playwright Firefox can only tap) of a
 // floor lamp, pan on empty floor, walk-collider probe, undo, autosave across a reload, 全部丢弃; then keyboard nudge / undo /
@@ -18,11 +18,11 @@
 // step / 全部丢弃 forms no group, redo of a group step from 2F, red member outlines, Edits v2 entries, leaving 2D).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
-import { projectArg, withSite } from './preview.mjs';
+import { projectArg, siteArgs, withSite } from './preview.mjs';
 
 // the checks use the default project's furniture (aoyuan-loft); --project only changes the URL and the storage keys
 const { args, project, query } = projectArg(process.argv.slice(2));
-const [target = 'dist', out] = args;
+const { target, out } = await siteArgs(args, 'edittest'); // default: the fixture site (README "Tests and live data")
 if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };

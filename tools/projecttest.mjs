@@ -1,5 +1,5 @@
 // E2E for 多项目 (phase 5), Playwright Firefox against the built site with ?soft:
-//   node tools/projecttest.mjs [dist dir | site URL] [screenshot dir]   (a dist dir is served with vite preview in this process)
+//   node tools/projecttest.mjs [dist dir | site URL] [screenshot dir]   (no site: the fixture site, preview.mjs siteArgs; a dist dir is served with vite preview in this process)
 // The hidden one-floor example (?p=demo-studio): no floor buttons, no 移到 2F, no ghost outline, #plan-f2 / #f2 / setMode(f2)
 // fall back to 1F, an unknown #walk- spot starts at entry,
 // walk buttons from house.json, autosave key / CSV / 下载改动 names use its id, the 清单 row link keeps ?p. Then: no ?p opens
@@ -8,15 +8,13 @@
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { withSite } from './preview.mjs';
+import { siteArgs, withSite } from './preview.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const json = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
+const { target, out, dataRoot } = await siteArgs(process.argv.slice(2), 'projecttest'); // default: the fixture site; dataRoot = the files it was built from
+const json = rel => JSON.parse(fs.readFileSync(path.join(dataRoot, rel), 'utf8'));
 const demo = { project: json('projects/demo-studio/project.json'), house: json('projects/demo-studio/house.json'), furniture: json('projects/demo-studio/furniture.json') };
 const loft = { project: json('projects/aoyuan-loft/project.json'), house: json('projects/aoyuan-loft/house.json') };
 
-const [target = 'dist', out] = process.argv.slice(2);
 if (out) fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };

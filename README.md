@@ -82,24 +82,24 @@ The fixtures are updated **by hand**, never refreshed from the live files (that 
 
 ### Browser checks (Playwright, Firefox)
 
-`tools/shot.mjs` and `tools/walktest.mjs` take a **dist directory or a site URL**. Given a directory they start `vite preview` in the same process, so the server and the browser run in one command (needed in sandboxes where each command has its own network):
+`tools/shot.mjs` takes a **dist directory or a site URL**. Given a directory it starts `vite preview` in the same process, so the server and the browser run in one command (needed in sandboxes where each command has its own network). The E2E tools (`walktest`, `edittest`, `listtest`, `savetest`, `schemetest`, `projecttest`, `readonlytest`) test the **fixture site** by default: they build it themselves from a temp copy of the repo with the frozen test furniture laid over `projects/<id>/` and every `projects/*/schemes/` removed (`buildFixtureSite()` in `tools/preview.mjs`; see [Tests and live data](#tests-and-live-data)), so an editor save cannot break them. Pass a dist directory (with an `index.html`) or a URL as the first argument to test that site with the live data instead, as before; their checks use fixed item ids, so that only passes while the live furniture still has them.
 
 ```bash
 npm run build
 node tools/shot.mjs dist shots all f1 f2 plan-f1 plan-f2 walk-nook   # screenshots with ?soft into shots/
-node tools/walktest.mjs dist                                          # scripted walks; read the log: no STUCK, every probe "blocked ok"
-node tools/edittest.mjs dist [shots]                                  # editor E2E (2D: drag, undo, autosave, duplicate / add / delete / floor change, v1 migration, wall items, 多选; 3D: pick, drag, wall item up, Escape, floor follow); exits 1 on a failed check
-node tools/listtest.mjs dist [shots]                                  # 清单 E2E (totals computed from the JSON files, 按楼层 + row tap, delete / undo in the editor, CSV, print media, phone); exits 1 on a failed check
-node tools/savetest.mjs dist [shots]                                  # 保存到 GitHub E2E (api.github.com + version.json mocked: token dialog, 下载改动, errors, save + reload, 已上线, conflicts); exits 1 on a failed check
-node tools/schemetest.mjs dist [shots]                                # 多方案 E2E (mocked GitHub: no-token state, 另存为 → pending scheme opens, check.ts on the created file, ?s switch keeps the hash, autosave per scheme, 对比, 改名, 删除 + tombstone, create after delete, deleted ?s with leftover edits); aoyuan-loft only
-node tools/projecttest.mjs dist [shots]                               # 多项目 E2E (?p=demo-studio one-floor UI, autosave / CSV / 下载改动 names, 清单 link keeps ?p, default / unknown project); exits 1 on a failed check
+node tools/walktest.mjs                                               # scripted walks; read the log: no STUCK, every probe "blocked ok"
+node tools/edittest.mjs [shots]                                       # editor E2E (2D: drag, undo, autosave, duplicate / add / delete / floor change, v1 migration, wall items, 多选; 3D: pick, drag, wall item up, Escape, floor follow); exits 1 on a failed check
+node tools/listtest.mjs [shots]                                       # 清单 E2E (totals computed from the JSON files, 按楼层 + row tap, delete / undo in the editor, CSV, print media, phone); exits 1 on a failed check
+node tools/savetest.mjs [shots]                                       # 保存到 GitHub E2E (api.github.com + version.json mocked: token dialog, 下载改动, errors, save + reload, 已上线, conflicts); exits 1 on a failed check
+node tools/schemetest.mjs [shots]                                     # 多方案 E2E (mocked GitHub: no-token state, 另存为 → pending scheme opens, check.ts on the created file, ?s switch keeps the hash, autosave per scheme, 对比, 改名, 删除 + tombstone, create after delete, deleted ?s with leftover edits); aoyuan-loft only
+node tools/projecttest.mjs [shots]                                    # 多项目 E2E (?p=demo-studio one-floor UI, autosave / CSV / 下载改动 names, 清单 link keeps ?p, default / unknown project); exits 1 on a failed check
 node tools/readonlytest.mjs [shots]                                   # READ_ONLY E2E: builds its own read-only + editable sites from a temp copy with an extra scheme (no dist argument); hidden controls, seeded localStorage ignored and unchanged, 清单 CSV / 对比, #scheme switch
 node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-diff two screenshot folders
 ```
 
-`shot`, `walktest`, `edittest`, `listtest` and `savetest` take `--project <id>` (default `aoyuan-loft`; the page is opened as `?soft&p=<id>`). The editor, 清单 and save checks use the loft's furniture, so they are meant for the default project; `walktest` runs the loft's scripted legs for aoyuan-loft and a generic smoke walk (each direction from the start spot must move and stay inside the house) for any other project.
+`shot`, `walktest`, `edittest`, `listtest` and `savetest` take `--project <id>` (default `aoyuan-loft`; the page is opened as `?soft&p=<id>`). The editor, 清单 and save checks use the loft's (fixture) furniture, so they are meant for the default project; `walktest` runs the loft's scripted legs for aoyuan-loft and a generic smoke walk (each direction from the start spot must move and stay inside the house) for any other project.
 
-`npm run screenshots` and `npm run walktest` do the build first. They use `playwright-core` with Firefox (`npx playwright-core install firefox` if it is not cached).
+`npm run screenshots` does the build first (live data); `npm run walktest` runs walktest on the fixture site. They use `playwright-core` with Firefox (`npx playwright-core install firefox` if it is not cached).
 
 ## Files
 
@@ -154,7 +154,7 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `tools/new-project.ts` | `npm run new-project -- <id>`: scaffolds `projects/<id>/` (placeholder shell, views, entry spot) that check.ts accepts |
 | `tools/apply-edits.ts` | `npm run apply-edits <edits.json>`: writes 2D-editor edits (复制改动) into `furniture.json`, validated |
 | `tools/migrate-1b.ts` | One-off phase-1b migration from the old `layout.json` with its acceptance diff (kept until the migration is signed off) |
-| `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/listtest.mjs`, `tools/savetest.mjs`, `tools/projecttest.mjs`, `tools/readonlytest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, editor E2E (2D + 3D), 清单 E2E, GitHub save E2E, 多项目 E2E, READ_ONLY E2E, pixel diff, in-process `vite preview` helper (+ the tools' `--project` option) |
+| `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/listtest.mjs`, `tools/savetest.mjs`, `tools/projecttest.mjs`, `tools/readonlytest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, editor E2E (2D + 3D), 清单 E2E, GitHub save E2E, 多项目 E2E, READ_ONLY E2E, pixel diff, in-process `vite preview` helper (+ the tools' `--project` option and the fixture site build, `siteArgs` / `buildFixtureSite`) |
 
 ## Data files
 

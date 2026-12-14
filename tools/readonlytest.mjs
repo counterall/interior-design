@@ -1,7 +1,8 @@
 // E2E for the READ_ONLY build (issue #43), Playwright Firefox with ?soft:
 //   node tools/readonlytest.mjs [screenshot dir]
 // Prints one line per check ("ok" / "FAIL") and exits 1 when any check fails.
-// Builds its own sites: the working tree is copied to a temp dir with one extra scheme (projects/aoyuan-loft/schemes/ro-test.json:
+// Builds its own sites: the working tree is copied to a temp dir (fixtureTree in preview.mjs: frozen test furniture, no live
+// schemes) with one extra scheme (projects/aoyuan-loft/schemes/ro-test.json:
 // furniture.json without one item, so 清单 对比 has a difference), then built twice there: READ_ONLY=true (the site under test)
 // and unset (the control, which proves the seeded localStorage below is applied by an editable build).
 // Seeded before load: autosaved edits of main (an added KALLAX), a newer saved base of ro-test (coffee table moved), a pending
@@ -13,12 +14,9 @@
 import { firefox } from 'playwright-core';
 import { build } from 'vite';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { withSite } from './preview.mjs';
+import { fixtureTree, withSite } from './preview.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = 'aoyuan-loft', SID = 'ro-test', SNAME = '只读测试方案';
 const [out] = process.argv.slice(2);
 if (out) fs.mkdirSync(out, { recursive: true });
@@ -26,11 +24,9 @@ let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failed++; };
 
 // ---- the temp copy with an extra scheme, built read-only and editable ----
-const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'readonlytest-'));
-const SKIP = new Set(['node_modules', '.git', 'shots']);
-fs.cpSync(root, tmp, { recursive: true, filter: src => { const rel = path.relative(root, src); const top = rel.split(path.sep)[0]; return !SKIP.has(top) && !top.startsWith('dist'); } });
-fs.symlinkSync(path.join(root, 'node_modules'), path.join(tmp, 'node_modules'), 'dir');
-const furniture = JSON.parse(fs.readFileSync(path.join(root, 'projects', P, 'furniture.json'), 'utf8'));
+// the copy has the frozen test furniture and no schemes of its own (fixtureTree, README "Tests and live data")
+const tmp = fixtureTree('readonlytest');
+const furniture = JSON.parse(fs.readFileSync(path.join(tmp, 'projects', P, 'furniture.json'), 'utf8'));
 const dropped = furniture.items.find(i => !i.locked && i.buy?.length && i.id !== 'coffee-table');
 const scheme = { ...furniture, $schema: '../../../schema/furniture.schema.json', name: SNAME, items: furniture.items.filter(i => i !== dropped) };
 fs.mkdirSync(path.join(tmp, 'projects', P, 'schemes'), { recursive: true });
