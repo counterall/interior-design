@@ -60,7 +60,21 @@ await withSite(target, async site => {
   check('demo: #plan-f2 shows the 1F plan', await p.evaluate(() => { const v = window.__dbg.viewer; return v.ui.view === '2d' && v.ui.mode === 'f1' && v.lv2() === 1; }));
   check('demo: no ghost outline of another floor', !(await p.$('#plan2d [data-ghost]')) && !(await p.textContent('#plan2d')).includes('虚线'));
   await shot('demo-plan');
+  // labels in the 2D plan (#54): the SVG draws no label text on load, all of this floor's labels after 标签, off again after a reload
+  const planLabels = () => p.evaluate(() => {
+    const v = window.__dbg.viewer, want = v.built.labelSprites.filter(sp => sp.userData.level === v.lv2() && sp.userData.text).map(sp => String(sp.userData.text));
+    const drawn = new Set([...document.querySelectorAll('#plan2d text')].map(t => t.textContent));
+    return { want, drawn: want.filter(t => drawn.has(t)) };
+  });
+  let pl = await planLabels();
+  check('demo: 2D plan has labels to draw', pl.want.length > 0, String(pl.want.length));
+  check('demo: 2D plan draws no label text on load (#54)', pl.drawn.length === 0, pl.drawn.join(' / '));
+  await p.click('#labels');
+  pl = await planLabels();
+  check('demo: 标签 draws every 1F label in the 2D plan', pl.drawn.length === pl.want.length, `${pl.drawn.length}/${pl.want.length}`);
+  await shot('demo-plan-labels');
   await load('?soft&p=demo-studio', 'f2');
+  check('demo: labels off again after a reload (not remembered)', await p.evaluate(() => !window.__dbg.viewer.ui.labels));
   check('demo: #f2 shows the f1 view', await p.evaluate(() => window.__dbg.viewer.ui.mode === 'f1'));
   await p.evaluate(() => window.__dbg.viewer.setMode('f2'));
   check('demo: setMode(f2) stays on f1 (one floor)', await p.evaluate(() => window.__dbg.viewer.ui.mode === 'f1' && window.__dbg.viewer.built.G.f1.visible));

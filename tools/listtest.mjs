@@ -213,7 +213,42 @@ await withSite(target, async site => {
   check('phone: the panel is open again before the 2D tap', !(await folded()));
   pt = await viewPoint();
   if (pt) { await p.mouse.click(pt[0], pt[1]); check('phone: a tap on the 2D plan folds the panel', await folded()); } else check('phone: found a point on the 2D plan', false);
+  // the folding tap is not swallowed: a tap on a 1F item in the 2D plan folds the panel AND selects the item
+  await p.click('#fold');
+  await p.evaluate(() => window.__dbg.viewer.selectItem(null));
+  check('phone: nothing selected before the item tap', await p.evaluate(() => !window.__dbg.viewer.ui.sel));
+  // the open panel covers the phone plan from side to side: pan the plan so the dining table sits between the panel and the hint
+  const itemPt = await p.evaluate(() => {
+    const v = window.__dbg.viewer, rec = v.built.records['dining-table'];
+    if (!rec) return null;
+    const [cx, cz] = rec.item.pos, [, y0] = v.P(cx, cz), [, y1] = v.P(cx, cz + 1), k = y1 - y0;
+    const top = document.querySelector('.panel').getBoundingClientRect().bottom, bottom = document.querySelector('#hint').getBoundingClientRect().top;
+    const dz = ((top + bottom) / 2 - y0) / k;
+    v.ortho.position.z -= dz; v.controls2.target.z -= dz; v.controls2.update(); v.ortho.updateMatrixWorld();
+    const [x, y] = v.P(cx, cz), el = document.elementFromPoint(x, y);
+    return el?.closest('#app') ? { id: rec.item.id, x, y } : { miss: el?.id || el?.tagName, x, y, top, bottom };
+  });
+  check('phone: the dining table is on the 2D plan clear of the panel', !!itemPt?.id, JSON.stringify(itemPt));
+  if (itemPt?.id) {
+    await p.mouse.click(itemPt.x, itemPt.y);
+    const selId = await p.evaluate(() => window.__dbg.viewer.ui.sel?.id ?? null);
+    check('phone: the same tap folds the panel and selects the item (event not swallowed)', (await folded()) && selId === itemPt.id, `folded=${await folded()} sel=${selId} (aimed at ${itemPt.id})`);
+    await shot('panel-phone-2d-tap-selects');
+  }
   await p.evaluate(() => window.__dbg.viewer.setView('3d'));
+  // taps on the edit toolbar and the walk pad keep the panel open
+  if (await folded()) await p.click('#fold');
+  await p.click('#edit');
+  check('phone: the edit toolbar is shown', await p.isVisible('#editbar'));
+  await p.click('#editbar', { position: { x: 4, y: 4 } });
+  check('phone: a tap on the edit toolbar keeps the panel open', !(await folded()));
+  await p.click('#edit');
+  if (await folded()) await p.click('#fold');
+  await p.evaluate(() => window.__dbg.viewer.enterWalk(window.__dbg.viewer.startSpot));
+  check('phone: the walk pad is shown', await p.isVisible('#walkpad'));
+  await p.click('#walkpad > *');
+  check('phone: a tap on the walk pad keeps the panel open', !(await folded()));
+  await p.evaluate(() => window.__dbg.viewer.exitWalk());
 
   // ---- wide screen: a click on the view keeps the panel open ----
   await p.setViewportSize({ width: 1280, height: 800 });

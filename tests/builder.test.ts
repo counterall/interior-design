@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { buildLayout, localToWorld, POSTER_BG } from '../src/three/builder';
+import { footprint, poseOf } from '../src/edit/model';
 import type { Layout } from '../src/layout';
 import { layout as realLayout } from './loft';
 
@@ -247,5 +248,51 @@ describe('real layout', () => {
     const r = buildLayout(realLayout, scene, { makeLabel });
     let meshes = 0; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes++; });
     expect([meshes, r.labelSprites.length, r.colliders[1].length, r.colliders[2].length]).toEqual([461, 28, 19, 17]);  // #49 kitchen remodel: +25 meshes (fridge, washer), colliders unchanged
+  });
+});
+
+describe('table decor parts (#54 hydrangeas on the dining table)', () => {
+  // the #54 vase + stems + leaves + hydrangea heads, copied here so the test does not read the live furniture (README "Tests and live data")
+  const FLOWERS: NonNullable<Layout['items'][number]['parts']> = [
+    { t: 'cyl', at: [0, 0], y: [0.74, 0.91], r: [0.05, 0.045], seg: 24, mat: 'glass', cast: false },
+    { t: 'cyl', at: [0, 0], y: [0.75, 1.06], r: 0.018, seg: 8, mat: 'plant' },
+    { t: 'sphere', at: [0.075, 0.98, 0.035], r: 0.055, seg: [10, 8], scale: [1.4, 0.5, 1], mat: 'plant' },
+    { t: 'sphere', at: [-0.07, 0.99, -0.04], r: 0.055, seg: [10, 8], scale: [1.3, 0.5, 1.1], mat: 'plant' },
+    { t: 'sphere', at: [-0.06, 1.09, 0.045], r: 0.075, seg: [14, 10], scale: [1, 0.9, 1], mat: 'hydrangeaLilac' },
+    { t: 'sphere', at: [0.07, 1.1, 0.025], r: 0.075, seg: [14, 10], scale: [1, 0.9, 1], mat: 'hydrangeaLilac' },
+    { t: 'sphere', at: [0.005, 1.14, -0.06], r: 0.075, seg: [14, 10], scale: [1, 0.9, 1], mat: 'hydrangeaLilac' },
+  ];
+  const table = realLayout.items.find(i => i.id === 'dining-table')!;
+  const build = (item: Layout['items'][number]) =>
+    buildLayout({ ...realLayout, items: [item] }, new THREE.Scene(), { makeLabel }).records[item.id];
+  const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
+  const fp = (rec: ReturnType<typeof build>) => { const r = footprint(rec, poseOf(rec.item)).rect; return [r.x1, r.x2, r.z1, r.z2].map(r4); };
+
+  it('the fixture table is the 88×78 LISABO top on 4 legs', () => {
+    const rec = build(table);
+    const [x1, x2, z1, z2] = fp(rec);
+    expect([r4(x2 - x1), r4(z2 - z1)]).toEqual([0.88, 0.78]);
+  });
+  it.each([0, 90, 37])('adding the flowers (rotY %i°) keeps colliders, plan rects and the 88×78 footprint; the parts move with the table', rotY => {
+    const plain = build({ ...table, rotY }), deco = build({ ...table, rotY, parts: [...table.parts!, ...FLOWERS] });
+    expect(deco.colliders.map(c => c.c)).toEqual(plain.colliders.map(c => c.c));
+    expect(deco.plans).toEqual(plain.plans);
+    expect(fp(deco)).toEqual(fp(plain));
+    expect(deco.boxes).toHaveLength(plain.boxes.length + FLOWERS.length);
+    // every flower mesh is a child of the table's group (moves / turns with it), above the top, inside the top's outline
+    const extra = deco.g.children.slice(plain.g.children.length) as THREE.Mesh[];
+    expect(extra).toHaveLength(FLOWERS.length);
+    for (const m of extra) expect(m.parent).toBe(deco.g);
+    for (const b of deco.boxes.slice(plain.boxes.length)) {
+      expect(b.min[1]).toBeGreaterThanOrEqual(0.74 - 1e-6);
+      expect(b.min[0]).toBeGreaterThan(-0.44); expect(b.max[0]).toBeLessThan(0.44);
+      expect(b.min[2]).toBeGreaterThan(-0.39); expect(b.max[2]).toBeLessThan(0.39);
+    }
+  });
+  it('hydrangeaLilac is a catalog material and the heads use it', () => {
+    expect(realLayout.materials.hydrangeaLilac).toBeDefined();
+    const deco = build({ ...table, parts: [...table.parts!, ...FLOWERS] });
+    const heads = (deco.g.children as THREE.Mesh[]).filter(m => (m.material as THREE.MeshStandardMaterial).color?.getHexString() === realLayout.materials.hydrangeaLilac.color.slice(1));
+    expect(heads).toHaveLength(3);
   });
 });
