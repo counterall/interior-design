@@ -289,25 +289,35 @@
       "name": "双人床",
       "level": 2,
       "pos": [2.35, 2.14],
-      "buy": [{"product": "malm-bed-160x200"}],
-      "label": {"text": "MALM 160 床", "sub": "床头靠右墙 · HATTÅSEN 床头桌 · NYMÅNE 壁灯", "at": [-0.05, 1.1, 0.06]},
+      "buy": [{"product": "malm-bed-150x200"}],
+      "label": {"text": "MALM 150 床", "sub": "床头靠右墙 · HATTÅSEN 床头桌 ×2 · NYMÅNE 壁灯", "at": [-0.05, 1.1, 0.06]},
       "parts": [
-        {"t": "box", "x": [-1.05, 1.05], "y": [0, 0.3], "z": [-0.84, 0.92], "mat": "oakLight", "collide": true},
-        {"t": "box", "x": [0.95, 1.05], "y": [0, 1], "z": [-0.84, 0.92], "mat": "oakLight", "note": "headboard"},
-        {"t": "box", "x": [-1, 0.95], "y": [0.3, 0.5], "z": [-0.79, 0.87], "mat": "linen", "note": "mattress"},
-        {"t": "box", "x": [-1.03, 0.35], "y": [0.5, 0.56], "z": [-0.82, 0.9], "mat": "linen", "note": "duvet"},
-        {"t": "box", "x": [-1.03, -0.45], "y": [0.3, 0.57], "z": [-0.82, 0.9], "mat": "throw"},
-        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [-0.73, -0.03], "mat": "linen", "note": "pillow"},
-        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [0.11, 0.81], "mat": "linen", "note": "pillow"}
+        {"t": "box", "x": [-1.05, 1.05], "y": [0, 0.3], "z": [-0.79, 0.87], "mat": "oakLight", "collide": true},
+        {"t": "box", "x": [0.95, 1.05], "y": [0, 1], "z": [-0.79, 0.87], "mat": "oakLight", "note": "headboard"},
+        {"t": "box", "x": [-1, 0.95], "y": [0.3, 0.5], "z": [-0.74, 0.82], "mat": "linen", "note": "mattress"},
+        {"t": "box", "x": [-1.03, 0.35], "y": [0.5, 0.56], "z": [-0.77, 0.85], "mat": "linen", "note": "duvet"},
+        {"t": "box", "x": [-1.03, -0.45], "y": [0.3, 0.57], "z": [-0.77, 0.85], "mat": "throw"},
+        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [-0.71, -0.01], "mat": "linen", "note": "pillow"},
+        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [0.09, 0.79], "mat": "linen", "note": "pillow"}
       ],
-      "note": "v22 (#49, Kan 2026-12-14): 180 → 160×200, shrunk about its centre (world z 2.18); pillows ~70 wide, inside the frame"
+      "note": "v23 (#51, Kan 2026-12-14): MALM 150×200 (frame 209×166), shrunk 5 cm each side about its centre (world z 2.18): frame z 1.35–3.01; pillows ~70 wide, inside the mattress"
     },
     {
       "id": "bedside",
-      "name": "床头桌",
+      "name": "床头桌（房间侧）",
       "level": 2,
-      "pos": [3.175, 3.25],
+      "pos": [3.175, 3.2],
       "buy": [{"product": "hattasen-bedside-table"}],
+      "parts": [{"t": "box", "x": [-0.225, 0.225], "y": [0, 0.6], "z": [-0.18, 0.18], "mat": "white", "collide": true}],
+      "note": "#51: 1 cm from the MALM 150 frame (z 3.02–3.38)"
+    },
+    {
+      "id": "bedside-2",
+      "name": "床头桌（窗侧）",
+      "level": 2,
+      "pos": [3.175, 1.16],
+      "buy": [{"product": "hattasen-bedside-table"}],
+      "note": "#51: second HATTÅSEN on the window side, 1 cm from the bed frame (z 0.98–1.34); ~80 cm walkway to the curtain (z ≤ 0.18); the AC unit is high on the wall",
       "parts": [{"t": "box", "x": [-0.225, 0.225], "y": [0, 0.6], "z": [-0.18, 0.18], "mat": "white", "collide": true}]
     },
     {
@@ -319,12 +329,12 @@
       "buy": [{"product": "nymane-wall-lamp", "qty": 2}],
       "pick": false,
       "parts": [
-        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [-1.13, -1.01], "mat": "white"},
-        {"t": "sphere", "at": [-0.05, 1.15, -1.07], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false},
-        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [1.01, 1.13], "mat": "white"},
-        {"t": "sphere", "at": [-0.05, 1.15, 1.07], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false}
+        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [-1.08, -0.96], "mat": "white"},
+        {"t": "sphere", "at": [-0.05, 1.15, -1.02], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false},
+        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [0.96, 1.08], "mat": "white"},
+        {"t": "sphere", "at": [-0.05, 1.15, 1.02], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false}
       ],
-      "note": "v22 (#49): mirrored about the 160 bed centre (z 2.18); the room-side lamp lines up with the bedside table (z 3.25)"
+      "note": "v23 (#51): mirrored about the bed centre (z 2.18); the lamps sit at world z 1.16 and 3.20, each lined up with a HATTÅSEN"
     },
     {
       "id": "bedroom-art",
@@ -455,10 +465,10 @@
       "id": "nook-rug",
       "name": "读书角地毯",
       "level": 2,
-      "pos": [2.4, 7.83],
-      "buy": [{"product": "lokaltag-rug-80x150"}],
-      "note": "保留工作区: under the desk chair, long side along x (the chair rolls toward the desk); turned 90° the 150 cm would not fit between the glass (z 7.1) and the shaft wall (z 8.57)",
-      "parts": [{"t": "box", "x": [-0.75, 0.75], "y": [0, 0.012], "z": [-0.4, 0.4], "mat": "rugBeige", "cast": false}]
+      "pos": [2.425, 7.835],
+      "buy": [{"product": "langsted-rug-133x195"}, {"product": "stopp-filt-123x185"}],
+      "note": "保留工作区 (#51): LANGSTED 133×195 light grey, short 11 mm pile so the casters roll; 195 along x under the desk and chair (x 1.45–3.40, 5 cm into the corridor, Kan OK), z 7.17–8.50 between the glass railing (7.1) and the shaft wall (8.57); STOPP FILT 123×185 underneath",
+      "parts": [{"t": "box", "x": [-0.975, 0.975], "y": [0, 0.011], "z": [-0.665, 0.665], "mat": "rugLightGrey", "cast": false}]
     },
     {
       "id": "poang",
@@ -559,72 +569,135 @@
       "id": "work-desk",
       "name": "工作区书桌 + 台灯",
       "level": 2,
-      "pos": [3.15, 7.925],
-      "buy": [{"product": "micke-desk-105x50"}, {"product": "rodflik-work-lamp"}],
-      "note": "保留工作区: MICKE 105×50 against the right wall (x 2.9–3.4, z 7.4–8.45), under the LACK shelves (y ≥ 1.25); RÖDFLIK in the wall-side corner with its shade beside the monitor; the nook light source moved here from the GLADOM",
-      "label": {"text": "工作区 · MICKE 书桌", "sub": "UTKLASSNING 电竞椅 · SKÅDIS 洞洞板 · RÖDFLIK 台灯 · LOKALTÅG 地毯", "at": [-0.3, 1.75, -0.3]},
+      "pos": [3.1, 7.83],
+      "buy": [{"product": "lagkapten-alex-desk-140x60"}, {"product": "rodflik-work-lamp"}],
+      "note": "保留工作区 (#51): LAGKAPTEN 140×60 + 1 ALEX + 2 legs against the right wall (x 2.8–3.4, z 7.13–8.53, top y 0.73); ALEX (36×58×70) at the shaft-wall end (z 8.17–8.53), the 2 legs at the glass end, leg room z 7.13–8.17; RÖDFLIK on the ALEX end (shade z ≥ 8.15, clear of the monitor edge 8.055 and its arm); under the LACK shelves (y ≥ 1.25). The top is honeycomb: no monitor clamp (the monitor arm is on the wall)",
+      "label": {
+        "text": "工作区 · LAGKAPTEN 书桌",
+        "sub": "ALEX 抽屉柜 · RENBERGET 转椅 · SKÅDIS 洞洞板 · RÖDFLIK 台灯 · LANGSTED 地毯",
+        "at": [-0.25, 1.95, -0.4]
+      },
       "parts": [
-        {"t": "box", "x": [-0.25, 0.25], "y": [0.73, 0.75], "z": [-0.525, 0.525], "mat": "white", "note": "top"},
-        {"t": "box", "x": [-0.25, 0.25], "y": [0, 0.73], "z": [-0.525, -0.505], "mat": "white", "note": "end panel"},
-        {"t": "box", "x": [-0.25, 0.25], "y": [0, 0.73], "z": [0.505, 0.525], "mat": "white", "note": "end panel"},
-        {"t": "box", "x": [0.2, 0.22], "y": [0.35, 0.73], "z": [-0.505, 0.505], "mat": "white", "note": "modesty panel"},
-        {"t": "box", "x": [-0.25, 0.2], "y": [0.6, 0.73], "z": [0.1, 0.505], "mat": "white", "note": "drawer"},
-        {"t": "box", "x": [-0.254, -0.25], "y": [0.69, 0.705], "z": [0.25, 0.36], "mat": "dark", "note": "drawer grip"},
-        {"t": "cyl", "at": [0.12, 0.4], "y": [0.75, 0.77], "r": 0.08, "seg": 20, "mat": "rodflik", "note": "RÖDFLIK base Ø16"},
+        {"t": "box", "x": [-0.3, 0.3], "y": [0.7, 0.73], "z": [-0.7, 0.7], "mat": "white", "note": "LAGKAPTEN top 140×60"},
+        {
+          "t": "box",
+          "x": [-0.29, 0.29],
+          "y": [0, 0.7],
+          "z": [0.34, 0.7],
+          "mat": "white",
+          "note": "ALEX drawer unit 36×58×70, drawers face the chair (−x)"
+        },
+        {
+          "t": "box",
+          "x": [-0.293, -0.29],
+          "y": [0.14, 0.14400000000000002],
+          "z": [0.35, 0.69],
+          "mat": "dark",
+          "note": "drawer gaps (5 drawers)"
+        },
+        {"t": "box", "x": [-0.293, -0.29], "y": [0.28, 0.28400000000000003], "z": [0.35, 0.69], "mat": "dark"},
+        {"t": "box", "x": [-0.293, -0.29], "y": [0.42, 0.424], "z": [0.35, 0.69], "mat": "dark"},
+        {"t": "box", "x": [-0.293, -0.29], "y": [0.56, 0.5640000000000001], "z": [0.35, 0.69], "mat": "dark"},
+        {"t": "cyl", "at": [-0.25, -0.66], "y": [0, 0.7], "r": 0.025, "mat": "white", "note": "leg (glass end)"},
+        {"t": "cyl", "at": [0.25, -0.66], "y": [0, 0.7], "r": 0.025, "mat": "white", "note": "leg (glass end)"},
+        {"t": "cyl", "at": [0.17, 0.495], "y": [0.73, 0.75], "r": 0.08, "seg": 20, "mat": "rodflik", "note": "RÖDFLIK base Ø16"},
         {
           "t": "rod",
-          "x": 0.12,
-          "from": [0.77, 0.4],
-          "to": [1.06, 0.36],
+          "x": 0.17,
+          "from": [0.75, 0.495],
+          "to": [1.04, 0.455],
           "size": [0.014, 0.014],
           "mat": "rodflik",
           "note": "lower arm"
         },
         {
           "t": "rod",
-          "x": 0.12,
-          "from": [1.06, 0.36],
-          "to": [1.14, 0.3],
+          "x": 0.17,
+          "from": [1.04, 0.455],
+          "to": [1.12, 0.395],
           "size": [0.014, 0.014],
           "mat": "rodflik",
           "note": "upper arm"
         },
         {
           "t": "cyl",
-          "at": [0.08, 0.3],
-          "y": [1.06, 1.16],
+          "at": [0.13, 0.395],
+          "y": [1.04, 1.14],
           "r": [0.025, 0.07],
           "seg": 20,
           "mat": "rodflik",
           "cast": false,
-          "note": "shade Ø14, opening down"
+          "note": "shade Ø14, opening down (world z 8.155–8.295)"
         },
         {
           "t": "cyl",
-          "at": [0.08, 0.3],
-          "y": [1.055, 1.06],
+          "at": [0.13, 0.395],
+          "y": [1.035, 1.04],
           "r": 0.06,
           "seg": 16,
           "mat": "bulb",
           "cast": false,
           "note": "lit opening"
         },
-        {"t": "light", "at": [-0.35, 1.3, 0.1], "color": "#ffb46b", "intensity": 1.4, "distance": 3.2, "decay": 2},
-        {"t": "collider", "x": [-0.25, 0.25], "z": [-0.525, 0.525]}
+        {"t": "light", "at": [-0.3, 1.3, 0.195], "color": "#ffb46b", "intensity": 1.4, "distance": 3.2, "decay": 2},
+        {"t": "collider", "x": [-0.3, 0.3], "z": [-0.7, 0.7]}
       ]
     },
     {
       "id": "monitor",
-      "name": "显示器（自备）",
+      "name": "带鱼屏 + 壁挂支架（自备）",
       "level": 2,
-      "pos": [3.22, 7.805],
-      "note": "保留工作区: Kan's own 27\" monitor (no IKEA buy line)",
-      "label": {"text": "显示器自备", "at": [0, 1.35, 0]},
+      "pos": [3.39, 7.65],
+      "mount": "-x",
+      "note": "保留工作区 (#51): Kan's own 34\" 21:9 curved (1800R) ultrawide, ~81 cm wide, no IKEA buy line. Screen z 7.25–8.05 (centred on the desk leg room), face x ≈ 3.0–3.05, y 0.86–1.23; seated eye ≈ x 2.35–2.4, ~65 cm away. Single gas-spring arm on the right wall (LAGKAPTEN is honeycomb and not for monitor clamps), behind the screen and below the pegboard. Check the wall construction before drilling",
+      "label": {"text": "34 寸带鱼屏 + 壁挂支架（自备）", "at": [-0.35, 1.48, 0]},
       "parts": [
-        {"t": "box", "x": [-0.07, 0.07], "y": [0.75, 0.765], "z": [-0.11, 0.11], "mat": "dark", "note": "stand foot"},
-        {"t": "box", "x": [0.02, 0.05], "y": [0.765, 0.98], "z": [-0.03, 0.03], "mat": "dark", "note": "neck"},
-        {"t": "box", "x": [-0.03, 0.01], "y": [0.88, 1.24], "z": [-0.31, 0.31], "mat": "dark", "note": "screen body"},
-        {"t": "box", "x": [-0.034, -0.03], "y": [0.895, 1.225], "z": [-0.3, 0.3], "mat": "black", "note": "screen"}
+        {
+          "t": "rbox",
+          "c": [-0.3504, 1.045, -0.3257],
+          "size": [0.03, 0.37, 0.167],
+          "rotY": 0.18,
+          "mat": "dark",
+          "note": "screen body: 5 segments on the 1800R arc, rotY (radians) 0 / ±0.09 / ±0.18; faces −x, so the +z segments get a negative rotY"
+        },
+        {"t": "rbox", "c": [-0.3284, 1.045, -0.1635], "size": [0.03, 0.37, 0.167], "rotY": 0.09, "mat": "dark"},
+        {"t": "rbox", "c": [-0.321, 1.045, 0], "size": [0.03, 0.37, 0.167], "rotY": 0, "mat": "dark"},
+        {"t": "rbox", "c": [-0.3284, 1.045, 0.1635], "size": [0.03, 0.37, 0.167], "rotY": -0.09, "mat": "dark"},
+        {"t": "rbox", "c": [-0.3504, 1.045, 0.3257], "size": [0.03, 0.37, 0.167], "rotY": -0.18, "mat": "dark"},
+        {
+          "t": "rbox",
+          "c": [-0.3671, 1.045, -0.3226],
+          "size": [0.004, 0.34, 0.164],
+          "rotY": 0.18,
+          "mat": "black",
+          "cast": false,
+          "note": "screen"
+        },
+        {"t": "rbox", "c": [-0.3453, 1.045, -0.162], "size": [0.004, 0.34, 0.164], "rotY": 0.09, "mat": "black", "cast": false},
+        {"t": "rbox", "c": [-0.338, 1.045, 0], "size": [0.004, 0.34, 0.164], "rotY": 0, "mat": "black", "cast": false},
+        {"t": "rbox", "c": [-0.3453, 1.045, 0.162], "size": [0.004, 0.34, 0.164], "rotY": -0.09, "mat": "black", "cast": false},
+        {"t": "rbox", "c": [-0.3671, 1.045, 0.3226], "size": [0.004, 0.34, 0.164], "rotY": -0.18, "mat": "black", "cast": false},
+        {"t": "box", "x": [-0.005, 0.01], "y": [0.94, 1.14], "z": [-0.05, 0.05], "mat": "dark", "note": "arm wall plate"},
+        {"t": "cyl", "at": [-0.03, 0], "y": [0.96, 1.12], "r": 0.015, "mat": "steel", "note": "arm pole / joint"},
+        {
+          "t": "rbox",
+          "c": [-0.1, 1.045, 0.06],
+          "size": [0.184, 0.03, 0.04],
+          "rotY": -2.433,
+          "mat": "dark",
+          "note": "arm segment (gas spring)"
+        },
+        {"t": "cyl", "at": [-0.17, 0.12], "y": [1.02, 1.07], "r": 0.02, "mat": "steel", "note": "elbow"},
+        {
+          "t": "rbox",
+          "c": [-0.225, 1.045, 0.06],
+          "size": [0.163, 0.03, 0.04],
+          "rotY": 2.3127,
+          "mat": "dark",
+          "note": "arm segment"
+        },
+        {"t": "cyl", "at": [-0.28, 0], "y": [1.02, 1.07], "r": 0.02, "mat": "steel"},
+        {"t": "box", "x": [-0.305, -0.29], "y": [0.995, 1.095], "z": [-0.05, 0.05], "mat": "dark", "note": "VESA plate"}
       ]
     },
     {
@@ -634,51 +707,47 @@
       "pos": [3.39, 7.88],
       "mount": "-x",
       "buy": [{"product": "skadis-pegboard-76x56"}],
-      "note": "保留工作区: SKÅDIS 76×56 on the right wall above the desk (z 7.50–8.26, clear of the LACK shelf at z ≥ 8.31; y 1.15–1.71)",
+      "note": "保留工作区: SKÅDIS 76×56 on the right wall above the desk (z 7.50–8.26, clear of the LACK shelf at z ≥ 8.31); #51: raised to y 1.30–1.86, above the ultrawide; headphones on a low hook at the shaft-wall end (z ≈ 8.14–8.18, beside the screen edge), reachable seated",
       "parts": [
-        {"t": "box", "x": [0, 0.01], "y": [1.15, 1.71], "z": [-0.38, 0.38], "mat": "white", "note": "SKÅDIS pegboard"},
-        {"t": "box", "x": [-0.12, 0], "y": [1.42, 1.435], "z": [-0.3, -0.04], "mat": "white", "note": "SKÅDIS shelf"},
-        {"t": "cyl", "at": [-0.06, -0.24], "y": [1.435, 1.53], "r": 0.035, "mat": "pot", "note": "pen cup"},
-        {"t": "cyl", "at": [-0.06, -0.25], "y": [1.53, 1.6], "r": 0.004, "seg": 6, "mat": "dark", "note": "pens"},
-        {"t": "cyl", "at": [-0.055, -0.23], "y": [1.53, 1.58], "r": 0.004, "seg": 6, "mat": "rust"},
-        {"t": "box", "x": [-0.08, 0], "y": [1.435, 1.52], "z": [-0.16, -0.06], "mat": "art2", "note": "notebooks"},
-        {"t": "box", "x": [-0.1, 0], "y": [1.3, 1.4], "z": [0.06, 0.3], "mat": "greige", "note": "SKÅDIS container"},
-        {"t": "box", "x": [-0.06, 0], "y": [1.6, 1.61], "z": [0.14, 0.16], "mat": "steel", "note": "hook"},
-        {"t": "box", "x": [-0.06, -0.05], "y": [1.38, 1.6], "z": [0.13, 0.17], "mat": "black", "note": "headphones on the hook"}
+        {"t": "box", "x": [0, 0.01], "y": [1.3, 1.86], "z": [-0.38, 0.38], "mat": "white", "note": "SKÅDIS pegboard"},
+        {"t": "box", "x": [-0.12, 0], "y": [1.57, 1.585], "z": [-0.3, -0.04], "mat": "white", "note": "SKÅDIS shelf"},
+        {"t": "cyl", "at": [-0.06, -0.24], "y": [1.585, 1.68], "r": 0.035, "mat": "pot", "note": "pen cup"},
+        {"t": "cyl", "at": [-0.06, -0.25], "y": [1.68, 1.75], "r": 0.004, "seg": 6, "mat": "dark", "note": "pens"},
+        {"t": "cyl", "at": [-0.055, -0.23], "y": [1.68, 1.73], "r": 0.004, "seg": 6, "mat": "rust"},
+        {"t": "box", "x": [-0.08, 0], "y": [1.585, 1.67], "z": [-0.16, -0.06], "mat": "art2", "note": "notebooks"},
+        {"t": "box", "x": [-0.1, 0], "y": [1.45, 1.55], "z": [0.02, 0.22], "mat": "greige", "note": "SKÅDIS container"},
+        {"t": "box", "x": [-0.06, 0], "y": [1.4, 1.41], "z": [0.27, 0.29], "mat": "steel", "note": "hook (bottom row)"},
+        {"t": "box", "x": [-0.06, -0.05], "y": [1.18, 1.4], "z": [0.26, 0.3], "mat": "black", "note": "headphones on the hook"}
       ]
     },
     {
       "id": "work-chair",
-      "name": "电竞椅",
+      "name": "转椅",
       "level": 2,
-      "pos": [2.55, 7.73],
+      "pos": [2.25, 7.65],
       "rotY": -90,
-      "buy": [{"product": "utklassning-gaming-chair"}],
-      "note": "保留工作区: UTKLASSNING (black; MATCHSPEL is not sold on ikea.cn), facing the desk (+x); front on local -z (like POÄNG), so rotY -90; armrests (57 cm) fit the leg room between the end panel (z 7.42) and the drawer (z ≥ 8.025)",
+      "buy": [{"product": "renberget-swivel-chair"}],
+      "note": "保留工作区 (#51): RENBERGET (black, armrests; 67×67, seat 44–55, height 100–111), facing the desk (+x); front on local −z (like POÄNG), so rotY −90; centred on the leg room (z 7.13–8.17), armrests z 7.34–7.96. Measure the armrest height against the desk's free height (top underside ~70 cm) in store",
       "parts": [
-        {"t": "box", "x": [-0.3, 0.3], "y": [0.05, 0.09], "z": [-0.03, 0.03], "mat": "black", "note": "star base"},
-        {"t": "box", "x": [-0.03, 0.03], "y": [0.05, 0.09], "z": [-0.3, 0.3], "mat": "black"},
-        {"t": "cyl", "at": [0.28, 0], "y": [0, 0.05], "r": 0.025, "mat": "black", "note": "caster"},
-        {"t": "cyl", "at": [-0.28, 0], "y": [0, 0.05], "r": 0.025, "mat": "black"},
-        {"t": "cyl", "at": [0, 0.28], "y": [0, 0.05], "r": 0.025, "mat": "black"},
-        {"t": "cyl", "at": [0, -0.28], "y": [0, 0.05], "r": 0.025, "mat": "black"},
+        {"t": "rbox", "c": [0, 0.07, 0.15], "size": [0.3, 0.035, 0.04], "rotY": -1.5708, "mat": "black", "note": "5-star base"},
+        {"t": "rbox", "c": [-0.1427, 0.07, 0.0464], "size": [0.3, 0.035, 0.04], "rotY": -2.8274, "mat": "black"},
+        {"t": "rbox", "c": [-0.0882, 0.07, -0.1214], "size": [0.3, 0.035, 0.04], "rotY": -4.0841, "mat": "black"},
+        {"t": "rbox", "c": [0.0882, 0.07, -0.1214], "size": [0.3, 0.035, 0.04], "rotY": -5.3407, "mat": "black"},
+        {"t": "rbox", "c": [0.1427, 0.07, 0.0464], "size": [0.3, 0.035, 0.04], "rotY": -6.5973, "mat": "black"},
+        {"t": "cyl", "at": [0, 0.3], "y": [0, 0.05], "r": 0.025, "mat": "black", "note": "caster"},
+        {"t": "cyl", "at": [-0.2853, 0.0927], "y": [0, 0.05], "r": 0.025, "mat": "black"},
+        {"t": "cyl", "at": [-0.1763, -0.2427], "y": [0, 0.05], "r": 0.025, "mat": "black"},
+        {"t": "cyl", "at": [0.1763, -0.2427], "y": [0, 0.05], "r": 0.025, "mat": "black"},
+        {"t": "cyl", "at": [0.2853, 0.0927], "y": [0, 0.05], "r": 0.025, "mat": "black"},
         {"t": "cyl", "at": [0, 0], "y": [0.09, 0.42], "r": 0.03, "mat": "dark", "note": "gas lift"},
-        {"t": "box", "x": [-0.26, 0.26], "y": [0.42, 0.53], "z": [-0.27, 0.22], "mat": "black", "note": "seat"},
-        {"t": "rbox", "c": [0, 0.97, 0.25], "size": [0.5, 0.86, 0.09], "rotX": 0.12, "mat": "black", "note": "high back"},
-        {
-          "t": "rbox",
-          "c": [0, 1.25, 0.19],
-          "size": [0.26, 0.12, 0.05],
-          "rotX": 0.12,
-          "mat": "dark",
-          "cast": false,
-          "note": "head pillow"
-        },
-        {"t": "box", "x": [0.255, 0.275], "y": [0.53, 0.66], "z": [-0.04, 0], "mat": "dark", "note": "armrest post"},
-        {"t": "box", "x": [0.245, 0.285], "y": [0.66, 0.69], "z": [-0.2, 0.1], "mat": "black", "note": "armrest"},
-        {"t": "box", "x": [-0.275, -0.255], "y": [0.53, 0.66], "z": [-0.04, 0], "mat": "dark"},
-        {"t": "box", "x": [-0.285, -0.245], "y": [0.66, 0.69], "z": [-0.2, 0.1], "mat": "black"},
-        {"t": "collider", "x": [-0.3, 0.3], "z": [-0.3, 0.33]}
+        {"t": "box", "x": [-0.25, 0.25], "y": [0.42, 0.48], "z": [-0.24, 0.22], "mat": "black", "note": "seat"},
+        {"t": "rbox", "c": [0, 0.8, 0.25], "size": [0.46, 0.56, 0.04], "rotX": 0.12, "mat": "dark", "note": "mesh mid-back"},
+        {"t": "rbox", "c": [0, 0.8, 0.27], "size": [0.48, 0.58, 0.02], "rotX": 0.12, "mat": "black", "note": "back frame"},
+        {"t": "box", "x": [0.275, 0.295], "y": [0.48, 0.64], "z": [-0.04, 0], "mat": "dark", "note": "armrest post"},
+        {"t": "box", "x": [0.265, 0.31], "y": [0.64, 0.67], "z": [-0.18, 0.08], "mat": "black", "note": "armrest"},
+        {"t": "box", "x": [-0.295, -0.275], "y": [0.48, 0.64], "z": [-0.04, 0], "mat": "dark"},
+        {"t": "box", "x": [-0.31, -0.265], "y": [0.64, 0.67], "z": [-0.18, 0.08], "mat": "black"},
+        {"t": "collider", "x": [-0.335, 0.335], "z": [-0.335, 0.335]}
       ]
     },
     {
@@ -687,7 +756,7 @@
       "level": 2,
       "pos": [2.75, 8.44],
       "buy": [{"product": "lack-wall-shelf-110x26", "qty": 2}, {"product": "fado-table-lamp"}, {"product": "fejka-snake-plant"}],
-      "note": "v14: replaces the BILLY (Kan reads on a Kindle). On the shaft wall (x 2.2–3.3, z 8.31–8.57), tops at y 1.30 / 1.65, above the desk (保留工作区: monitor top 1.24). Check the shaft wall construction before drilling. Lower: books + FADO globe; upper: the 2 small frames leaned (8 mm+ off the wall) + FEJKA plant",
+      "note": "v14: replaces the BILLY (Kan reads on a Kindle). On the shaft wall (x 2.2–3.3, z 8.31–8.57), tops at y 1.30 / 1.65, above the desk (保留工作区: monitor top 1.23, its wall arm below y 1.15). Check the shaft wall construction before drilling. Lower: books + FADO globe; upper: the 2 small frames leaned (8 mm+ off the wall) + FEJKA plant",
       "label": {"text": "LACK 墙搁板 ×2", "sub": "白橡木纹 110×26 · 书 + FADO + 小画框", "at": [0, 2.1, -0.14]},
       "parts": [
         {"t": "box", "x": [-0.55, 0.55], "y": [1.25, 1.3], "z": [-0.13, 0.13], "mat": "lackOak"},

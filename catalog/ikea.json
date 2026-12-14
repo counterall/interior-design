@@ -110,10 +110,13 @@
       "priceNote": "高床架 白色，含 LURÖY 床板条，不含床垫（会员价 ¥1,199 至 2027-01-05）"
     },
     {
-      "id": "malm-bed-160x200",
+      "id": "malm-bed-150x200",
       "name": "MALM 床",
-      "size": "160×200",
-      "priceNote": "ikea.cn 没有 160×200（2026-12-14 查：MALM 高床架只有 150×200 ¥1,299 和 180×200 ¥1,499），待 Kan 定"
+      "size": "150×200",
+      "price": 1299,
+      "priceDate": "2026-12-14",
+      "url": "https://www.ikea.cn/cn/zh/p/malm-ma-er-mu-gao-chuang-jia-bai-se-lu-rui-99009450/",
+      "priceNote": "高床架 白色，含 LURÖY 床板条，不含床垫；会员价 ¥999 至 2027-01-05"
     },
     {
       "id": "hattasen-bedside-table",
@@ -160,6 +163,23 @@
       "price": 149,
       "priceDate": "2026-12-13",
       "url": "https://www.ikea.cn/cn/zh/p/lokaltag-lu-jia-duo-duan-rong-di-tan-mi-huang-se-hui-se-40623233/"
+    },
+    {
+      "id": "langsted-rug-133x195",
+      "name": "LANGSTED 短绒地毯 淡灰色",
+      "size": "133×195",
+      "price": 449,
+      "priceDate": "2026-12-14",
+      "url": "https://www.ikea.cn/cn/zh/p/langsted-lan-si-tai-de-duan-rong-di-tan-dan-hui-se-30445934/"
+    },
+    {
+      "id": "stopp-filt-123x185",
+      "name": "STOPP FILT 地毯防滑垫",
+      "size": "123×185",
+      "price": 49.99,
+      "priceDate": "2026-12-14",
+      "url": "https://www.ikea.cn/cn/zh/p/stopp-filt-shi-tuo-pu-fei-ao-te-di-tan-fang-hua-dian-70550211/",
+      "priceNote": "垫在 LANGSTED 133×195 下面（防滑垫比地毯每边小 5 cm）"
     },
     {
       "id": "poang-armchair",
@@ -276,21 +296,21 @@
       "url": "https://www.ikea.cn/cn/zh/p/skadis-si-kao-di-si-dong-dong-ban-bai-se-90321619/"
     },
     {
-      "id": "micke-desk-105x50",
-      "name": "MICKE 书桌 白色",
-      "size": "105×50",
-      "price": 699,
+      "id": "lagkapten-alex-desk-140x60",
+      "name": "LAGKAPTEN / ALEX 书桌 白色",
+      "size": "140×60",
+      "price": 849,
       "priceDate": "2026-12-14",
-      "url": "https://www.ikea.cn/cn/zh/p/micke-mi-ke-shu-zhuo-bai-se-80354276/",
-      "priceNote": "会员价 ¥599 至 2027-01-05"
+      "url": "https://www.ikea.cn/cn/zh/p/lagkapten-la-ge-kai-pu-alex-a-lai-si-shu-zhuo-bai-se-s29431928/",
+      "priceNote": "货号 294.319.28：LAGKAPTEN 桌面 + 1 个 ALEX 抽屉柜 + 2 条桌腿；桌面是蜂窝板，宜家说不适合夹显示器支架"
     },
     {
-      "id": "utklassning-gaming-chair",
-      "name": "UTKLASSNING 电竞椅 煤黑色/黑色",
-      "price": 999,
+      "id": "renberget-swivel-chair",
+      "name": "RENBERGET 转椅 博姆斯塔 黑色",
+      "price": 349,
       "priceDate": "2026-12-14",
-      "url": "https://www.ikea.cn/cn/zh/p/utklassning-wu-la-si-ning-dian-jing-yi-ge-lai-nai-si-mei-hei-se-hei-se-40629046/",
-      "priceNote": "MATCHSPEL 在 ikea.cn 没有卖，换成黑色的 UTKLASSNING"
+      "url": "https://www.ikea.cn/cn/zh/p/renberget-lun-bei-te-zhuan-yi-bang-si-ta-hei-se-20493548/",
+      "priceNote": "ikea.cn 没有白色；网上暂时缺货；无扶手款 603.394.18 ¥299 即将下架，只在门店"
     }
   ]
 }

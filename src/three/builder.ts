@@ -211,7 +211,7 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
     },
     rbox(ctx, p) {
       const m = mesh(ctx, new THREE.BoxGeometry(...(p.size as V3)), ctx.mat(p.mat), p, { receive: false });
-      m.position.set(...(p.c as V3)); m.rotation.x = p.rotX || 0;
+      m.position.set(...(p.c as V3)); m.rotation.x = p.rotX || 0; m.rotation.y = p.rotY || 0;
     },
     cyl(ctx, p) { cylinder(ctx, p.at, p.y, p.r, ctx.mat(p.mat), p); },
     sphere(ctx, p) {
