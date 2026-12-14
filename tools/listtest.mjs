@@ -200,6 +200,10 @@ await withSite(target, async site => {
   check('phone: 展开 opens the panel', !(await folded()));
   await p.click('.panel', { position: { x: 4, y: 4 } });
   check('phone: a tap inside the panel keeps it open', !(await folded()));
+  await p.click('#shop');
+  await p.click('#shoplist', { position: { x: 20, y: 300 } });
+  await p.click('#shop-close');
+  check('phone: taps in 清单 keep the panel open', !(await folded()));
   let pt = await viewPoint();
   check('phone: found a point on the 3D view', !!pt, String(pt));
   if (pt) { await p.mouse.click(pt[0], pt[1]); check('phone: a tap on the 3D view folds the panel', await folded()); }

@@ -121,7 +121,8 @@ export function App({ viewer, notes = [], shop, save, name, switcher, schemes, o
   const [folded, setFolded] = useState(() => innerWidth < 600);
   // narrow (phone) screens: a tap on the 3D/2D view folds the open panel. Capture phase, never stopped, so the same tap still
   // rotates / pans / selects. Only taps inside #app (the canvas; #plan2d has pointer-events:none) count: the panel, toolbar,
-  // 清单, dialogs, size card and walk pad are outside it. Wide screens keep the panel open (#54).
+  // 清单, dialogs and walk pad are outside it (the size card #selcard lets taps through to the view, so those fold too, like
+  // any view tap). Wide screens keep the panel open (#54).
   useEffect(() => {
     if (folded) return;
     const onDown = (e: PointerEvent) => {
