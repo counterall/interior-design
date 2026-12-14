@@ -8,6 +8,7 @@ import type { Viewer } from '../viewer';
 import { storageKey, type StorageLike } from '../edit/store';
 import { ACTIONS_URL, REPO, github, type FetchLike } from '../save/github';
 import { saveEdits, splitEdits, type Conflict } from '../save/save';
+import { MAIN, storageId } from '../schemes';
 import { watchDeploy, writeSavedBase, type DeployState, type SavedBase } from '../save/savedBase';
 import { downloadEdits, forgetToken, getToken, setToken } from '../save/device';
 import type { Edits } from '../edit/edits';
@@ -15,6 +16,9 @@ import type { Edits } from '../edit/edits';
 /** what the save UI needs from the page (main.tsx); tests leave it out (no save buttons then) */
 export interface SaveEnv {
   projectId: string;
+  /** the open scheme (多方案, default main): 保存 writes its file, 下载改动 names it; its storage id keys the autosave / saved base */
+  schemeId?: string;
+  schemeName?: string;
   storage: StorageLike | null;
   /** the saved base main.tsx loaded (a save happened and the site is not updated yet), for the deploy banner */
   saved: SavedBase | null;
@@ -26,7 +30,7 @@ export interface SaveEnv {
 
 export const DOCS_URL = `https://github.com/${REPO.owner}/${REPO.repo}/blob/main/docs/editor.md`;
 
-function Btn({ onClick, children, disabled, id, title }: { onClick: () => void; children: ReactNode; disabled?: boolean; id?: string; title?: string }) {
+export function Btn({ onClick, children, disabled, id, title }: { onClick: () => void; children: ReactNode; disabled?: boolean; id?: string; title?: string }) {
   return <button type="button" id={id} disabled={disabled} title={title} onClick={e => { onClick(); e.currentTarget.blur(); }}>{children}</button>;
 }
 
@@ -41,7 +45,8 @@ export function SaveButtons({ viewer, env, edit, dragging }: { viewer: Viewer; e
   const [box, setBox] = useState<Box | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const download = (e: Edits = viewer.store.edits) => { void downloadEdits(e, env.projectId); };
+  const sid = env.schemeId ?? MAIN, sto = storageId(env.projectId, sid);
+  const download = (e: Edits = viewer.store.edits) => { void downloadEdits(e, env.projectId, sid); };
   // while a save runs, the page is covered (no drags, taps, undo or leaving the editor) and keys are swallowed: an edit made
   // meanwhile would not be in the commit and the reload would wipe it
   useEffect(() => {
@@ -55,15 +60,15 @@ export function SaveButtons({ viewer, env, edit, dragging }: { viewer: Viewer; e
     if (!token) { setBox({ t: 'settings', msg: '先设置 GitHub token，才能保存到仓库（没有 token 可以用「下载改动」发给设计师）' }); return; }
     setBusy(true); setBox(null);
     const before = viewer.store.edits;
-    const res = await saveEdits({ client: github(token, env.fetchFn), projectId: env.projectId, edits: before, names: viewer.nameMap(), skipConflicts });
+    const res = await saveEdits({ client: github(token, env.fetchFn), projectId: env.projectId, schemeId: sid, schemeName: env.schemeName, edits: before, names: viewer.nameMap(), skipConflicts });
     const changed = viewer.store.edits !== before; // edited during the save anyway (should not happen: the page is covered)
     setBusy(false);
     if (res.status === 'saved') {
-      const ok = env.storage && writeSavedBase(env.storage, env.projectId, { furniture: res.furniture, commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now() });
+      const ok = env.storage && writeSavedBase(env.storage, sto, { furniture: res.furniture, commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now() });
       if (ok) {
         // the edits are in the commit: clear them and load the page again from the saved base (same code path as a normal load).
         // Edits made during the save stay: reconcile keeps those that still fit the saved base and notes the rest
-        if (!changed) try { env.storage!.removeItem(storageKey(env.projectId)); } catch { /* reconcile drops them on load anyway */ }
+        if (!changed) try { env.storage!.removeItem(storageKey(sto)); } catch { /* reconcile drops them on load anyway */ }
         (env.reload ?? (() => location.reload()))();
         return;
       }
@@ -90,18 +95,8 @@ export function SaveButtons({ viewer, env, edit, dragging }: { viewer: Viewer; e
       {busy && createPortal(<div id="save-busy" className="savebusy" role="status">正在保存到 GitHub…</div>, document.body)}
       {box && createPortal(<>
       {box?.t === 'settings' && <SettingsBox env={env} msg={box.msg} ok={box.ok} onClose={() => setBox(null)} />}
-      {box?.t === 'conflicts' && (
-        <div id="savebox" className="savebox" role="dialog" aria-label="保存冲突">
-          <b>有 {box.conflicts.length} 处改动和仓库里的新版本冲突：</b>
-          <ul id="conflict-list">{box.conflicts.map(c => <li key={c.kind + c.id}>{c.text}</li>)}</ul>
-          <div className="muted">只保存其余的改动后，这些冲突的改动会被丢弃。需要的话先「下载冲突的改动」发给设计师。</div>
-          <div className="sbtns">
-            <Btn id="conflict-download" onClick={() => download(splitEdits(viewer.store.edits, box.conflicts).only)}>下载冲突的改动</Btn>
-            <Btn id="conflict-save-rest" onClick={() => void save(box.conflicts)}>只保存其余</Btn>
-            <Btn id="conflict-cancel" onClick={() => setBox(null)}>取消</Btn>
-          </div>
-        </div>
-      )}
+      {box?.t === 'conflicts' && <ConflictBox conflicts={box.conflicts} onDownload={() => download(splitEdits(viewer.store.edits, box.conflicts).only)}
+        onSaveRest={() => void save(box.conflicts)} onCancel={() => setBox(null)} />}
       {box?.t === 'message' && (
         <div id="savebox" className={'savebox' + (box.bad ? ' bad' : '')} role="dialog" aria-label={box.title}>
           <b id="save-msg">{box.title}</b>
@@ -111,6 +106,22 @@ export function SaveButtons({ viewer, env, edit, dragging }: { viewer: Viewer; e
       )}
       </>, document.body)}
     </>
+  );
+}
+
+/** the conflict dialog of 保存 and 另存为新方案: the conflicting entries, 下载冲突的改动, 只保存其余 (the rest is saved, these are dropped) */
+export function ConflictBox({ conflicts, onDownload, onSaveRest, onCancel }: { conflicts: Conflict[]; onDownload: () => void; onSaveRest: () => void; onCancel: () => void }) {
+  return (
+    <div id="savebox" className="savebox" role="dialog" aria-label="保存冲突">
+      <b>有 {conflicts.length} 处改动和仓库里的新版本冲突：</b>
+      <ul id="conflict-list">{conflicts.map(c => <li key={c.kind + c.id}>{c.text}</li>)}</ul>
+      <div className="muted">只保存其余的改动后，这些冲突的改动会被丢弃。需要的话先「下载冲突的改动」发给设计师。</div>
+      <div className="sbtns">
+        <Btn id="conflict-download" onClick={onDownload}>下载冲突的改动</Btn>
+        <Btn id="conflict-save-rest" onClick={onSaveRest}>只保存其余</Btn>
+        <Btn id="conflict-cancel" onClick={onCancel}>取消</Btn>
+      </div>
+    </div>
   );
 }
 

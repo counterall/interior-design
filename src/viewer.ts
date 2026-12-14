@@ -116,10 +116,13 @@ export class Viewer {
   private floor: FloorInfo;
   private heights: HeightInfo;
   private composer: Pick<ItemComposer, 'item' | 'productName'>;
+  /** the open scheme (多方案): named in the 复制改动 text and its JSON; none = the main scheme, unnamed */
+  readonly scheme?: { id: string; name: string };
 
   /** store: the edit store (main.tsx passes one with the repo items and the autosave); default = the layout's furniture, no storage.
    *  composer: turns a furniture.json item into a layout item (src/project.ts itemComposer; main.tsx passes the catalog's) */
-  constructor(layout: Layout, store?: EditStore, opts: { composer?: Pick<ItemComposer, 'item' | 'productName'> } = {}) {
+  constructor(layout: Layout, store?: EditStore, opts: { composer?: Pick<ItemComposer, 'item' | 'productName'>; scheme?: { id: string; name: string } } = {}) {
+    this.scheme = opts.scheme;
     this.layout = layout;
     this.store = store ?? new EditStore(layout.items.filter(i => i.source === 'furniture').map(({ source: _s, ikea: _i, ...it }) => it as FurnitureItem),
       { reserved: layout.items.filter(i => i.source !== 'furniture').map(i => i.id) });
@@ -954,7 +957,7 @@ export class Viewer {
     return Object.fromEntries([...Object.values(this.store.repo).map(i => [i.id, i.name]), ...Object.values(this.store.edits.added).map(a => [a.item.id, a.item.name])]);
   }
   /** 复制改动 text */
-  changesText() { return changesText(this.store.edits, this.nameMap()); }
+  changesText() { return changesText(this.store.edits, this.nameMap(), this.scheme); }
   /** keyboard in edit mode (2D plan and 3D orbit view): undo / redo, arrow-key nudges in world axes (Shift = 5 cm), Delete;
    *  ignored while an input has focus */
   private editKey(e: KeyboardEvent) {

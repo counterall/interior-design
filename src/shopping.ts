@@ -137,3 +137,28 @@ export function toCsv(rows: Row[], totals: Totals, oneFloor = false): string {
   const body = rows.map(r => line([r.name + (r.note ? `（${r.note}）` : '') + (r.priceNote ? ` [${r.priceNote}]` : ''), r.size, r.qty, r.price, r.subtotal, r.price === undefined ? `${STATUS_TEXT[r.status]} · 未定价` : STATUS_TEXT[r.status], usesText(r, oneFloor), r.url]));
   return '﻿' + [line(oneFloor ? CSV_HEADER.map(h => (h === '楼层/物件' ? '物件' : h)) : CSV_HEADER), ...body, line(['要买合计', '', '', '', totals.buy, '', '', '']), line(['已有', '', '', '', totals.owned, '', '', ''])].join('\r\n') + '\r\n';
 }
+
+/** one product whose quantity differs between two lists (per status: 要买 and 已有 lines are separate) */
+export interface DiffRow { key: string; product: string; name: string; size?: string; status: Status; /** this scheme */ qty: number; /** the other scheme */ other: number; price?: number }
+export interface Compare {
+  /** the other scheme's 要买合计 */
+  otherBuy: number;
+  /** this scheme's 要买合计 minus the other's (positive: this one costs more) */
+  diff: number;
+  /** products whose quantity differs, in catalog order (要买 first) */
+  rows: DiffRow[];
+}
+/** 对比 (多方案): this scheme's list against another scheme's */
+export function compareLists(cur: ShoppingList, other: ShoppingList, catalog: Pick<Catalog, 'ikea'>): Compare {
+  const order = new Map(catalog.ikea.products.map((p, i) => [p.id, i]));
+  const a = new Map(cur.byProduct.map(r => [r.key, r])), b = new Map(other.byProduct.map(r => [r.key, r]));
+  const keys = [...new Set([...cur.byProduct.map(r => r.key), ...other.byProduct.map(r => r.key)])];
+  const rows: DiffRow[] = [];
+  for (const k of keys) {
+    const x = a.get(k), y = b.get(k), r = (x ?? y)!;
+    const qty = x?.qty ?? 0, o = y?.qty ?? 0;
+    if (qty !== o) rows.push({ key: k, product: r.product, name: r.name, ...(r.size ? { size: r.size } : {}), status: r.status, qty, other: o, ...(r.price !== undefined ? { price: r.price } : {}) });
+  }
+  rows.sort((p, q) => (p.status === q.status ? 0 : p.status === 'buy' ? -1 : 1) || (order.get(p.product) ?? 1e9) - (order.get(q.product) ?? 1e9));
+  return { otherBuy: other.totals.buy, diff: (cents(cur.totals.buy) - cents(other.totals.buy)) / 100, rows };
+}

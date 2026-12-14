@@ -107,9 +107,9 @@ await withSite(target, async site => {
   // ---- 下载改动 ----
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download-changes')]);
   const file = fs.readFileSync(await dl.path(), 'utf8');
-  const edits = await p.evaluate(() => JSON.parse(JSON.stringify({ version: 2, ...window.__dbg.viewer.store.edits })));
+  const edits = await p.evaluate(() => JSON.parse(JSON.stringify({ version: 2, scheme: 'main', ...window.__dbg.viewer.store.edits })));
   check('download: file name', new RegExp(`^${project}-改动-\\d{8}-\\d{4}\\.json$`).test(dl.suggestedFilename()), dl.suggestedFilename());
-  check('download: content = the Edits v2 JSON', file === formatJson(edits), file.slice(0, 80));
+  check('download: content = the Edits v2 JSON (scheme main)', file === formatJson(edits), file.slice(0, 80));
 
   // ---- an error: 403 on the PUT ----
   failNextPut = 403; delayPut = 1500;
@@ -132,7 +132,7 @@ await withSite(target, async site => {
   const put = puts[nPuts];
   check('one commit', commits === 1 && puts.length === nPuts + 1);
   check('PUT: furniture.json on main with the read sha', put?.path === FUR && put.body.branch === 'main' && put.body.sha === 'blob5', JSON.stringify({ path: put?.path, branch: put?.body.branch, sha: put?.body.sha }));
-  check('PUT: commit message', put?.body.message.startsWith('编辑器保存：1 处改动\n\n移动 ') && put.body.message.includes('（coffee-table）'), put?.body.message.split('\n')[2]);
+  check('PUT: commit message', /^编辑器保存（方案「[^」]+」）：1 处改动\n\n移动 /.test(put?.body.message ?? '') && put.body.message.includes('（coffee-table）'), put?.body.message.split('\n')[2]);
   const saved = JSON.parse(repo.get(FUR).text), ct = saved.items.find(i => i.id === 'coffee-table');
   check('PUT: content has the move (UTF-8 names intact)', near(ct.pos[0], t1.pos[0]) && ct.name === repoItem('coffee-table').name && repo.get(FUR).text === formatJson(saved));
   check('reload: the table is at the saved place', near((await pose('coffee-table')).pos[0], t1.pos[0]) && near(await p.evaluate(() => window.__dbg.itemGroups['coffee-table'].position.x), t1.pos[0]));
@@ -169,7 +169,7 @@ await withSite(target, async site => {
   await Promise.all([p.waitForEvent('load'), p.click('#conflict-save-rest')]);
   await ready();
   check('只保存其余: one more commit', commits === 2);
-  check('只保存其余: message has the lamp only', puts.at(-1).body.message.startsWith('编辑器保存：1 处改动') && puts.at(-1).body.message.includes('floor-lamp-music') && !puts.at(-1).body.message.includes('（sofa）'));
+  check('只保存其余: message has the lamp only', /^编辑器保存（方案「[^」]+」）：1 处改动/.test(puts.at(-1).body.message) && puts.at(-1).body.message.includes('floor-lamp-music') && !puts.at(-1).body.message.includes('（sofa）'));
   check('repo: lamp moved, sofa = their move', near(repoItem('floor-lamp-music').pos[1], l0.pos[1] + 0.02) && near(repoItem('sofa').pos[0], theirSofa));
   check('reload: lamp at the saved place, sofa = the repo\'s, 0 edits', near((await pose('floor-lamp-music')).pos[1], l0.pos[1] + 0.02) && near((await pose('sofa')).pos[0], theirSofa) && (await count()) === 0);
 

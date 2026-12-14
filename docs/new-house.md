@@ -1,6 +1,7 @@
 # Building a new house (项目)
 
-A house is a folder `projects/<id>/` with three files. The agent builds it from a floor plan Kan sends; there is no
+A house is a folder `projects/<id>/` with three files (later also `schemes/<sid>.json`: other furniture layouts of the same
+house, made in the app with 另存为新方案; see the README's Projects section). The agent builds it from a floor plan Kan sends; there is no
 wall-drawing UI. The furniture is then placed in the app's 2D editor or in `furniture.json`.
 
 ```bash

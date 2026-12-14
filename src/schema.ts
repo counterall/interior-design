@@ -103,10 +103,13 @@ export const HouseFile = z.strictObject({
   items: z.array(HouseItem),
 }).refine(h => h.levels === 1 || h.dims.F2 !== undefined, { message: 'a two-floor house (levels 2, the default) needs dims.F2', path: ['dims', 'F2'] });
 
-export const FurnitureFile = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, items: z.array(FurnitureItem) });
+/** a furniture layout: the main scheme (projects/<id>/furniture.json, name optional, default "主方案") */
+export const FurnitureFile = z.strictObject({ $schema: SchemaRef, schemaVersion: SchemaVersion, name: z.string().trim().min(1).optional(), items: z.array(FurnitureItem) });
+/** another furniture layout of the same house (多方案): projects/<id>/schemes/<sid>.json, the same as furniture.json with a required name */
+export const SchemeFile = FurnitureFile.extend({ name: z.string().trim().min(1) });
 
 /** file kind -> schema; also the names of schema/<kind>.schema.json */
-export const SCHEMAS = { ikea: IkeaCatalog, prefabs: PrefabCatalog, materials: MaterialCatalog, project: ProjectFile, house: HouseFile, furniture: FurnitureFile } as const;
+export const SCHEMAS = { ikea: IkeaCatalog, prefabs: PrefabCatalog, materials: MaterialCatalog, project: ProjectFile, house: HouseFile, furniture: FurnitureFile, scheme: SchemeFile } as const;
 export type FileKind = keyof typeof SCHEMAS;
 
 /** JSON Schema for every file kind (written to schema/<kind>.schema.json by `npm run schema`; a test checks they are current) */

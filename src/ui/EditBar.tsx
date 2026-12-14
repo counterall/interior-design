@@ -155,7 +155,8 @@ export function EditBar({ viewer, edit, dragging, step, sel, multi = false, grou
 }
 
 /** notes from loading the autosave (dropped overrides) and storage warnings, dismissible */
-export function EditNotes({ viewer, notes }: { viewer: Viewer; notes: string[] }) {
+/** extra: more content above 知道了 (the 下载改动 offer for a scheme that could not be opened) */
+export function EditNotes({ viewer, notes, extra }: { viewer: Viewer; notes: string[]; extra?: ReactNode }) {
   const st = useSyncExternalStore(viewer.store.subscribe, viewer.store.getSnapshot);
   const [shown, setShown] = useState(notes);
   const all = [...shown, ...(st.warning ? [st.warning] : [])];
@@ -163,6 +164,7 @@ export function EditNotes({ viewer, notes }: { viewer: Viewer; notes: string[] }
   return (
     <div id="editnotes">
       {all.map((n, i) => <div key={i}>{n}</div>)}
+      {extra}
       <Btn onClick={() => { setShown([]); viewer.store.dismissWarning(); }}>知道了</Btn>
     </div>
   );

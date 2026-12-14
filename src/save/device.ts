@@ -11,16 +11,16 @@ export function setToken(s: StorageLike | null, token: string): boolean { try { 
 export function forgetToken(s: StorageLike | null): void { try { s?.removeItem(TOKEN_KEY); } catch { /* ignore */ } }
 
 const p2 = (n: number) => String(n).padStart(2, '0');
-/** <projectId>-改动-YYYYMMDD-HHmm.json (local time) */
-export function editsFileName(projectId: string, d: Date): string {
-  return `${projectId}-改动-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+/** <projectId>[-<sid>]-改动-YYYYMMDD-HHmm.json (local time; the main scheme has no sid part) */
+export function editsFileName(projectId: string, d: Date, scheme = 'main'): string {
+  return `${projectId}${scheme === 'main' ? '' : '-' + scheme}-改动-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
 }
-/** the file's text: the Edits v2 JSON (what 复制改动 ends with, and what apply-edits reads) */
-export const editsFileText = (e: Edits) => formatJson(toFile(e));
+/** the file's text: the Edits v2 JSON with the scheme id (what 复制改动 ends with, and what apply-edits reads) */
+export const editsFileText = (e: Edits, scheme = 'main') => formatJson(toFile(e, scheme));
 
 /** 下载改动: the share sheet where it can share files (iOS: save to Files / send in a chat), else an <a download> */
-export async function downloadEdits(e: Edits, projectId: string, now = new Date()): Promise<void> {
-  const name = editsFileName(projectId, now), text = editsFileText(e);
+export async function downloadEdits(e: Edits, projectId: string, scheme = 'main', now = new Date()): Promise<void> {
+  const name = editsFileName(projectId, now, scheme), text = editsFileText(e, scheme);
   const file = typeof File === 'function' ? new File([text], name, { type: 'application/json' }) : null;
   if (file && typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] }) && navigator.share) {
     try { await navigator.share({ files: [file], title: name }); return; } catch (err) {

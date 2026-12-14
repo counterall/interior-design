@@ -316,8 +316,9 @@ export function changeLines(e: Edits, names: Record<string, string>): string[] {
   ];
 }
 
-/** 复制改动 text: one line per moved / added / deleted item, then the Edits v2 JSON for the agent (npm run apply-edits) */
-export function changesText(e: Edits, names: Record<string, string>): string {
+/** 复制改动 text: one line per moved / added / deleted item, then the Edits v2 JSON for the agent (npm run apply-edits);
+ *  scheme: the scheme id the JSON is for (多方案; a scheme name, when given, heads the text) */
+export function changesText(e: Edits, names: Record<string, string>, scheme?: { id: string; name: string }): string {
   const lines = changeLines(e, names);
-  return [`家具改动 ${lines.length} 处（x = 离左墙，z = 离窗墙，原点 pos；elev = 原点抬高）：`, ...lines, '', formatJson(toFile(e)).trimEnd()].join('\n');
+  return [`家具改动 ${lines.length} 处${scheme ? `（方案「${scheme.name}」）` : ''}（x = 离左墙，z = 离窗墙，原点 pos；elev = 原点抬高）：`, ...lines, '', formatJson(toFile(e, scheme?.id)).trimEnd()].join('\n');
 }
