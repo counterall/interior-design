@@ -22,6 +22,9 @@ export interface SavedBase {
   savedAt: number;
   /** the PR the commit is in (issue #46); none for saves from before PRs, or when the PR could not be created */
   pr?: number;
+  /** the editor branch the commit is on (issue #46): set for every PR-flow save, so a save whose PR could not be created is
+   *  not mistaken for an old save straight to main (no deploy polling) */
+  branch?: string;
 }
 export const savedKey = (projectId: string) => `interior-design:v2:${projectId}:saved`;
 /** a saved base older than this is dropped even when the site never caught up (the change is in the repo anyway) */
@@ -39,7 +42,7 @@ export function writeSavedBase(storage: StorageLike, projectId: string, b: Saved
 const isSaved = (v: unknown): v is SavedBase => {
   const o = v as SavedBase;
   return !!o && typeof o === 'object' && !!o.furniture && Array.isArray(o.furniture.items) && typeof o.commitSha === 'string'
-    && typeof o.committerDate === 'string' && typeof o.savedAt === 'number' && Number.isFinite(o.savedAt) && validPr(o.pr);
+    && typeof o.committerDate === 'string' && typeof o.savedAt === 'number' && Number.isFinite(o.savedAt) && validPr(o.pr) && (o.branch === undefined || typeof o.branch === 'string');
 };
 export const validPr = (pr: unknown) => pr === undefined || (typeof pr === 'number' && Number.isInteger(pr) && pr > 0);
 
@@ -61,7 +64,7 @@ export const closedNote = (n: number) => `PR #${n} 没有合并就关闭了：�
 /** what to do with a saved base or a scheme index entry: keep it, drop it silently (live: the build has it), drop it with a
  *  note (expired / closed) */
 export type Fate = 'keep' | 'live' | 'expired' | 'closed';
-export function fate(build: Partial<BuildInfo> | null | undefined, v: Pick<SavedBase, 'commitSha' | 'committerDate' | 'savedAt' | 'pr'>, prs: PrStates = {}, now = Date.now()): Fate {
+export function fate(build: Partial<BuildInfo> | null | undefined, v: Pick<SavedBase, 'commitSha' | 'committerDate' | 'savedAt' | 'pr' | 'branch'>, prs: PrStates = {}, now = Date.now()): Fate {
   const s = v.pr === undefined ? undefined : prs[v.pr];
   if (s?.state === 'open') return 'keep';
   if (s?.state === 'closed') return 'closed';
@@ -71,7 +74,7 @@ export function fate(build: Partial<BuildInfo> | null | undefined, v: Pick<Saved
     return now - Math.max(v.savedAt, Number.isFinite(merged) ? merged : 0) > SAVED_TTL ? 'expired' : 'keep';
   }
   if (isLive(build, v)) return 'live';
-  return now - v.savedAt > (v.pr === undefined ? SAVED_TTL : PR_TTL) ? 'expired' : 'keep';
+  return now - v.savedAt > (v.pr === undefined && v.branch === undefined ? SAVED_TTL : PR_TTL) ? 'expired' : 'keep';
 }
 
 /** does the build (bundle or version.json) already contain the saved commit? Same sha, or built from a commit at least as new */
@@ -104,9 +107,9 @@ export function pickBase(o: { storage: StorageLike | null; projectId: string; bu
   if (f === 'closed') { drop(); return none([closedNote(saved.pr!)]); }
   if (f === 'expired') {
     drop();
-    return none([saved.pr === undefined
+    return none([saved.pr === undefined && saved.branch === undefined
       ? '网站超过 24 小时还没更新到你上次保存的版本（可能部署失败），现在显示的是网站自带的版本；你保存的改动已经在 GitHub 仓库里了。'
-      : `你保存到 PR #${saved.pr} 的版本放了太久（没能确认 PR 的状态，或合并后网站一直没更新），现在显示的是网站自带的版本；改动还在 GitHub 上，不会丢。`]);
+      : `你保存到 ${saved.pr === undefined ? `分支 ${saved.branch}` : `PR #${saved.pr}`} 的版本放了太久（没能确认 PR 的状态，或合并后网站一直没更新），现在显示的是网站自带的版本；改动还在 GitHub 上，不会丢。`]);
   }
   const errs = o.check?.(saved.furniture) ?? [];
   if (errs.length) {

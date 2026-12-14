@@ -11,7 +11,9 @@
 // a conflict (dialog lists the item, 下载冲突的改动 = only that entry, 只保存其余 commits the rest to the same PR); a network error;
 // 这些改动已经在 PR 里了 (no PUT, edits kept); saved base rules at load with a seeded localStorage (an old save without a PR: newer:
 // used + the 10-min failure banner with the Actions link; > 24 h: bundled file + note; failing crossCheck: bundled file + note;
-// older: dropped. With a PR: open -> kept although the bundle is newer; closed unmerged -> dropped with a note).
+// older: dropped. With a PR: open -> kept although the bundle is newer; mergeable_state unknown on load -> asked again, the
+// Update branch hint appears for dirty; closed unmerged -> dropped with a note); after the closed PR, a save whose PR creation
+// fails (branch reset once, commit kept, 已提交到分支…但没有 PR box, reload on 知道了), then the retry (branch reused, PR #2).
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';
@@ -41,7 +43,7 @@ const filesAt = ref => (ref === BRANCH ? branchFiles : ref === 'main' ? mainFile
 /** the editor branch's furniture file once it exists, else main's (what the next save reads) */
 const repo = { get: p => (branchFiles ?? mainFiles).get(p) };
 const puts = [], prs = [], prPosts = [], versionReqs = [];
-let commits = 0, failNextPut = 0, delayPut = 0, lastCommit = null, live = false, abortNext = false, failPrCheck = 0, mergeable = 'behind';
+let commits = 0, failNextPut = 0, delayPut = 0, lastCommit = null, live = false, abortNext = false, failPrCheck = 0, failPrCreate = 0, patches = 0, mergeable = 'behind';
 const bundled = JSON.parse(mainText0); // what dist/ was built with
 const bundledName = JSON.parse(mainFiles.get(`projects/${project}/project.json`).text).name;
 const setFurniture = fn => { const files = branchFiles ?? mainFiles, f = JSON.parse(files.get(FUR).text); fn(f); files.set(FUR, { text: formatJson(f), sha: 'blob-other' + Date.now() }); };
@@ -62,13 +64,14 @@ await withSite(target, async site => {
     if (r === `/git/ref/heads/${BRANCH}`) return branchFiles ? json(200, { object: { sha: headSha() } }) : json(404, { message: 'Not Found' });
     if (r === '/git/ref/heads/main') return json(200, { object: { sha: 'main0' } });
     if (r === '/git/refs' && method === 'POST') { branchFiles = new Map(mainFiles); branchOwn = 0; return json(201, {}); }
-    if (r === `/git/refs/heads/${BRANCH}` && method === 'PATCH') { branchFiles = new Map(mainFiles); branchOwn = 0; return json(200, {}); }
+    if (r === `/git/refs/heads/${BRANCH}` && method === 'PATCH') { patches++; branchFiles = new Map(mainFiles); branchOwn = 0; return json(200, {}); }
     if (r.startsWith('/compare/')) return json(200, { ahead_by: branchOwn, behind_by: 0 });
     if (r === '/pulls' && method === 'GET') return json(200, prs.filter(x => u.searchParams.get('state') === 'all' || x.state === 'open').reverse().map(prJson));
     if (r === '/pulls' && method === 'POST') {
       if (failPrCheck) return json(failPrCheck, { message: 'Resource not accessible by personal access token' });
       const body = JSON.parse(req.postData());
       if (body.head !== BRANCH) return json(422, { message: 'Validation Failed' }); // the permission check's impossible head
+      if (failPrCreate) return json(failPrCreate, { message: 'Server Error' }); // the editor branch's PR fails after the commit
       prPosts.push(body);
       const pr = { number: prs.length + 1, state: 'open', head: headSha() };
       prs.push(pr);
@@ -294,12 +297,57 @@ await withSite(target, async site => {
   await seed(savedWith(moveCt, { committerDate: '2000-01-01T00:00:00Z', pr: 1 }));
   check('PR open: saved base kept although the bundle is newer', (await savedKeyVal()) !== null && near((await pose('coffee-table')).pos[0], bundledCt.pos[0] + 0.25));
   check('PR open: banner, no Update branch hint for clean', (await text('#deploy-status span')) === '已提交到 PR #1 · 合并后生效' && !(await p.$('#pr-update')));
+  // GitHub has not computed mergeable_state yet on load ('unknown'): the banner asks again (3 s apart) and shows the hint for dirty
+  mergeable = 'unknown';
+  await seed(savedWith(moveCt, { committerDate: '2000-01-01T00:00:00Z', pr: 1 }));
+  check('PR mergeable unknown on load: banner without the hint', (await text('#deploy-status span')) === '已提交到 PR #1 · 合并后生效' && !(await p.$('#pr-update')));
+  mergeable = 'dirty';
+  await p.waitForSelector('#pr-update', { timeout: 12000 }).catch(() => {});
+  check('PR mergeable unknown -> asked again -> dirty: the Update branch hint appears', (await p.$('#pr-update')) !== null && (await text('#pr-update'))?.includes('Update branch'), await text('#deploy-status'));
+  await shot('pr-banner-update-branch');
+  // still unknown on load, and the PR gets closed meanwhile: the banner goes away
+  mergeable = 'unknown';
+  await seed(savedWith(moveCt, { committerDate: '2000-01-01T00:00:00Z', pr: 1 }));
+  const shownFirst = !!(await p.$('#deploy-status'));
+  prs[0].state = 'closed';
+  await p.waitForSelector('#deploy-status', { state: 'detached', timeout: 12000 }).catch(() => {});
+  check('PR closed while the banner retries: the banner hides', shownFirst && !(await p.$('#deploy-status')));
+  prs[0].state = 'open'; mergeable = 'clean';
   // closed without merging -> dropped with a note, the bundled (main) version
   prs[0].state = 'closed';
   await seed(savedWith(moveCt, { pr: 1 }));
   check('PR closed unmerged: bundled furniture.json, saved base dropped, no banner', near((await pose('coffee-table')).pos[0], bundledCt.pos[0]) && (await savedKeyVal()) === null && !(await p.$('#deploy-status')));
   check('PR closed unmerged: note', /PR #1 没有合并就关闭了/.test(await notesText()), await notesText());
   await shot('pr-closed-note');
+
+  // ---- PR creation fails after the commit (PR #1 is closed: the branch is reset first) -> box, reload on 知道了; the retry ----
+  const nCommits4 = commits, nPatches = patches;
+  failPrCreate = 500;
+  await p.evaluate(() => window.__dbg.viewer.setEdit(true));
+  await nudge('coffee-table', 'r', 2);
+  const t2 = await pose('coffee-table');
+  await p.click('#save');
+  await p.waitForSelector('#save-msg');
+  check('PR creation fails: 已提交到分支 editor/<project>，但没有 PR + the retry hint', (await text('#save-msg')) === `已提交到分支 ${BRANCH}，但没有 PR` && /PR 没有创建成功.*下次保存/.test(await text('#savebox')), await text('#savebox'));
+  check('PR creation fails: closed PR -> branch reset once, one commit on the branch, main untouched, no new PR', patches === nPatches + 1 && commits === nCommits4 + 1 && puts.at(-1).body.branch === BRANCH && prs.length === 1 && mainFiles.get(FUR).text === mainText0);
+  check('PR creation fails: no reload before 知道了', (await p.isVisible('#savebox')) && near((await pose('coffee-table')).pos[0], t2.pos[0]));
+  await shot('save-pr-create-failed');
+  const nVersion = versionReqs.length;
+  await Promise.all([p.waitForEvent('load'), p.click('#savebox-close')]);
+  await ready();
+  const savedFail = JSON.parse((await savedKeyVal()) || 'null');
+  check('PR creation fails: 知道了 reloads; saved base without a PR number, the table at the saved place, 0 edits', savedFail?.commitSha === lastCommit.sha && savedFail?.pr === undefined && near((await pose('coffee-table')).pos[0], t2.pos[0]) && (await count()) === 0, JSON.stringify({ sha: savedFail?.commitSha, pr: savedFail?.pr }));
+  check('PR creation fails: the saved base names the branch; banner says 已提交到分支 …还没有 PR (not 网站更新中), no version.json polling', savedFail?.branch === BRANCH && (await text('#deploy-status span'))?.startsWith(`已提交到分支 ${BRANCH}，还没有 PR`) && versionReqs.length === nVersion, (await text('#deploy-status')) + ' ' + versionReqs.length);
+  await shot('save-pr-create-failed-reloaded');
+  failPrCreate = 0;
+  await p.evaluate(() => window.__dbg.viewer.setEdit(true));
+  await nudge('coffee-table', 'r');
+  await Promise.all([p.waitForEvent('load'), p.click('#save')]);
+  await ready();
+  check('retry: the branch is reused (no second reset), PR #2 opened from it', patches === nPatches + 1 && commits === nCommits4 + 2 && prs.length === 2 && prPosts.at(-1)?.head === BRANCH, JSON.stringify({ patches: patches - nPatches, prs: prs.length }));
+  await p.waitForSelector('#deploy-status');
+  check('retry: saved base with PR 2, banner 已提交到 PR #2', JSON.parse((await savedKeyVal()) || 'null')?.pr === 2 && (await text('#deploy-status span')) === '已提交到 PR #2 · 合并后生效', await text('#deploy-status span'));
+  await shot('save-pr-retry-banner');
 
   // Firefox logs the aborted request of the network-error check as a CORS error
   const real = errs.filter(e => !/WebGL|webgl/.test(e) && !/CORS request did not succeed/.test(e));

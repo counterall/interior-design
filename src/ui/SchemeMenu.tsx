@@ -77,7 +77,7 @@ export function SchemeMenu({ viewer, env, s }: { viewer: Viewer; env: SaveEnv; s
     setBusy(null);
     if (res.status === 'saved') {
       const info = { commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now(), ...(res.pr ? { pr: res.pr.number } : {}) };
-      const ok = env.storage && writeSavedBase(env.storage, storageId(env.projectId, res.sid), { furniture: res.furniture, ...info })
+      const ok = env.storage && writeSavedBase(env.storage, storageId(env.projectId, res.sid), { furniture: res.furniture, ...info, branch: editorBranch(env.projectId) })
         && saveIndex({ ...s.index, pending: { ...s.index.pending, [res.sid]: { name: res.furniture.name ?? name, ...info } } });
       // the edits are in the new scheme: the source goes back to its saved version (unless it was edited during the save)
       if (viewer.store.edits === before) try { env.storage?.removeItem(storageKey(storageId(env.projectId, s.current))); } catch { /* kept */ }
@@ -100,7 +100,7 @@ export function SchemeMenu({ viewer, env, s }: { viewer: Viewer; env: SaveEnv; s
     setBusy(null);
     if (res.status === 'done') {
       const info = { commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now(), ...(res.pr ? { pr: res.pr.number } : {}) };
-      const ok = env.storage && writeSavedBase(env.storage, storageId(env.projectId, s.current), { furniture: res.furniture!, ...info });
+      const ok = env.storage && writeSavedBase(env.storage, storageId(env.projectId, s.current), { furniture: res.furniture!, ...info, branch: editorBranch(env.projectId) });
       if (s.index.pending[s.current]) saveIndex({ ...s.index, pending: { ...s.index.pending, [s.current]: { ...s.index.pending[s.current], name: name.trim() } } });
       if (ok) { if (res.prError) prFailed(res.prError, reload); else reload(); return; }
       setBox({ t: 'message', title: `已改名为「${name.trim()}」`, link: res.pr ? { number: res.pr.number, url: res.pr.html_url } : undefined,

@@ -83,7 +83,7 @@ export function SaveButtons({ viewer, env, edit, dragging }: { viewer: Viewer; e
     const reload = env.reload ?? (() => location.reload());
     if (res.status === 'saved') {
       const pr = res.pr ? { pr: res.pr.number } : {};
-      const ok = env.storage && writeSavedBase(env.storage, sto, { furniture: res.furniture, commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now(), ...pr });
+      const ok = env.storage && writeSavedBase(env.storage, sto, { furniture: res.furniture, commitSha: res.commitSha, committerDate: res.committerDate, savedAt: Date.now(), branch: editorBranch(env.projectId), ...pr });
       if (ok) {
         // the edits are in the commit: clear them and load the page again from the saved base (same code path as a normal load).
         // Edits made during the save stay: reconcile keeps those that still fit the saved base and notes the rest
@@ -187,7 +187,20 @@ const DEPLOY_TEXT: Record<DeployState, string> = { pending: '已保存 · 网站
  *  before issue #46): 已保存 · 网站更新中… -> 已上线 ✓ (version.json shows the commit), or after 10 min a failure note */
 export function DeployStatus({ env }: { env: SaveEnv }) {
   if (env.pr) return <PrStatus env={env} pr={env.pr} />;
+  if (env.saved?.branch !== undefined) return <BranchStatus branch={env.saved.branch} />;
   return <OldDeployStatus env={env} />;
+}
+
+/** a save committed to the editor branch whose PR could not be created: no deploy polling (the commit is not on main) */
+function BranchStatus({ branch }: { branch: string }) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
+  return (
+    <div id="deploy-status" className="pr">
+      <span>已提交到分支 {branch}，还没有 PR（下次保存时会再试创建）</span>
+      <button type="button" aria-label="关闭" onClick={() => setHidden(true)}>✕</button>
+    </div>
+  );
 }
 
 /** mergeable_state values that need GitHub's Update branch (dirty: conflicts, behind: main moved on) */
@@ -225,7 +238,7 @@ function OldDeployStatus({ env }: { env: SaveEnv }) {
   const [state, setState] = useState<DeployState | null>(null);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
-    if (!env.saved || env.saved.pr !== undefined) return;
+    if (!env.saved || env.saved.pr !== undefined || env.saved.branch !== undefined) return;
     return watchDeploy(env.saved, { url: env.versionUrl, fetchFn: env.fetchFn, onState: setState });
   }, [env]);
   useEffect(() => { if (state === 'live') { const t = setTimeout(() => setHidden(true), 8000); return () => clearTimeout(t); } }, [state]);

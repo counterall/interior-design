@@ -109,6 +109,8 @@ function fakeRepo(o: { status?: (r: Req) => number | null } = {}) {
     text: (b: string, f = FUR) => filesOf(b).get(f)?.text,
     /** merge a PR (merge commit on main with the branch's files) */
     merge(num: number) { const pr = prs.find(x => x.number === num)!; pr.head = branches.get(pr.branch)!; const sha = commit(new Map(filesOf(pr.branch)), [branches.get('main')!, pr.head]); branches.set('main', sha); Object.assign(pr, { state: 'closed', merged_at: '2026-12-14T11:00:00Z', merge_commit_sha: sha }); },
+    /** squash-merge a PR (one new commit on main with the branch's files; the branch's commits never become ancestors of main) */
+    squash(num: number) { const pr = prs.find(x => x.number === num)!; pr.head = branches.get(pr.branch)!; const sha = commit(new Map(filesOf(pr.branch)), [branches.get('main')!]); branches.set('main', sha); Object.assign(pr, { state: 'closed', merged_at: '2026-12-14T11:00:00Z', merge_commit_sha: sha }); },
     close(num: number) { const pr = prs.find(x => x.number === num)!; pr.head = branches.get(pr.branch)!; pr.state = 'closed'; },
     /** someone else commits to main (moves main ahead) */
     bumpMain() { const files = new Map(filesOf('main')); files.set('README.md', { text: 'x', sha: 'r' + n }); branches.set('main', commit(files, [branches.get('main')!])); },
@@ -180,6 +182,41 @@ describe('editor saves go to a PR (viaPr)', () => {
       expect(items.find(i => i.id === A.id)!.pos).toEqual(how === 'merged' ? (JSON.parse(gh.text('main')!) as FurnitureFile).items.find(i => i.id === A.id)!.pos : A.pos);
     });
   }
+
+  it('a squash-merged PR (main has none of the branch\'s commits): the branch head is the PR\'s head -> reset to main, new PR', async () => {
+    const gh = fakeRepo();
+    await save(gh, moveOf(A.id, 0.1));
+    gh.squash(10);
+    const main = gh.branches.get('main'), before = gh.reqs.length;
+    const r = await save(gh, moveOf(B.id, 0.2));
+    expect(r.status === 'saved' && r.pr?.number).toBe(11);
+    const w = gh.reqs.slice(before).filter(q => q.method !== 'GET' && q.body?.head !== PROBE_BRANCH);
+    expect(w.map(q => `${q.method} ${q.path}`)).toEqual([`PATCH /git/refs/heads/${BRANCH}`, `PUT /contents/${FUR}`, 'POST /pulls']);
+    expect(w[0].body).toEqual({ sha: main, force: true });
+    // the squashed edit is in main, so it is on the reset branch too
+    const items = (JSON.parse(gh.text(BRANCH)!) as FurnitureFile).items;
+    expect(items.find(i => i.id === A.id)!.pos).not.toEqual(A.pos);
+  });
+
+  it('a closed PR, then the PR creation fails: the branch was reset once; the retry reuses it (no second reset) and opens PR #11', async () => {
+    let failPr = false;
+    const gh = fakeRepo({ status: r => (failPr && r.method === 'POST' && r.path === '/pulls' && r.body?.head === BRANCH ? 500 : null) });
+    await save(gh, moveOf(A.id, 0.1));
+    gh.close(10);
+    failPr = true;
+    const r1 = await save(gh, moveOf(B.id, 0.2));
+    expect(r1.status === 'saved' && r1.prError).toContain('PR 没有创建成功');
+    expect(gh.reqs.filter(q => q.method === 'PATCH')).toHaveLength(1);
+    failPr = false;
+    const before = gh.reqs.length;
+    const r2 = await save(gh, moveOf(C.id, 0.3));
+    expect(r2.status === 'saved' && r2.pr?.number).toBe(11);
+    expect(gh.reqs.slice(before).some(q => q.method === 'PATCH')).toBe(false);
+    const items = (JSON.parse(gh.text(BRANCH)!) as FurnitureFile).items;
+    expect(items.find(i => i.id === A.id)!.pos).toEqual(A.pos); // the closed PR's edit is gone
+    expect(items.find(i => i.id === B.id)!.pos).not.toEqual(B.pos);
+    expect(items.find(i => i.id === C.id)!.pos).not.toEqual(C.pos);
+  });
 
   it('a branch whose head is still main (e.g. created, then the save failed validation) is reused without a reset', async () => {
     const gh = fakeRepo();
@@ -359,6 +396,9 @@ describe('saved base and scheme index with a PR', () => {
     expect(fate(older, info, {}, savedAt + PR_TTL + 1)).toBe('expired');
     const r = pickBase({ storage: stored(base(10)), projectId: PID, build: older, now: savedAt + PR_TTL + 1 });
     expect(r.notes[0]).toContain('PR #10');
+    // a PR-flow base whose PR could not be created (branch, no pr): the PR TTL too
+    expect(fate(older, { ...info, pr: undefined, branch: BRANCH }, {}, savedAt + SAVED_TTL + 1)).toBe('keep');
+    expect(fate(older, { ...info, pr: undefined, branch: BRANCH }, {}, savedAt + PR_TTL + 1)).toBe('expired');
     // a base without a PR (saved before issue #46) keeps the 24 h rule
     const plain = { ...info, pr: undefined };
     expect(fate(older, plain, {}, savedAt + SAVED_TTL + 1)).toBe('expired');
