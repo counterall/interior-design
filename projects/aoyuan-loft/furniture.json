@@ -45,7 +45,7 @@
       "id": "dining-table",
       "name": "餐桌",
       "level": 1,
-      "pos": [2.37, 5.06],
+      "pos": [2.37, 4.75],
       "buy": [{"product": "lisabo-table-88x78"}, {"product": "frosvi-folding-chair", "qty": 2, "note": "收在梯下柜"}],
       "note": "v13 (Kan 2026-12-11): pushed against the stair's window-facing side panel (2 cm gap at z 5.47); it covers the under-stair cupboard door, accepted (rarely opened). Keep x ≥ 1.89 so the corridor under the soffit stays clear. 2 LISABO chairs as a daily corner pair (window side + right short end). Guests: pull the table back out to z 4.08–4.86 and use all 4 sides with the 2 FRÖSVI folding chairs stored flat in the under-stair cupboard (not modelled)",
       "label": {"text": "LISABO 88×78 靠楼梯 · 椅子 ×2", "sub": "来客时拉出桌子 + 梯下柜里的 FRÖSVI ×2 → 4 人", "at": [0, 1.2, 0]},
@@ -61,7 +61,7 @@
       "id": "dining-chair-1",
       "name": "餐椅",
       "level": 1,
-      "pos": [2.37, 4.42],
+      "pos": [2.37, 4.18],
       "rotY": -90,
       "prefab": "lisabo-chair",
       "buy": [{"product": "lisabo-chair"}],
@@ -71,7 +71,7 @@
       "id": "dining-chair-2",
       "name": "餐椅",
       "level": 1,
-      "pos": [3.06, 5.06],
+      "pos": [3.04, 4.75],
       "rotY": 180,
       "prefab": "lisabo-chair",
       "buy": [{"product": "lisabo-chair"}],
@@ -177,7 +177,7 @@
       "id": "big-plant",
       "name": "大型绿植",
       "level": 1,
-      "pos": [1.95, 0.6],
+      "pos": [0.38, 3.75],
       "note": "v21: moved from the left window corner (now radiator-1f) to the right corner of the window, in front of the AC-room wall (x 2.4), clear of the curtain (z ≤ 0.16), the floor lamp and the sofa arm",
       "parts": [
         {"t": "cyl", "at": [0, 0], "y": [0, 0.35], "r": 0.18, "mat": "pot"},
@@ -240,16 +240,6 @@
       ]
     },
     {
-      "id": "floor-cushions",
-      "name": "地坐垫 ×2",
-      "level": 1,
-      "pos": [1.12, 2.275],
-      "parts": [
-        {"t": "cyl", "at": [0, -0.325], "y": [0.012, 0.12], "r": 0.26, "seg": 24, "mat": "cushion"},
-        {"t": "cyl", "at": [0, 0.325], "y": [0.012, 0.12], "r": 0.26, "seg": 24, "mat": "cushion"}
-      ]
-    },
-    {
       "id": "sofa",
       "name": "三人沙发",
       "level": 1,
@@ -269,21 +259,10 @@
       ]
     },
     {
-      "id": "floor-lamp-sofa",
-      "name": "沙发旁落地灯",
-      "level": 1,
-      "pos": [2.25, 1.15],
-      "parts": [
-        {"t": "cyl", "at": [0, 0], "y": [0, 1.6], "r": 0.012, "mat": "dark"},
-        {"t": "cyl", "at": [0, 0], "y": [0, 0.02], "r": 0.12, "mat": "dark"},
-        {"t": "cyl", "at": [0, 0], "y": [1.51, 1.73], "r": [0.09, 0.16], "open": true, "cast": false, "mat": "dark"}
-      ]
-    },
-    {
       "id": "floor-lamp-music",
       "name": "音乐墙旁落地灯",
       "level": 1,
-      "pos": [0.3, 3.35],
+      "pos": [0.2, 1.05],
       "parts": [
         {"t": "cyl", "at": [0, 0], "y": [0, 1.7], "r": 0.012, "mat": "dark"},
         {"t": "cyl", "at": [0, 0], "y": [1.69, 1.81], "r": [0.2, 0.05], "open": true, "cast": false, "mat": "white"}
