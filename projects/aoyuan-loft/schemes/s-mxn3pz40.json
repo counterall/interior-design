@@ -455,7 +455,7 @@
       "id": "nook-rug",
       "name": "读书角地毯",
       "level": 2,
-      "pos": [2.4, 7.925],
+      "pos": [2.4, 7.83],
       "buy": [{"product": "lokaltag-rug-80x150"}],
       "note": "保留工作区: under the desk chair, long side along x (the chair rolls toward the desk); turned 90° the 150 cm would not fit between the glass (z 7.1) and the shaft wall (z 8.57)",
       "parts": [{"t": "box", "x": [-0.75, 0.75], "y": [0, 0.012], "z": [-0.4, 0.4], "mat": "rugBeige", "cast": false}]
@@ -651,10 +651,10 @@
       "id": "work-chair",
       "name": "电竞椅",
       "level": 2,
-      "pos": [2.55, 7.8],
+      "pos": [2.55, 7.73],
       "rotY": -90,
       "buy": [{"product": "utklassning-gaming-chair"}],
-      "note": "保留工作区: UTKLASSNING (black; MATCHSPEL is not sold on ikea.cn), facing the desk (+x); front on local -z (like POÄNG), so rotY -90; in line with the monitor and the leg room (the drawer takes z ≥ 8.025)",
+      "note": "保留工作区: UTKLASSNING (black; MATCHSPEL is not sold on ikea.cn), facing the desk (+x); front on local -z (like POÄNG), so rotY -90; armrests (57 cm) fit the leg room between the end panel (z 7.42) and the drawer (z ≥ 8.025)",
       "parts": [
         {"t": "box", "x": [-0.3, 0.3], "y": [0.05, 0.09], "z": [-0.03, 0.03], "mat": "black", "note": "star base"},
         {"t": "box", "x": [-0.03, 0.03], "y": [0.05, 0.09], "z": [-0.3, 0.3], "mat": "black"},
