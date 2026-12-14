@@ -87,6 +87,7 @@ node tools/listtest.mjs dist [shots]                                  # 清单 E
 node tools/savetest.mjs dist [shots]                                  # 保存到 GitHub E2E (api.github.com + version.json mocked: token dialog, 下载改动, errors, save + reload, 已上线, conflicts); exits 1 on a failed check
 node tools/schemetest.mjs dist [shots]                                # 多方案 E2E (mocked GitHub: no-token state, 另存为 → pending scheme opens, check.ts on the created file, ?s switch keeps the hash, autosave per scheme, 对比, 改名, 删除 + tombstone, create after delete, deleted ?s with leftover edits); aoyuan-loft only
 node tools/projecttest.mjs dist [shots]                               # 多项目 E2E (?p=demo-studio one-floor UI, autosave / CSV / 下载改动 names, 清单 link keeps ?p, default / unknown project); exits 1 on a failed check
+node tools/readonlytest.mjs [shots]                                   # READ_ONLY E2E: builds its own read-only + editable sites from a temp copy with an extra scheme (no dist argument); hidden controls, seeded localStorage ignored and unchanged, 清单 CSV / 对比, #scheme switch
 node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-diff two screenshot folders
 ```
 
@@ -146,7 +147,7 @@ node tools/imgdiff.mjs <dirA> <dirB> <views...>                       # pixel-di
 | `tools/new-project.ts` | `npm run new-project -- <id>`: scaffolds `projects/<id>/` (placeholder shell, views, entry spot) that check.ts accepts |
 | `tools/apply-edits.ts` | `npm run apply-edits <edits.json>`: writes 2D-editor edits (复制改动) into `furniture.json`, validated |
 | `tools/migrate-1b.ts` | One-off phase-1b migration from the old `layout.json` with its acceptance diff (kept until the migration is signed off) |
-| `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/listtest.mjs`, `tools/savetest.mjs`, `tools/projecttest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, editor E2E (2D + 3D), 清单 E2E, GitHub save E2E, 多项目 E2E, pixel diff, in-process `vite preview` helper (+ the tools' `--project` option) |
+| `tools/shot.mjs`, `tools/walktest.mjs`, `tools/edittest.mjs`, `tools/listtest.mjs`, `tools/savetest.mjs`, `tools/projecttest.mjs`, `tools/readonlytest.mjs`, `tools/imgdiff.mjs`, `tools/preview.mjs` | Browser screenshots, walk smoke test, editor E2E (2D + 3D), 清单 E2E, GitHub save E2E, 多项目 E2E, READ_ONLY E2E, pixel diff, in-process `vite preview` helper (+ the tools' `--project` option) |
 
 ## Data files
 
@@ -233,5 +234,13 @@ Part types (`"t"`):
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` runs `tsc --noEmit`, `npm run check` and the unit tests, builds the site (`dist/`, including `version.json` = the commit sha and date) and deploys it to GitHub Pages on every push to `main` (or run it by hand from the Actions tab). A 保存 from the editor is such a push: if it fails `check`, the site is not updated and the editor says so after 10 minutes.
+`.github/workflows/pages.yml` runs `tsc --noEmit`, `npm run check` and the unit tests, builds the site (`dist/`, including `version.json` = the commit sha, date and `readOnly`) and deploys it to GitHub Pages on every push to `main` (or run it by hand from the Actions tab). A 保存 from the editor is such a push: if it fails `check`, the site is not updated and the editor says so after 10 minutes.
 One-time setup on GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is then at `https://<user>.github.io/interior-design/`: `base` in `vite.config.ts` is that sub-path, so change it if the repo is renamed or forked under another name.
+
+### Read-only site (`READ_ONLY`)
+
+A build with the environment variable `READ_ONLY` = `true` or `1` (any case, spaces trimmed; anything else or unset = editable) is **view only**: no 编辑 button or edit toolbar, no 保存 / ⚙ 设置 / 下载改动 / 复制改动, no deploy banner, no 方案操作 in the scheme dropdown, and no 下载改动 box for leftover edits. It never reads or writes localStorage: autosaved edits, saved bases and the local scheme index on the device are ignored (and left as they are), so the page always shows the repo version. 3D / 2D / 漫游, 清单 (下载 CSV, 对比) and switching schemes and projects still work. The build logs the mode and `dist/version.json` has `readOnly: true|false`. There is no URL unlock.
+
+- **GitHub Pages**: set a **repository-level** Actions variable: **Settings → Secrets and variables → Actions → Variables → New repository variable**, `READ_ONLY` = `true`. The build step reads `${{ vars.READ_ONLY }}`; nothing is hard-coded in `pages.yml`. The next deploy (push to `main` or a manual run) is read-only; delete the variable or set it to `false` to make the site editable again. Don't use an *environment* variable on `github-pages`: it only reaches jobs that declare that environment, and the build job deliberately doesn't (the environment's required reviewers would then gate the build and its checks too).
+- **Editing is local only**: `npm run dev` (editable by default) and save from there. To try the read-only mode locally: `READ_ONLY=true npm run dev`, or `READ_ONLY=true npm run build`. `.env` files don't set it (Vite only exposes `VITE_*` from them, and `vite.config.ts` reads `process.env`).
+- **Hiding buttons is not security**: anyone can still run the editor locally or call the GitHub API. The real protection against saving is the GitHub token, which lives only in the browser of a device where someone pasted it (docs/editor.md §3).

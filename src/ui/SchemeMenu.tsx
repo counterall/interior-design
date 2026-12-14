@@ -162,6 +162,15 @@ export function SchemeMenu({ viewer, env, s }: { viewer: Viewer; env: SaveEnv; s
   );
 }
 
+/** the READ_ONLY build's scheme dropdown: switching only (no 方案操作, no token read) */
+export function SchemeSwitch({ s }: { s: SchemeEnv }) {
+  return (
+    <select id="scheme" aria-label="切换方案" value={s.current} onChange={e => { const v = e.currentTarget.value; e.currentTarget.value = s.current; if (v !== s.current) s.go(v); }}>
+      {s.list.map(x => <option key={x.sid} value={x.sid}>{x.name}</option>)}
+    </select>
+  );
+}
+
 /** the name dialog of 另存为新方案 / 改名 */
 function NameBox({ mode, initial, count, current, check, onOk, onCancel }: { mode: 'create' | 'rename'; initial: string; count: number; current: string; check: (n: string) => string | null; onOk: (n: string) => void; onCancel: () => void }) {
   const [name, setName] = useState(initial);

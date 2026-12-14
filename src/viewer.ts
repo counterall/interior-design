@@ -14,6 +14,7 @@ import type { Item, Layout } from './layout';
 import type { FurnitureItem, ItemComposer } from './project';
 import { EditStore, changesText } from './edit/store';
 import { withPose } from './edit/edits';
+import { READ_ONLY } from './buildInfo';
 import {
   clampElev, collides, constrainWall, dragPose, elevFor, floorInfo, floorProblem, footprint, groupDragPoses, groupRect, groupRotate, heightInfo, houseObstacles, isWallItem, itemHeight, movable,
   nearestWallPose, previewPlace, wallCollides, wallDragPose, wallDupPose, wallObstacles, wallRects, wallSegment, type FloorInfo, type HeightInfo,
@@ -599,7 +600,7 @@ export class Viewer {
 
   // ---------- 2D editor (src/edit/): drag, nudge, rotate, distances, undo/redo, revert, discard ----------
   setEdit(on: boolean) {
-    if (!this.renderer || this.ui.edit === on) return;
+    if (!this.renderer || this.ui.edit === on || (on && READ_ONLY)) return; // READ_ONLY build: never (guards window.__dbg)
     this.endDrag(false);
     this.ui.edit = on;
     if (!on) { this.clearGroup(false); this.setNote(null); }
