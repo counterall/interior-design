@@ -11,6 +11,7 @@ import { parseReadOnly } from './src/buildInfo';
 const git = (...args: string[]) => { try { return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 // READ_ONLY (issue #43): a view-only build. From the shell or CI env only (not .env files); Pages gets it from the repo-level
 // Actions variable vars.READ_ONLY (.github/workflows/pages.yml)
+// (never under vitest: the unit tests cover the editable code even with READ_ONLY exported in the shell)
 const READ_ONLY = parseReadOnly(process.env.READ_ONLY);
 const BUILD = { sha: process.env.GITHUB_SHA || git('rev-parse', 'HEAD'), date: git('log', '-1', '--format=%cI'), readOnly: READ_ONLY };
 
@@ -26,7 +27,7 @@ const versionJson = (): Plugin => ({
 export default defineConfig({
   base: '/interior-design/',
   plugins: [react(), versionJson()],
-  define: { __BUILD_SHA__: JSON.stringify(BUILD.sha), __BUILD_DATE__: JSON.stringify(BUILD.date), __READ_ONLY__: JSON.stringify(READ_ONLY) },
+  define: { __BUILD_SHA__: JSON.stringify(BUILD.sha), __BUILD_DATE__: JSON.stringify(BUILD.date), __READ_ONLY__: JSON.stringify(READ_ONLY && !process.env.VITEST) },
   build: { outDir: 'dist', chunkSizeWarningLimit: 2000 },
   test: { include: ['tests/**/*.test.{ts,tsx}'], environment: 'node' },
 });

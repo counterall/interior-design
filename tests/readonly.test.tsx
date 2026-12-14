@@ -13,7 +13,7 @@ describe('parseReadOnly', () => {
   it('anything else or unset → editable', () => {
     for (const v of [undefined, null, '', ' ', 'false', '0', 'yes', 'on', 'truee', '11', 't', '1 1', 'true1']) expect(parseReadOnly(v), JSON.stringify(v)).toBe(false);
   });
-  it('READ_ONLY is false without the vite define (Node / vitest)', () => {
+  it('READ_ONLY is false under vitest, even with READ_ONLY set in the shell', () => {
     expect(READ_ONLY).toBe(false);
   });
 });

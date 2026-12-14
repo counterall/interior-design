@@ -15,5 +15,5 @@ export const BUILD: BuildInfo = {
 export const parseReadOnly = (v: string | undefined | null): boolean => /^(true|1)$/i.test((v ?? '').trim());
 
 /** a view-only build (README "GitHub Pages"): no editor, no saving, no export of changes, no localStorage. Only hides UI:
- *  the real protection against saving is the per-device GitHub token. false in Node / vitest (no define) */
+ *  the real protection against saving is the per-device GitHub token. false in Node (no define) and under vitest (vite.config.ts) */
 export const READ_ONLY: boolean = typeof __READ_ONLY__ === 'boolean' ? __READ_ONLY__ : false;

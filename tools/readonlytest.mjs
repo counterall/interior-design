@@ -87,6 +87,7 @@ async function run(dir, readOnly) {
     await shot('main');
 
     if (readOnly) {
+      // #save and #deploy-status would be absent here anyway (edit mode / a tracked save); "version.json never fetched" below covers DeployStatus
       for (const [sel, what] of [['#edit', '编辑'], ['#editbar', 'edit toolbar'], ['#save', '保存'], ['#save-settings', '⚙ 设置'], ['#copy-changes', '复制改动'], ['#deploy-status', 'deploy banner'], ['#orphan-edits', 'orphan box']])
         check(`${tag}: no ${what} (${sel})`, !(await has(sel)));
       check(`${tag}: autosaved edits of main ignored`, (await count()) === 0 && !(await p.evaluate(() => !!window.__dbg.viewer.store.item('kallax-ro'))));

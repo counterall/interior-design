@@ -72,7 +72,7 @@ const current = list.find(s => s.sid === sid) ?? { sid, name: furniture.name ?? 
 
 // a ?s= that could not be opened (deleted, unknown) whose autosaved edits are still on this device: offered as 下载改动
 let orphan: Orphan | undefined;
-if (choice.missing && storage && !READ_ONLY) {
+if (choice.missing && storage) {
   const id = storageId(projectId, choice.missing);
   try {
     const e = parseEdits(JSON.parse(storage.getItem(storageKey(id)) ?? 'null'));
