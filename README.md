@@ -226,7 +226,7 @@ Part types (`"t"`):
 | `box` | `x`, `y`, `z` ranges `[from, to]`, `mat`, `collide`?, `cast`?, `plan`? (`wall` / `window` / `door` / `none` in the 2D plan; `wall`/`wallIn`/`window` materials are drawn automatically when they cross 1.2 m) |
 | `seams` | thin floor joints merged into one mesh: `x`, `z`, `y`?, `w`?, `grid` [dx, dz] + `origin`? (tiles) or `planks` { `w`, `len` } (boards along z) |
 | `wall` | like `box`, plus outward normal `n`; fades when the camera is outside |
-| `rbox` | centre `c`, `size`, `rotX` (radians) |
+| `rbox` | centre `c`, `size`, `rotX` / `rotY` (radians; the item-level `rotY` is in degrees). Never both on one part |
 | `cyl` | `at` [x, z], `y` range, `r` (or `[top, bottom]`), `seg`?, `open`? |
 | `sphere` | `at` [x, y, z], `r`, `seg` [w, h]?, `scale`? |
 | `rod` | `x`, `from` [y, z], `to` [y, z], `size` [w, t] |

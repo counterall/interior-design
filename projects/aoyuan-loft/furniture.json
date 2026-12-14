@@ -287,43 +287,53 @@
       "id": "bed",
       "name": "双人床",
       "level": 2,
-      "pos": [2.35, 2.14],
-      "buy": [{"product": "malm-bed-160x200"}],
-      "label": {"text": "MALM 160 床", "sub": "床头靠右墙 · HATTÅSEN 床头桌 · NYMÅNE 壁灯", "at": [-0.05, 1.1, 0.06]},
+      "pos": [2.35, 2.16],
+      "buy": [{"product": "malm-bed-150x200"}],
+      "label": {"text": "MALM 150 床", "sub": "床头靠右墙 · HATTÅSEN 床头桌 ×2 · NYMÅNE 壁灯", "at": [-0.05, 1.1, 0.06]},
       "parts": [
-        {"t": "box", "x": [-1.05, 1.05], "y": [0, 0.3], "z": [-0.84, 0.92], "mat": "oakLight", "collide": true},
-        {"t": "box", "x": [0.95, 1.05], "y": [0, 1], "z": [-0.84, 0.92], "mat": "oakLight", "note": "headboard"},
-        {"t": "box", "x": [-1, 0.95], "y": [0.3, 0.5], "z": [-0.79, 0.87], "mat": "linen", "note": "mattress"},
-        {"t": "box", "x": [-1.03, 0.35], "y": [0.5, 0.56], "z": [-0.82, 0.9], "mat": "linen", "note": "duvet"},
-        {"t": "box", "x": [-1.03, -0.45], "y": [0.3, 0.57], "z": [-0.82, 0.9], "mat": "throw"},
-        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [-0.73, -0.03], "mat": "linen", "note": "pillow"},
-        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [0.11, 0.81], "mat": "linen", "note": "pillow"}
+        {"t": "box", "x": [-1.05, 1.05], "y": [0, 0.3], "z": [-0.79, 0.87], "mat": "oakLight", "collide": true},
+        {"t": "box", "x": [0.95, 1.05], "y": [0, 1], "z": [-0.79, 0.87], "mat": "oakLight", "note": "headboard"},
+        {"t": "box", "x": [-1, 0.95], "y": [0.3, 0.5], "z": [-0.74, 0.82], "mat": "linen", "note": "mattress"},
+        {"t": "box", "x": [-1.03, 0.35], "y": [0.5, 0.56], "z": [-0.77, 0.85], "mat": "linen", "note": "duvet"},
+        {"t": "box", "x": [-1.03, -0.45], "y": [0.3, 0.57], "z": [-0.77, 0.85], "mat": "throw"},
+        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [-0.71, -0.01], "mat": "linen", "note": "pillow"},
+        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [0.09, 0.79], "mat": "linen", "note": "pillow"}
       ],
-      "note": "v22 (#49, Kan 2026-12-14): 180 → 160×200, shrunk about its centre (world z 2.18); pillows ~70 wide, inside the frame"
+      "note": "v23 (#51, Kan 2026-12-14): MALM 150×200 (frame 209×166), shrunk 5 cm each side about its centre, then moved 2 cm toward the room (centre z 2.18 → 2.20) so the window-side HATTÅSEN fits between the AC-room wall (z 1.00) and the frame: frame z 1.37–3.03; pillows ~70 wide, inside the mattress"
     },
     {
       "id": "bedside",
-      "name": "床头桌",
+      "name": "床头桌（房间侧）",
       "level": 2,
-      "pos": [3.175, 3.25],
+      "pos": [3.175, 3.22],
       "buy": [{"product": "hattasen-bedside-table"}],
+      "parts": [{"t": "box", "x": [-0.225, 0.225], "y": [0, 0.6], "z": [-0.18, 0.18], "mat": "white", "collide": true}],
+      "note": "#51: 1 cm from the MALM 150 frame (z 3.04–3.40)"
+    },
+    {
+      "id": "bedside-2",
+      "name": "床头桌（窗侧）",
+      "level": 2,
+      "pos": [3.175, 1.18],
+      "buy": [{"product": "hattasen-bedside-table"}],
+      "note": "#51: second HATTÅSEN on the window side, z 1.00–1.36: against the AC-room wall (z 0.90–1.00, ac-room-2f) and 1 cm from the bed frame; the AC unit is high on the wall",
       "parts": [{"t": "box", "x": [-0.225, 0.225], "y": [0, 0.6], "z": [-0.18, 0.18], "mat": "white", "collide": true}]
     },
     {
       "id": "bedroom-wall-lamps",
       "name": "床头壁灯 ×2",
       "level": 2,
-      "pos": [3.3, 2.18],
+      "pos": [3.3, 2.2],
       "locked": true,
       "buy": [{"product": "nymane-wall-lamp", "qty": 2}],
       "pick": false,
       "parts": [
-        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [-1.13, -1.01], "mat": "white"},
-        {"t": "sphere", "at": [-0.05, 1.15, -1.07], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false},
-        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [1.01, 1.13], "mat": "white"},
-        {"t": "sphere", "at": [-0.05, 1.15, 1.07], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false}
+        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [-1.08, -0.96], "mat": "white"},
+        {"t": "sphere", "at": [-0.05, 1.15, -1.02], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false},
+        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [0.96, 1.08], "mat": "white"},
+        {"t": "sphere", "at": [-0.05, 1.15, 1.02], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false}
       ],
-      "note": "v22 (#49): mirrored about the 160 bed centre (z 2.18); the room-side lamp lines up with the bedside table (z 3.25)"
+      "note": "v23 (#51): mirrored about the bed centre (z 2.20); the lamps sit at world z 1.18 and 3.22, each lined up with a HATTÅSEN"
     },
     {
       "id": "bedroom-art",
