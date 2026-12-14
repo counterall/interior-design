@@ -47,7 +47,8 @@ export function projectArg(argv) {
 export function fixtureTree(name = 'e2e') {
   const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), `${name}-`));
   process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
-  const SKIP = new Set(['node_modules', '.git', 'shots']);
+  process.once('SIGINT', () => process.exit(130)); // Ctrl-C: still run the exit cleanup
+  const SKIP = new Set(['node_modules', '.git', '.github', '.claude', 'shots']);
   fs.cpSync(root, tmp, { recursive: true, filter: src => { const top = path.relative(root, src).split(path.sep)[0]; return !SKIP.has(top) && !top.startsWith('dist'); } });
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(tmp, 'node_modules'), 'dir');
   const fixtures = path.join(root, 'tests/fixtures/projects');

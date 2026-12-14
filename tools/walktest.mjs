@@ -5,7 +5,9 @@
 import { firefox } from 'playwright-core';
 import { projectArg, siteArgs, withSite } from './preview.mjs';
 const { args, project, query } = projectArg(process.argv.slice(2));
-const { target } = await siteArgs(args, 'walktest'); // default: the fixture site (README "Tests and live data")
+if (args.length > 1) { console.error('usage: node tools/walktest.mjs [dist dir | site URL] [--project <id>]'); process.exit(2); }
+const { target, out } = await siteArgs(args, 'walktest'); // default: the fixture site (README "Tests and live data")
+if (out) { console.error(`${out}: not a dist dir (no index.html) or URL; walktest takes no screenshot dir`); process.exit(2); }
 await withSite(target, async site => {
 const b = await firefox.launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });

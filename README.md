@@ -11,7 +11,7 @@ npm run dev            # Vite dev server
 npm run check          # validate catalog/ + every projects/*/, print the IKEA item list and the 清单 totals (node check.ts)
 npm run schema         # regenerate schema/*.schema.json from src/schema.ts (a unit test fails when they are stale)
 npm run typecheck      # tsc --noEmit
-npm test               # vitest unit tests (builder transforms, walk physics, 2D plan SVG, schemas, composeLayout, formatter, GitHub save)
+npm test               # vitest unit tests (builder transforms, walk physics, 2D plan SVG, schemas, composeLayout, formatter, GitHub save); frozen test furniture, see Tests and live data
 npm run build          # check + vite build -> dist/ (base path /interior-design/)
 npm run verify         # typecheck + check + test + build
 npm run new-project -- <id> [--name "…"] [--floors 1|2] [--size 6x5]   # scaffold projects/<id>/ (docs/new-house.md; note the --)
