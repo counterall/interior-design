@@ -64,6 +64,41 @@ describe('buildLayout', () => {
     const bb = new THREE.Box3().setFromObject(r.itemGroups.r.children[0]);
     [bb.min.x, bb.max.x, bb.min.z, bb.max.z].forEach((v, i) => expect(v).toBeCloseTo([0.98, 1.02, 1.6, 2.4][i], 6)); // float32 geometry
   });
+  it('rbox part rotY turns about the part centre c (not the item origin); negative rotY brings the +z end toward −x', () => {
+    const scene = new THREE.Scene(), a = 0.18, L = 0.4;
+    const r = buildLayout(base([{ id: 'r', pos: [0, 0], parts: [
+      { t: 'rbox', c: [0.5, 0.5, 1], size: [0.02, 0.2, L], rotY: -a, mat: 'oak' },
+      { t: 'rbox', c: [0.5, 0.5, -1], size: [0.02, 0.2, L], rotY: a, mat: 'oak' },
+    ] }]), scene, { makeLabel });
+    const [plus, minus] = r.itemGroups.r.children as THREE.Mesh[];
+    expect(plus.rotation.y).toBeCloseTo(-a, 9);
+    expect(plus.rotation.x).toBe(0);
+    scene.updateMatrixWorld(true);
+    const end = (m: THREE.Mesh, z: number) => new THREE.Vector3(0, 0, z).applyMatrix4(m.matrixWorld);
+    // centre stays at c
+    close(end(plus, 0).toArray(), [0.5, 0.5, 1]);
+    // the +z end of the −a segment is at smaller x than its −z end (curved screen facing −x: edges come forward)
+    expect(end(plus, L / 2).x).toBeCloseTo(0.5 - (L / 2) * Math.sin(a), 6);
+    expect(end(plus, -L / 2).x).toBeCloseTo(0.5 + (L / 2) * Math.sin(a), 6);
+    // mirrored segment on the −z side: its −z end comes forward
+    expect(end(minus, -L / 2).x).toBeCloseTo(0.5 - (L / 2) * Math.sin(a), 6);
+    // the local mesh box is centred on c and widened in x by the turn
+    const b = r.records.r.boxes[0];
+    expect((b.min[0] + b.max[0]) / 2).toBeCloseTo(0.5, 6);
+    expect((b.min[2] + b.max[2]) / 2).toBeCloseTo(1, 6);
+    expect(b.max[0] - b.min[0]).toBeCloseTo(L * Math.sin(a) + 0.02 * Math.cos(a), 5);
+  });
+  it('rbox part rotY (radians) composes with the item rotY (degrees)', () => {
+    const scene = new THREE.Scene();
+    // item turned 90° plus a part turned −π/2: the 0.8 m long box ends up long along world x again
+    const r = buildLayout(base([{ id: 'r', level: 2, pos: [1, 4], rotY: 90, parts: [
+      { t: 'rbox', c: [0, 0.5, 0], size: [0.8, 0.2, 0.04], rotY: -Math.PI / 2, mat: 'oak' },
+    ] }]), scene, { makeLabel });
+    scene.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(r.itemGroups.r);
+    [bb.min.x, bb.max.x, bb.min.z, bb.max.z].forEach((v, i) => expect(v).toBeCloseTo([0.6, 1.4, 3.98, 4.02][i], 6));
+    expect(bb.min.y).toBeCloseTo(2.8 + 0.4, 6);
+  });
   it('labels: position from the item transform, level from the item unless given', () => {
     const r = buildLayout(base([{ id: 'a', level: 2, pos: [1, 1], label: { text: 'A', at: [0.5, 1, 0] } }, { id: 'b', label: [{ text: 'B', at: [1, 2, 3], level: 2 }] }]), new THREE.Scene(), { makeLabel });
     expect(r.labelSprites.map(s => s.userData)).toMatchObject([{ text: 'A', level: 2 }, { text: 'B', level: 2 }]);
