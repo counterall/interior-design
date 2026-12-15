@@ -76,6 +76,14 @@
       "priceNote": "带门组合价（框架 + 门）；门的数量待核对：框架 ¥299 + 4 个门 ¥60/个 = ¥539"
     },
     {
+      "id": "brimnes-tv-bench-180",
+      "name": "BRIMNES 百灵 电视柜 白色",
+      "size": "180×41×53",
+      "price": 799,
+      "priceDate": "2026-12-15",
+      "url": "https://www.ikea.cn/cn/zh/p/brimnes-bai-ling-dian-shi-gui-bai-se-50409893/"
+    },
+    {
       "id": "stoense-rug-170x240",
       "name": "STOENSE 地毯",
       "size": "170×240",
