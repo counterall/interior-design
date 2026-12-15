@@ -172,7 +172,7 @@
       "pos": [0.205, 2.24],
       "buy": [{"product": "brimnes-tv-bench-180"}],
       "note": "保留工作区 (#56): replaces the KALLAX/MOSSLANDA music wall (Kan's parents use the loft more and want a TV). BRIMNES 180×41×53 white, back on the left wall (x 0–0.41), centred on the sofa (z 1.34–3.14); frosted-glass doors at both ends, 2 drawers under an open middle bay for the set-top box / router. Clear of the floor lamp (z ≤ 1.25) and the big plant (z ≥ 3.37)",
-      "label": {"text": "BRIMNES 电视柜", "sub": "两端磨砂玻璃门 · 2 抽屉 · 中间开放格放机顶盒/路由器", "at": [0.1, 0.65, 0]},
+      "label": {"text": "BRIMNES 电视柜", "sub": "两端磨砂玻璃门 · 2 抽屉 · 中间开放格放机顶盒/路由器", "at": [0.1, 0.65, 0.3]},
       "parts": [
         {"t": "box", "x": [-0.19, 0.16], "y": [0, 0.05], "z": [-0.88, 0.88], "mat": "white", "note": "plinth"},
         {
@@ -225,7 +225,7 @@
       "pos": [0, 2.24],
       "mount": "+x",
       "note": "保留工作区 (#56): Kan's own 55\" 16:9 TV (~123×71 cm incl. bezel), no IKEA buy line. Low-profile bracket ~3 cm off the left wall, screen z 1.625–2.855, y 0.78–1.49 (centre 1.13, ~25 cm above the 0.53 bench top); seated eye on the sofa ≈ x 3.0, ~2.9 m away. Check the wall can take the bracket before drilling; put the power, network and cable-TV outlets behind the bench or the TV",
-      "label": {"text": "55 寸 4K 电视（自备）", "sub": "薄型壁挂架 · 打孔前确认墙体承重 · 电源/网线/有线电视插座藏在柜后或电视后", "at": [0.1, 1.62, 0]},
+      "label": {"text": "55 寸 4K 电视（自备）", "sub": "薄型壁挂架 · 打孔前确认墙体承重 · 电源/网线/有线电视插座藏在柜后或电视后", "at": [0.1, 1.62, -0.3]},
       "parts": [
         {"t": "box", "x": [0, 0.03], "y": [0.95, 1.31], "z": [-0.25, 0.25], "mat": "dark", "note": "wall bracket"},
         {"t": "box", "x": [0.03, 0.06], "y": [0.78, 1.49], "z": [-0.615, 0.615], "mat": "dark", "note": "TV body"},
