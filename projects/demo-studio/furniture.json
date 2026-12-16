@@ -35,7 +35,7 @@
       "level": 1,
       "pos": [4.375, 2.5],
       "buy": [{"product": "lack-coffee-table"}],
-      "label": {"text": "LACK 茶几 + 坐垫", "sub": "STOENSE 地毯 170×240", "at": [-0.025, 0.9, 0]},
+      "label": {"text": "LACK 茶几 + 坐垫", "sub": "白橡木纹 · STOENSE 地毯 170×240", "at": [-0.025, 0.9, 0]},
       "parts": [
         {"t": "box", "x": [-0.275, 0.275], "y": [0.4, 0.45], "z": [-0.45, 0.45], "mat": "lackOak", "collide": true},
         {"t": "box", "x": [-0.275, 0.275], "y": [0.08, 0.1], "z": [-0.45, 0.45], "mat": "lackOak"},
