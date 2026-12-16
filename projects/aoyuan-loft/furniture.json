@@ -42,6 +42,44 @@
       ]
     },
     {
+      "id": "hall-runner",
+      "name": "走廊毯（自购）",
+      "level": 1,
+      "pos": [1.25, 7.1],
+      "note": "#60 (Kan 2026-12-16): entry-corridor runner 80×320 from the door mat (z 8.70) to the first stair tread (z 5.50), x 0.85–1.65 between the kitchen fronts (x 0.6) and the bathroom/shaft wall (x 1.9). Bought outside IKEA, so no buy[] (not in 清单/budget). Placeholder look (warm grey + light-beige border bands) until Kan picks the real rug; low pile / flat weave ≤8 mm with its own anti-slip backing (no STOPP FILT: it is only 185 cm long). The entry door (hinge 1.8, 9.27, radius 0.97) swings inward to z 8.3 over the last ~40 cm: it needs a bottom gap ≥1 cm; if not, shorten the runner to end at z 8.25 (275 cm)",
+      "label": {"text": "走廊毯（自购 · 80×320）", "sub": "非宜家 · 定制长度 · 低绒/平织 ≤8 mm · 防滑底 · 可机洗 · 门底需留缝 ≥1 cm", "at": [0, 0.3, -1.2]},
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.4, -0.34],
+          "y": [0, 0.012],
+          "z": [-1.6, 1.6],
+          "mat": "rugBeige",
+          "cast": false,
+          "note": "border band"
+        },
+        {"t": "box", "x": [-0.34, 0.34], "y": [0, 0.012], "z": [-1.6, 1.6], "mat": "rugWarmGrey", "cast": false, "note": "body"},
+        {
+          "t": "box",
+          "x": [0.34, 0.4],
+          "y": [0, 0.012],
+          "z": [-1.6, 1.6],
+          "mat": "rugBeige",
+          "cast": false,
+          "note": "border band"
+        }
+      ]
+    },
+    {
+      "id": "door-mat",
+      "name": "门垫",
+      "level": 1,
+      "pos": [1.25, 9],
+      "buy": [{"product": "oplev-door-mat-50x80"}],
+      "note": "#60: OPLEV grey 50×80 inside the entry door, x 0.85–1.65, z 8.75–9.25. The door (hinge 1.8, 9.27, radius 0.97) sweeps over almost the whole mat: it needs a bottom gap ≥1 cm; if not, use a thinner mat or put it outside the door",
+      "parts": [{"t": "box", "x": [-0.4, 0.4], "y": [0, 0.012], "z": [-0.25, 0.25], "mat": "rugGreyDark", "cast": false}]
+    },
+    {
       "id": "dining-table",
       "name": "餐桌",
       "level": 1,
