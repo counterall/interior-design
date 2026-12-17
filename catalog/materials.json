@@ -65,6 +65,10 @@
     "silverGrey": {"color": "#a9adb1", "roughness": 0.35, "metalness": 0.5},
     "chrome": {"color": "#e6e8ea", "roughness": 0.08, "metalness": 0.95},
     "washerGlass": {"color": "#3b444b", "roughness": 0.05, "metalness": 0.3},
-    "hydrangeaLilac": {"color": "#c9b8e0", "roughness": 0.85}
+    "hydrangeaLilac": {"color": "#c9b8e0", "roughness": 0.85},
+    "cushionOchre": {"color": "#c9952f", "roughness": 1},
+    "cushionOrange": {"color": "#c4622d", "roughness": 1},
+    "beddingButter": {"color": "#eedda8", "roughness": 0.95},
+    "vaseGrey": {"color": "#9e9b95", "roughness": 0.6}
   }
 }

@@ -80,6 +80,91 @@
       "parts": [{"t": "box", "x": [-0.4, 0.4], "y": [0, 0.012], "z": [-0.25, 0.25], "mat": "rugGreyDark", "cast": false}]
     },
     {
+      "id": "entry-niche-decor",
+      "name": "鞋柜壁龛：钥匙托盘 + 扩香",
+      "level": 1,
+      "pos": [0.45, 8.8],
+      "locked": true,
+      "buy": [{"product": "glattis-tray-brass"}, {"product": "njutning-scented-sticks"}],
+      "note": "#62 (Kan 2026-12-17): on the floor of the shoe cabinet's warm-lit niche (x 0.31–0.6, z 8.41–9.25, floor y 1.2): GLATTIS brass key tray and NJUTNING grey vase with 6 scented sticks (dry sticks, no oil), both clear of the switch plate (z 9.06–9.14). Sits inside the shoe cabinet's collider, so the editor would show it as overlapping; locked so a drag cannot leave it floating at 1.2 m elsewhere",
+      "label": {"text": "钥匙托盘 + 扩香", "sub": "GLATTIS 黄铜托盘 · NJUTNING 香味棒", "at": [0.3, 1.75, -0.45]},
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.075, 0.075],
+          "y": [1.2, 1.206],
+          "z": [-0.02, 0.23],
+          "mat": "brass",
+          "note": "GLATTIS brass tray ~25×15 (z 8.78–9.03, 3 cm before the switch plate at z 9.06)"
+        },
+        {"t": "box", "x": [-0.075, 0.075], "y": [1.206, 1.22], "z": [-0.02, -0.014], "mat": "brass", "note": "rim"},
+        {"t": "box", "x": [-0.075, 0.075], "y": [1.206, 1.22], "z": [0.224, 0.23], "mat": "brass"},
+        {"t": "box", "x": [-0.075, -0.069], "y": [1.206, 1.22], "z": [-0.02, 0.23], "mat": "brass"},
+        {"t": "box", "x": [0.069, 0.075], "y": [1.206, 1.22], "z": [-0.02, 0.23], "mat": "brass"},
+        {"t": "box", "x": [-0.03, 0.02], "y": [1.206, 1.214], "z": [0.04, 0.1], "mat": "steel", "cast": false, "note": "keys"},
+        {"t": "box", "x": [0, 0.04], "y": [1.206, 1.212], "z": [0.12, 0.2], "mat": "dark", "cast": false, "note": "car key"},
+        {
+          "t": "cyl",
+          "at": [0, -0.2],
+          "y": [1.2, 1.285],
+          "r": [0.03, 0.036],
+          "seg": 20,
+          "mat": "vaseGrey",
+          "note": "NJUTNING grey vase, 8.5 high (z 8.56–8.64)"
+        },
+        {
+          "t": "rod",
+          "x": -0.008,
+          "from": [1.22, -0.2],
+          "to": [1.4547, -0.25],
+          "size": [0.004, 0.004],
+          "mat": "dark",
+          "cast": false,
+          "note": "scented sticks (24 cm, ~18 cm above the rim)"
+        },
+        {"t": "rod", "x": 0, "from": [1.22, -0.2], "to": [1.4592, -0.18], "size": [0.004, 0.004], "mat": "dark", "cast": false},
+        {
+          "t": "rod",
+          "x": 0.008,
+          "from": [1.22, -0.2],
+          "to": [1.4524, -0.14],
+          "size": [0.004, 0.004],
+          "mat": "dark",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": -0.006,
+          "from": [1.22, -0.2],
+          "to": [1.4557, -0.155],
+          "size": [0.004, 0.004],
+          "mat": "dark",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.006,
+          "from": [1.22, -0.2],
+          "to": [1.4592, -0.22],
+          "size": [0.004, 0.004],
+          "mat": "dark",
+          "cast": false
+        },
+        {"t": "rod", "x": 0, "from": [1.22, -0.2], "to": [1.451, -0.265], "size": [0.004, 0.004], "mat": "dark", "cast": false}
+      ]
+    },
+    {
+      "id": "wall-clock",
+      "name": "挂钟",
+      "level": 1,
+      "pos": [0.6, 5.475],
+      "mount": "+x",
+      "prefab": "pugg-clock",
+      "buy": [{"product": "pugg-wall-clock"}],
+      "note": "#62 (Kan 2026-12-17): PUGG Ø32 stainless, silent, on the pipe chase's aisle face (x 0.6, z 5.15–5.80, 65 cm wide), centred, centre 1.75 m; front at x ≈ 0.65, behind the fridge front (x 0.68); readable from the sofa and the dining table",
+      "label": {"text": "挂钟", "sub": "PUGG Ø32 不锈钢 · 静音", "at": [0.2, 2.1, -0.25]}
+    },
+    {
       "id": "dining-table",
       "name": "餐桌",
       "level": 1,
@@ -327,7 +412,13 @@
       "name": "三人沙发",
       "level": 1,
       "pos": [2.925, 2.24],
-      "buy": [{"product": "kivik-3-seat-sofa"}],
+      "buy": [
+        {"product": "kivik-3-seat-sofa"},
+        {"product": "gurli-cushion-cover-golden", "note": "窗侧靠垫"},
+        {"product": "hostkvall-cushion-cover-orange", "note": "餐桌侧靠垫"},
+        {"product": "inner-cushion-50x50", "qty": 2},
+        {"product": "sandbrodd-throw", "note": "搭在窗侧扶手"}
+      ],
       "label": {"text": "KIVIK 三人沙发", "sub": "228×95cm 暖灰，套子可拆洗", "at": [-0.025, 0.95, 0.01]},
       "parts": [
         {"t": "box", "x": [-0.475, 0.475], "y": [0.12, 0.45], "z": [-1.14, 1.14], "mat": "sofa", "collide": true},
@@ -337,8 +428,57 @@
         {"t": "box", "x": [-0.445, 0.175], "y": [0.45, 0.55], "z": [-0.92, -0.34], "mat": "sofa"},
         {"t": "box", "x": [-0.445, 0.175], "y": [0.45, 0.55], "z": [-0.29, 0.29], "mat": "sofa"},
         {"t": "box", "x": [-0.445, 0.175], "y": [0.45, 0.55], "z": [0.34, 0.92], "mat": "sofa"},
-        {"t": "box", "x": [0.055, 0.175], "y": [0.5, 0.88], "z": [-0.84, -0.44], "mat": "beige", "note": "cushion"},
-        {"t": "box", "x": [0.055, 0.175], "y": [0.5, 0.88], "z": [0.46, 0.86], "mat": "beige", "note": "cushion"}
+        {
+          "t": "box",
+          "x": [0.055, 0.175],
+          "y": [0.5, 0.88],
+          "z": [-0.84, -0.44],
+          "mat": "cushionOchre",
+          "note": "cushion (#62: GURLI 金黄, window end)"
+        },
+        {
+          "t": "box",
+          "x": [0.055, 0.175],
+          "y": [0.5, 0.88],
+          "z": [0.46, 0.86],
+          "mat": "cushionOrange",
+          "note": "cushion (#62: HÖSTKVÄLL 橙色, dining end)"
+        },
+        {
+          "t": "box",
+          "x": [-0.36, 0.16],
+          "y": [0.63, 0.645],
+          "z": [-1.15, -0.93],
+          "mat": "rust",
+          "cast": false,
+          "note": "#62 SANDBRODD throw over the window-side arm (top)"
+        },
+        {
+          "t": "box",
+          "x": [-0.36, 0.16],
+          "y": [0.22, 0.645],
+          "z": [-1.165, -1.15],
+          "mat": "rust",
+          "cast": false,
+          "note": "throw hanging down the arm's outer side (z ≈ 1.08, 8 cm to the AC-room wall)"
+        }
+      ],
+      "note": "#62 (Kan 2026-12-17): the 2 back cushions get warm covers (GURLI 金黄 + HÖSTKVÄLL 橙色, 50×50, INNER inners) and a SANDBRODD 橙红 throw hangs over the window-side arm"
+    },
+    {
+      "id": "sofa-side-table",
+      "name": "沙发边几",
+      "level": 1,
+      "pos": [3.12, 3.63],
+      "buy": [{"product": "gladom-tray-table-black"}],
+      "note": "#62 (Kan 2026-12-17): GLADOM black Ø45 at the dining end of the sofa (z 3.405–3.855, 2.5 cm from the arm, x 2.895–3.345 by the right wall). The window end is blocked by the AC-room wall (z 1.0, 10 cm from the arm). Dining chair-1 (x ≤ 2.59) and chair-2 (z ≥ 4.53) stay clear",
+      "parts": [
+        {"t": "cyl", "at": [0, 0], "y": [0.5, 0.53], "r": 0.225, "seg": 28, "mat": "black", "note": "tray Ø45"},
+        {"t": "rod", "x": -0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "black"},
+        {"t": "rod", "x": 0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "black"},
+        {"t": "rod", "x": -0.12, "from": [0, 0.12], "to": [0.5, -0.06], "size": [0.015, 0.015], "mat": "black"},
+        {"t": "rod", "x": 0.12, "from": [0, 0.12], "to": [0.5, -0.06], "size": [0.015, 0.015], "mat": "black"},
+        {"t": "collider", "x": [-0.225, 0.225], "z": [-0.225, 0.225]}
       ]
     },
     {
@@ -371,18 +511,18 @@
       "name": "双人床",
       "level": 2,
       "pos": [2.35, 2.16],
-      "buy": [{"product": "malm-bed-150x200"}],
+      "buy": [{"product": "malm-bed-150x200"}, {"product": "puderviva-duvet-set-light-yellow"}],
       "label": {"text": "MALM 150 床", "sub": "床头靠右墙 · HATTÅSEN 床头桌 ×2 · NYMÅNE 壁灯", "at": [-0.05, 1.1, 0.06]},
       "parts": [
         {"t": "box", "x": [-1.05, 1.05], "y": [0, 0.3], "z": [-0.79, 0.87], "mat": "white", "collide": true},
         {"t": "box", "x": [0.95, 1.05], "y": [0, 1], "z": [-0.79, 0.87], "mat": "white", "note": "headboard"},
         {"t": "box", "x": [-1, 0.95], "y": [0.3, 0.5], "z": [-0.74, 0.82], "mat": "linen", "note": "mattress"},
-        {"t": "box", "x": [-1.03, 0.35], "y": [0.5, 0.56], "z": [-0.77, 0.85], "mat": "linen", "note": "duvet"},
+        {"t": "box", "x": [-1.03, 0.35], "y": [0.5, 0.56], "z": [-0.77, 0.85], "mat": "beddingButter", "note": "duvet"},
         {"t": "box", "x": [-1.03, -0.45], "y": [0.3, 0.57], "z": [-0.77, 0.85], "mat": "throw"},
-        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [-0.71, -0.01], "mat": "linen", "note": "pillow"},
-        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [0.09, 0.79], "mat": "linen", "note": "pillow"}
+        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [-0.71, -0.01], "mat": "beddingButter", "note": "pillow"},
+        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [0.09, 0.79], "mat": "beddingButter", "note": "pillow"}
       ],
-      "note": "v23 (#51, Kan 2026-12-14): MALM 150×200 (frame 209×166), shrunk 5 cm each side about its centre, then moved 2 cm toward the room (centre z 2.18 → 2.20) so the window-side HATTÅSEN fits between the AC-room wall (z 1.00) and the frame: frame z 1.37–3.03; pillows ~70 wide, inside the mattress"
+      "note": "v23 (#51, Kan 2026-12-14): MALM 150×200 (frame 209×166), shrunk 5 cm each side about its centre, then moved 2 cm toward the room (centre z 2.18 → 2.20) so the window-side HATTÅSEN fits between the AC-room wall (z 1.00) and the frame: frame z 1.37–3.03; pillows ~70 wide, inside the mattress. #62 (Kan 2026-12-17): warm bedding: PUDERVIVA linen 浅黄色 duvet cover + 2 pillowcases (200×230 + 50×80 for the 150 bed); the tan foot throw stays"
     },
     {
       "id": "bedside",
