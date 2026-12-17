@@ -218,7 +218,8 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
     cyl(ctx, p) {
       if (!p.axis || p.axis === 'y') { cylinder(ctx, p.at, p.y, p.r, ctx.mat(p.mat), p); return; }
       if (p.axis !== 'x' && p.axis !== 'z') throw new Error(`item ${ctx.item.id}: cyl axis must be "x", "y" or "z"`);
-      const [cx, cy, cz] = p.c as V3, h = p.len as number;
+      if (!Array.isArray(p.c) || p.c.length !== 3 || !(typeof p.len === 'number' && p.len > 0)) throw new Error(`item ${ctx.item.id}: a cyl with axis needs c [x, y, z] and len > 0`);
+      const [cx, cy, cz] = p.c as V3, h = p.len;
       const m = cylinder(ctx, [0, 0], [-h / 2, h / 2], p.r, ctx.mat(p.mat), p);
       m.position.set(cx, cy, cz);
       if (p.axis === 'x') m.rotation.z = -Math.PI / 2; else m.rotation.x = Math.PI / 2;

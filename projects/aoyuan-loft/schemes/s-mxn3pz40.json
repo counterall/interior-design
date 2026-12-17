@@ -85,8 +85,9 @@
       "name": "鞋柜壁龛：钥匙托盘 + 扩香",
       "level": 1,
       "pos": [0.45, 8.8],
+      "locked": true,
       "buy": [{"product": "glattis-tray-brass"}, {"product": "njutning-scented-sticks"}],
-      "note": "#62 (Kan 2026-12-17): on the floor of the shoe cabinet's warm-lit niche (x 0.31–0.6, z 8.41–9.25, floor y 1.2): GLATTIS brass key tray and NJUTNING grey vase with 6 scented sticks (dry sticks, no oil), both clear of the switch plate (z 9.06–9.14). Sits inside the shoe cabinet's collider, so the editor shows it as overlapping",
+      "note": "#62 (Kan 2026-12-17): on the floor of the shoe cabinet's warm-lit niche (x 0.31–0.6, z 8.41–9.25, floor y 1.2): GLATTIS brass key tray and NJUTNING grey vase with 6 scented sticks (dry sticks, no oil), both clear of the switch plate (z 9.06–9.14). Sits inside the shoe cabinet's collider, so the editor would show it as overlapping; locked so a drag cannot leave it floating at 1.2 m elsewhere",
       "label": {"text": "钥匙托盘 + 扩香", "sub": "GLATTIS 黄铜托盘 · NJUTNING 香味棒", "at": [0.3, 1.75, -0.45]},
       "parts": [
         {
@@ -99,8 +100,8 @@
         },
         {"t": "box", "x": [-0.075, 0.075], "y": [1.206, 1.22], "z": [-0.02, -0.014], "mat": "brass", "note": "rim"},
         {"t": "box", "x": [-0.075, 0.075], "y": [1.206, 1.22], "z": [0.224, 0.23], "mat": "brass"},
-        {"t": "box", "x": [-0.075, -0.06899999999999999], "y": [1.206, 1.22], "z": [-0.02, 0.23], "mat": "brass"},
-        {"t": "box", "x": [0.06899999999999999, 0.075], "y": [1.206, 1.22], "z": [-0.02, 0.23], "mat": "brass"},
+        {"t": "box", "x": [-0.075, -0.069], "y": [1.206, 1.22], "z": [-0.02, 0.23], "mat": "brass"},
+        {"t": "box", "x": [0.069, 0.075], "y": [1.206, 1.22], "z": [-0.02, 0.23], "mat": "brass"},
         {"t": "box", "x": [-0.03, 0.02], "y": [1.206, 1.214], "z": [0.04, 0.1], "mat": "steel", "cast": false, "note": "keys"},
         {"t": "box", "x": [0, 0.04], "y": [1.206, 1.212], "z": [0.12, 0.2], "mat": "dark", "cast": false, "note": "car key"},
         {
@@ -406,7 +407,7 @@
           "y": [0.5, 0.88],
           "z": [-0.84, -0.44],
           "mat": "cushionOchre",
-          "note": "cushion (#62: GURLI 金黄 at the window end, HÖSTKVÄLL 橙色 at the dining end)"
+          "note": "cushion (#62: GURLI 金黄, window end)"
         },
         {
           "t": "box",
@@ -414,7 +415,7 @@
           "y": [0.5, 0.88],
           "z": [0.46, 0.86],
           "mat": "cushionOrange",
-          "note": "cushion (#62: GURLI 金黄 at the window end, HÖSTKVÄLL 橙色 at the dining end)"
+          "note": "cushion (#62: HÖSTKVÄLL 橙色, dining end)"
         },
         {
           "t": "box",
