@@ -65,6 +65,30 @@ describe('buildLayout', () => {
     const bb = new THREE.Box3().setFromObject(r.itemGroups.r.children[0]);
     [bb.min.x, bb.max.x, bb.min.z, bb.max.z].forEach((v, i) => expect(v).toBeCloseTo([0.98, 1.02, 1.6, 2.4][i], 6)); // float32 geometry
   });
+  it('cyl axis "x" / "z" lays the cylinder on its side about centre c (len along the axis); default stays vertical', () => {
+    const scene = new THREE.Scene();
+    const r = buildLayout(base([{ id: 'c', pos: [1, 2], parts: [
+      { t: 'cyl', axis: 'x', c: [0.02, 1.75, 0], len: 0.04, r: 0.16, seg: 32, mat: 'oak' },
+      { t: 'cyl', axis: 'z', c: [0, 1, 0.5], len: 0.1, r: 0.05, mat: 'oak' },
+      { t: 'cyl', at: [0, 0], y: [0, 0.3], r: 0.05, mat: 'oak' },
+    ] }]), scene, { makeLabel });
+    const [onX, onZ, up] = r.records.c.boxes;
+    const size = (b: typeof onX) => [0, 1, 2].map(i => b.max[i] - b.min[i]);
+    // disc facing ±x: thin in x (= len), Ø32 in y and z, centred on c
+    size(onX).forEach((v, i) => expect(v).toBeCloseTo([0.04, 0.32, 0.32][i], 5));
+    [0, 1, 2].forEach(i => expect((onX.min[i] + onX.max[i]) / 2).toBeCloseTo([0.02, 1.75, 0][i], 5));
+    size(onZ).forEach((v, i) => expect(v).toBeCloseTo([0.1, 0.1, 0.1][i], 5));
+    [onZ.min[2], onZ.max[2]].forEach((v, i) => expect(v).toBeCloseTo([0.45, 0.55][i], 5));
+    expect(onZ.max[1] - onZ.min[1]).toBeCloseTo(0.1, 5);
+    size(up).forEach((v, i) => expect(v).toBeCloseTo([0.1, 0.3, 0.1][i], 5));
+    // [top, bottom] radii: the top (r[0]) is the + end of the axis
+    const cone = buildLayout(base([{ id: 'k', parts: [{ t: 'cyl', axis: 'x', c: [0, 1, 0], len: 0.2, r: [0, 0.1], mat: 'oak' }] }]), new THREE.Scene(), { makeLabel });
+    const m = cone.itemGroups.k.children[0] as THREE.Mesh;
+    m.updateMatrix();
+    expect(new THREE.Vector3(0, 0.1, 0).applyMatrix4(m.matrix).x).toBeCloseTo(0.1, 6);
+    expect(() => buildLayout(base([{ id: 'bad', parts: [{ t: 'cyl', axis: 'q', c: [0, 1, 0], len: 0.1, r: 0.1, mat: 'oak' }] }]), new THREE.Scene(), { makeLabel }))
+      .toThrow(/cyl axis/);
+  });
   it('rbox part rotY turns about the part centre c (not the item origin); negative rotY brings the +z end toward −x', () => {
     const scene = new THREE.Scene(), a = 0.18, L = 0.4;
     const r = buildLayout(base([{ id: 'r', pos: [0, 0], parts: [

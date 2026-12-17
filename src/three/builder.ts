@@ -213,7 +213,16 @@ export function buildLayout(layout: Layout, scene: THREE.Object3D, { makeLabel, 
       const m = mesh(ctx, new THREE.BoxGeometry(...(p.size as V3)), ctx.mat(p.mat), p, { receive: false });
       m.position.set(...(p.c as V3)); m.rotation.x = p.rotX || 0; m.rotation.y = p.rotY || 0;
     },
-    cyl(ctx, p) { cylinder(ctx, p.at, p.y, p.r, ctx.mat(p.mat), p); },
+    // vertical by default (at [x, z], y range); with axis 'x' | 'z' it lies along that axis: centre c [x, y, z], length len
+    // (r [top, bottom]: top = the + end of the axis), e.g. a wall clock's disc facing ±x
+    cyl(ctx, p) {
+      if (!p.axis || p.axis === 'y') { cylinder(ctx, p.at, p.y, p.r, ctx.mat(p.mat), p); return; }
+      if (p.axis !== 'x' && p.axis !== 'z') throw new Error(`item ${ctx.item.id}: cyl axis must be "x", "y" or "z"`);
+      const [cx, cy, cz] = p.c as V3, h = p.len as number;
+      const m = cylinder(ctx, [0, 0], [-h / 2, h / 2], p.r, ctx.mat(p.mat), p);
+      m.position.set(cx, cy, cz);
+      if (p.axis === 'x') m.rotation.z = -Math.PI / 2; else m.rotation.x = Math.PI / 2;
+    },
     sphere(ctx, p) {
       const [ws, hs] = (p.seg || [16, 12]) as Range;
       const m = mesh(ctx, new THREE.SphereGeometry(p.r, ws, hs), ctx.mat(p.mat), p, { receive: false });

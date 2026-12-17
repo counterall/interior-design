@@ -227,7 +227,7 @@ Part types (`"t"`):
 | `seams` | thin floor joints merged into one mesh: `x`, `z`, `y`?, `w`?, `grid` [dx, dz] + `origin`? (tiles) or `planks` { `w`, `len` } (boards along z) |
 | `wall` | like `box`, plus outward normal `n`; fades when the camera is outside |
 | `rbox` | centre `c`, `size`, `rotX` / `rotY` (radians; the item-level `rotY` is in degrees). Never both on one part |
-| `cyl` | `at` [x, z], `y` range, `r` (or `[top, bottom]`), `seg`?, `open`? |
+| `cyl` | `at` [x, z], `y` range, `r` (or `[top, bottom]`), `seg`?, `open`?; lying on its side: `axis` (`x` / `z`) + centre `c` [x, y, z] + `len` (along the axis) instead of `at` / `y` (`[top, bottom]`: top = the + end), e.g. the wall clock (`pugg-clock` prefab) |
 | `sphere` | `at` [x, y, z], `r`, `seg` [w, h]?, `scale`? |
 | `rod` | `x`, `from` [y, z], `to` [y, z], `size` [w, t] |
 | `light` | point light: `at`, `color`, `intensity`, `distance`, `decay` |

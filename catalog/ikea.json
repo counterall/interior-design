@@ -343,6 +343,76 @@
       "priceDate": "2026-12-14",
       "url": "https://www.ikea.cn/cn/zh/p/renberget-lun-bei-te-zhuan-yi-bang-si-ta-hei-se-20493548/",
       "priceNote": "ikea.cn 没有白色；网上暂时缺货；无扶手款 603.394.18 ¥299 即将下架，只在门店"
+    },
+    {
+      "id": "pugg-wall-clock",
+      "name": "PUGG 普格 挂钟 不锈钢",
+      "size": "Ø32",
+      "price": 79.99,
+      "priceDate": "2026-12-17",
+      "url": "https://www.ikea.cn/cn/zh/p/pugg-pu-ge-gua-zhong-bu-xiu-gang-70540854/",
+      "priceNote": "静音机芯；价格为估计，未核实（2026-12-17 ikea.cn 无法访问，仅凭搜索结果）"
+    },
+    {
+      "id": "gladom-tray-table-black",
+      "name": "GLADOM 托盘桌 黑色",
+      "size": "Ø45",
+      "price": 99.99,
+      "priceDate": "2026-12-17",
+      "url": "https://www.ikea.cn/cn/zh/p/gladom-ge-la-deng-tuo-pan-zhuo-hei-se-00411997/",
+      "priceNote": "高 53；按白色款价格估计，未核实（2026-12-17 ikea.cn 无法访问）"
+    },
+    {
+      "id": "gurli-cushion-cover-golden",
+      "name": "GURLI 格尔利 垫套 金黄色",
+      "size": "50×50",
+      "price": 29.99,
+      "priceDate": "2026-12-17",
+      "url": "https://www.ikea.cn/cn/zh/p/gurli-ge-er-li-dian-tao-jin-huang-se-00395822/",
+      "priceNote": "纯棉垫套，不含垫芯；价格为估计，未核实（2026-12-17 ikea.cn 无法访问，仅凭搜索结果）"
+    },
+    {
+      "id": "hostkvall-cushion-cover-orange",
+      "name": "HÖSTKVÄLL 赫斯威 垫套 橙色",
+      "size": "50×50",
+      "price": 49.99,
+      "priceDate": "2026-12-17",
+      "url": "https://www.ikea.cn/cn/zh/p/hoestkvaell-he-si-wei-dian-tao-cheng-se-30497391/",
+      "priceNote": "亚麻垫套，不含垫芯；价格为估计，未核实（2026-12-17 ikea.cn 无法访问，仅凭搜索结果）"
+    },
+    {
+      "id": "inner-cushion-50x50",
+      "name": "INNER 英内尔 垫芯",
+      "size": "50×50",
+      "price": 29.99,
+      "priceDate": "2026-12-17",
+      "url": "https://www.ikea.cn/cn/zh/p/30550703/",
+      "priceNote": "货号 305.507.03（链接按货号拼出，未核实）；价格为估计，未核实（2026-12-17 ikea.cn 无法访问，仅凭搜索结果）"
+    },
+    {
+      "id": "glattis-tray-brass",
+      "name": "GLATTIS 格拉蒂斯 托盘 黄铜色",
+      "price": 49.99,
+      "priceDate": "2026-12-17",
+      "url": "https://www.ikea.cn/cn/zh/p/glattis-ge-la-di-si-tuo-pan-huang-tong-se-50350114/",
+      "priceNote": "尺寸未核实（模型按约 25×15 cm）；价格为估计，未核实（2026-12-17 ikea.cn 无法访问，仅凭搜索结果）"
+    },
+    {
+      "id": "njutning-scented-sticks",
+      "name": "NJUTNING 尼特宁 花瓶和6支香味棒 灰色",
+      "price": 39.99,
+      "priceDate": "2026-12-17",
+      "url": "https://www.ikea.cn/cn/zh/p/njutning-vase-and-6-scented-sticks-blossoming-bergamot-grey-90361808/",
+      "priceNote": "佛手柑香；花瓶高 8.5，香味棒 24 cm，无需香薰液；价格为估计，未核实（2026-12-17 ikea.cn 无法访问，仅凭搜索结果）"
+    },
+    {
+      "id": "puderviva-duvet-set-light-yellow",
+      "name": "PUDERVIVA 普德维瓦 被套和2个枕套 浅黄色",
+      "size": "200×230 + 50×80",
+      "price": 699,
+      "priceDate": "2026-12-17",
+      "url": "https://www.ikea.cn/cn/zh/p/80431581/",
+      "priceNote": "亚麻；适合 150 床。尺寸与价格均未核实（2026-12-17 ikea.cn 无法访问，仅凭搜索结果）"
     }
   ]
 }

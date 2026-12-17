@@ -45,6 +45,165 @@
       "note": "gold frame on the left wall (x 0); origin = bottom-left corner at the wall; the picture is a poster part in the item (at [0.038, 1.4, 0.25], face +x: 8 mm in front of the frame, closer loses the soft renderer depth test from far away)",
       "buy": [{"product": "silverhojden-gold-50x70"}],
       "parts": [{"t": "box", "x": [0, 0.03], "y": [1.05, 1.75], "z": [0, 0.5], "mat": "brass"}]
+    },
+    "pugg-clock": {
+      "note": "IKEA PUGG wall clock Ø32, stainless, silent; for a wall facing +x (origin = wall face at the clock centre, absolute y like the frames: centre y 1.75); about 5 cm deep; hands at 10:10",
+      "buy": [{"product": "pugg-wall-clock"}],
+      "parts": [
+        {
+          "t": "cyl",
+          "axis": "x",
+          "c": [0.0175, 1.75, 0],
+          "len": 0.035,
+          "r": 0.16,
+          "seg": 40,
+          "mat": "stainless",
+          "note": "stainless case Ø32"
+        },
+        {
+          "t": "cyl",
+          "axis": "x",
+          "c": [0.039, 1.75, 0],
+          "len": 0.008,
+          "r": 0.147,
+          "seg": 40,
+          "mat": "white",
+          "cast": false,
+          "note": "white dial (8 mm proud of the case: soft renderer depth test from far)"
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.862, 0],
+          "to": [1.887, 0],
+          "size": [0.003, 0.007],
+          "mat": "black",
+          "cast": false,
+          "note": "hour marks (12 = up, 3 = -z: the viewer's right when facing the clock)"
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.8539, -0.06],
+          "to": [1.8686, -0.0685],
+          "size": [0.003, 0.004],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.81, -0.1039],
+          "to": [1.8185, -0.1186],
+          "size": [0.003, 0.004],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.75, -0.112],
+          "to": [1.75, -0.137],
+          "size": [0.003, 0.007],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.69, -0.1039],
+          "to": [1.6815, -0.1186],
+          "size": [0.003, 0.004],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.6461, -0.06],
+          "to": [1.6314, -0.0685],
+          "size": [0.003, 0.004],
+          "mat": "black",
+          "cast": false
+        },
+        {"t": "rod", "x": 0.0445, "from": [1.638, 0], "to": [1.613, 0], "size": [0.003, 0.007], "mat": "black", "cast": false},
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.6461, 0.06],
+          "to": [1.6314, 0.0685],
+          "size": [0.003, 0.004],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.69, 0.1039],
+          "to": [1.6815, 0.1186],
+          "size": [0.003, 0.004],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.75, 0.112],
+          "to": [1.75, 0.137],
+          "size": [0.003, 0.007],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.81, 0.1039],
+          "to": [1.8185, 0.1186],
+          "size": [0.003, 0.004],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0445,
+          "from": [1.8539, 0.06],
+          "to": [1.8686, 0.0685],
+          "size": [0.003, 0.004],
+          "mat": "black",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.0465,
+          "from": [1.7414, -0.0123],
+          "to": [1.7988, 0.0696],
+          "size": [0.003, 0.008],
+          "mat": "black",
+          "cast": false,
+          "note": "hour hand at 10:10"
+        },
+        {
+          "t": "rod",
+          "x": 0.0495,
+          "from": [1.74, 0.0173],
+          "to": [1.8125, -0.1083],
+          "size": [0.003, 0.005],
+          "mat": "black",
+          "cast": false,
+          "note": "minute hand at 10:10"
+        },
+        {
+          "t": "cyl",
+          "axis": "x",
+          "c": [0.0505, 1.75, 0],
+          "len": 0.003,
+          "r": 0.008,
+          "seg": 16,
+          "mat": "black",
+          "cast": false,
+          "note": "centre cap"
+        }
+      ]
     }
   }
 }
