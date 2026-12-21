@@ -9,8 +9,8 @@ Field-level details, commands and UI behaviour live in the [README](../README.md
 does not repeat them.
 
 **Keep it current**: a PR that changes the architecture or the data model, or adds a new phase, updates this file in the same
-PR (rule in the README). `tests/designDoc.test.ts` checks that the repo paths written in backticks here still exist (the test's header gives the exact rule: placeholders
-such as `<id>` and globs are skipped).
+PR (rule in the README). `tests/designDoc.test.ts` checks that the repo paths written in backticks here still exist (the
+test's header gives the exact rule: placeholders such as `<id>` and globs are skipped).
 
 ## 1. Goals and roles
 
@@ -43,9 +43,9 @@ straight from the browser.
 - **R3F only hosts the canvas and the frame loop.** `src/ui/App.tsx` renders `<Canvas>` with the viewer's camera and scene; a
   small component inside it hands the renderer to the viewer and calls `viewer.frame()` from `useFrame`.
 - **React reads state through subscribe / getSnapshot.** The `Viewer` and the edit store (`src/edit/store.ts`) each keep an
-  immutable snapshot and a listener set; the React UI (panel, `EditBar`, `SaveDialog`, `ShoppingList`, `SchemeMenu`) reads them with
-  `useSyncExternalStore` (the 2D plan `Plan2D` gets its input as props) and calls the viewer's action methods. *Why*: two small hand-written stores were enough; no state
-  library is needed.
+  immutable snapshot and a listener set; the React UI (the panel in `App`, `EditBar`, `SaveDialog`, `ShoppingList`) reads
+  them with `useSyncExternalStore` and calls the viewer's action methods (the 2D plan `Plan2D` gets its input as props).
+  *Why*: two small hand-written stores were enough; no state library is needed.
 - **No zustand, no zundo, no drei.** The runtime dependencies are `react`, `react-dom`, `three` and `@react-three/fiber`
   (`package.json`). Undo / redo is a history in the edit store (up to 200 steps, `MAX_HISTORY`); labels are canvas sprites
   (`src/three/canvasArt.ts`), the 2D plan is React SVG (`src/ui/Plan2D.tsx`), the 3D size card is plain HTML.
