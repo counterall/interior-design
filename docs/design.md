@@ -9,7 +9,8 @@ Field-level details, commands and UI behaviour live in the [README](../README.md
 does not repeat them.
 
 **Keep it current**: a PR that changes the architecture or the data model, or adds a new phase, updates this file in the same
-PR (rule in the README). `tests/designDoc.test.ts` checks that every repo path written in backticks here still exists.
+PR (rule in the README). `tests/designDoc.test.ts` checks that the repo paths written in backticks here still exist (the test's header gives the exact rule: placeholders
+such as `<id>` and globs are skipped).
 
 ## 1. Goals and roles
 
@@ -42,8 +43,8 @@ straight from the browser.
 - **R3F only hosts the canvas and the frame loop.** `src/ui/App.tsx` renders `<Canvas>` with the viewer's camera and scene; a
   small component inside it hands the renderer to the viewer and calls `viewer.frame()` from `useFrame`.
 - **React reads state through subscribe / getSnapshot.** The `Viewer` and the edit store (`src/edit/store.ts`) each keep an
-  immutable snapshot and a listener set; the React UI (panel, `EditBar`, `SaveDialog`, `ShoppingList`, `Plan2D`) reads them with
-  `useSyncExternalStore` and calls the viewer's action methods. *Why*: two small hand-written stores were enough; no state
+  immutable snapshot and a listener set; the React UI (panel, `EditBar`, `SaveDialog`, `ShoppingList`, `SchemeMenu`) reads them with
+  `useSyncExternalStore` (the 2D plan `Plan2D` gets its input as props) and calls the viewer's action methods. *Why*: two small hand-written stores were enough; no state
   library is needed.
 - **No zustand, no zundo, no drei.** The runtime dependencies are `react`, `react-dom`, `three` and `@react-three/fiber`
   (`package.json`). Undo / redo is a history in the edit store (up to 200 steps, `MAX_HISTORY`); labels are canvas sprites
@@ -154,7 +155,7 @@ Commands: README, [Tests and live data](../README.md#tests-and-live-data) and
 | READ_ONLY build | #43 → #44 | View-only build for the family | — |
 | Save via PR | #46 → #47 | Saves go to `editor/<id>` + a PR into `main`; first real editor PR: #53 | Replaces the direct commits to `main` of 4a |
 | Test fixtures | #45 → #48 | Frozen test furniture, fixture site for the E2E tools | Added after saves started changing live data |
-| Furniture and content | #49–#62 → #50–#63 | Kitchen, beds, desk nook, TV wall, hall runner, clock and decor, the 「保留工作区」 scheme (#53 is the editor save) | Content, not tool phases |
+| Furniture and content | issues #49–#62, PRs #50–#63 | Kitchen, beds, desk nook, TV wall, hall runner, clock and decor, the 「保留工作区」 scheme (#53 is the editor save) | Content, not tool phases |
 | 4b `.glb` import | — | Not built | Parked (section 8) |
 
 ## 7. Plan vs built
@@ -194,6 +195,11 @@ A known risk, not just a parked item.
   project of that account is served from the same origin (`https://counterall.github.io/<repo>/`), so a page of any of them
   could read the token.
 - **Fix**: serve this site from its own **custom domain**, which gives it a separate origin (and separate localStorage).
-- **Mitigations in place**: the token is a fine-grained token limited to this one repository with only Contents and Pull
-  requests read / write (docs/editor.md section 3), it has an expiry date, and saves go to a PR that Kan merges, never to
-  `main` directly. There is no Content-Security-Policy (planned, not done, section 7).
+- **What a leaked token can do**: with Contents read / write it can change any file in this repo (not the workflows, which
+  need the Workflows permission), including committing straight to `main`, which then deploys; with Pull requests it can open
+  and edit PRs. The app's own PR flow does not stop that: it only describes what the app does. It helps only together with a
+  ruleset on `main` that requires a PR and the `build` check, with the token's owner not on the bypass list (optional today,
+  docs/editor.md).
+- **Mitigations, as set up per docs/editor.md section 3** (the app does not enforce them): a fine-grained token limited to
+  this one repository with only Contents and Pull requests read / write, and an expiry date.
+- There is no Content-Security-Policy (planned, not done, section 7).

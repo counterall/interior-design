@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 const root = path.resolve(import.meta.dirname, '..');
 const DOC = 'docs/design.md';
-const NOT_BUILT = ['src/engine/', 'src/scene/', 'src/store/', 'src/storage/', 'src/soft/', 'scripts/', 'e2e/', 'assets/*.glb'];
+const NOT_BUILT = ['src/engine/', 'src/scene/', 'src/store/', 'src/storage/', 'src/soft/', 'scripts/', 'e2e/', 'assets/'];
 
 const EXT = /\.(ts|tsx|mjs|js|json|md|html|yml)$/;
 const SKIP = /[\s<>*{}[\]?=():]/;
