@@ -69,6 +69,8 @@
     "cushionOchre": {"color": "#c9952f", "roughness": 1},
     "cushionOrange": {"color": "#c4622d", "roughness": 1},
     "beddingButter": {"color": "#eedda8", "roughness": 0.95},
-    "vaseGrey": {"color": "#9e9b95", "roughness": 0.6}
+    "vaseGrey": {"color": "#9e9b95", "roughness": 0.6},
+    "sofaCharcoal": {"color": "#44454a", "roughness": 0.95},
+    "beddingCharcoal": {"color": "#4a4b4d", "roughness": 0.95}
   }
 }
