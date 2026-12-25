@@ -4,16 +4,16 @@
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import { projectArg, withSite } from './preview.mjs';
-import { isSid } from '../src/schemes.ts';
+import { isSid, MAIN } from '../src/schemes.ts';
 
 const usage = 'usage: node tools/shot.mjs <dist dir | url> <outdir> <views...> [--project <id>] [--scheme <sid>]';
 const { args: rest, query: pquery } = projectArg(process.argv.slice(2));
-// --scheme <sid>: open that scheme (?s=<sid>, src/schemes.ts) instead of main
+// --scheme <sid>: open that scheme (?s=<sid>, src/schemes.ts) instead of main; --scheme main = no &s=
 const si = rest.indexOf('--scheme');
 const sid = si >= 0 ? rest[si + 1] : undefined;
-if (si >= 0 && (!sid || !isSid(sid))) { console.error('--scheme needs a scheme id, e.g. --scheme s-mxn3pz40'); process.exit(2); }
+if (si >= 0 && (!sid || !(isSid(sid) || sid === MAIN))) { console.error('--scheme needs a scheme id, e.g. --scheme s-mxn3pz40'); process.exit(2); }
 const args = si >= 0 ? rest.filter((_, j) => j !== si && j !== si + 1) : rest;
-const query = sid ? `${pquery}&s=${sid}` : pquery;
+const query = sid && sid !== MAIN ? `${pquery}&s=${sid}` : pquery;
 const [target, out, ...views] = args;
 if (!target || !out || !views.length) { console.error(usage); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
