@@ -1,0 +1,1166 @@
+{
+  "$schema": "../../../schema/scheme.schema.json",
+  "schemaVersion": 1,
+  "name": "深色版",
+  "items": [
+    {
+      "id": "entry",
+      "name": "入户",
+      "level": 1,
+      "pos": [1.885, 8.9],
+      "locked": true,
+      "label": {"text": "入户", "sub": "TJUSIG 挂钩 + NISSEDAL 黑框穿衣镜", "at": [-0.585, 2.4, 0.1]},
+      "buy": [{"product": "tjusig-hook"}],
+      "note": "phase 2c: the NISSEDAL mirror is its own item (entry-mirror); this one keeps the 入户 label and the TJUSIG hooks (not modelled)"
+    },
+    {
+      "id": "entry-mirror",
+      "name": "入户穿衣镜",
+      "level": 1,
+      "pos": [1.885, 8.9],
+      "mount": "-x",
+      "buy": [{"product": "nissedal-mirror-black-40x150"}],
+      "note": "v14: NISSEDAL black 40×150 full-length mirror on the shaft wall; the mirror face is 8 mm proud of the black backing so the soft renderer keeps the 2 cm black edge visible",
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.005, 0.015],
+          "y": [0.5, 2],
+          "z": [-0.2, 0.2],
+          "mat": "black",
+          "plan": "none",
+          "note": "black frame / backing"
+        },
+        {
+          "t": "box",
+          "x": [-0.015, -0.013],
+          "y": [0.52, 1.98],
+          "z": [-0.18, 0.18],
+          "mat": "mirror",
+          "plan": "none",
+          "note": "mirror face"
+        }
+      ]
+    },
+    {
+      "id": "hall-runner",
+      "name": "走廊毯（自购）",
+      "level": 1,
+      "pos": [1.25, 7.1],
+      "note": "#60 (Kan 2026-12-16): entry-corridor runner 80×320 from the door mat (z 8.70) to the first stair tread (z 5.50), x 0.85–1.65 between the kitchen fronts (x 0.6) and the bathroom/shaft wall (x 1.9). Bought outside IKEA, so no buy[] (not in 清单/budget). Placeholder look (warm grey + light-beige border bands) until Kan picks the real rug; low pile / flat weave ≤8 mm with its own anti-slip backing (no STOPP FILT: it is only 185 cm long). The entry door (hinge 1.8, 9.27, radius 0.97) swings inward to z 8.3 over the last ~40 cm: it needs a bottom gap ≥1 cm; if not, shorten the runner to end at z 8.25 (275 cm)",
+      "label": {"text": "走廊毯（自购 · 80×320）", "sub": "非宜家 · 定制长度 · 低绒/平织 ≤8 mm · 防滑底 · 可机洗 · 门底需留缝 ≥1 cm", "at": [0, 0.3, -1.2]},
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.4, -0.34],
+          "y": [0, 0.012],
+          "z": [-1.6, 1.6],
+          "mat": "rugBeige",
+          "cast": false,
+          "note": "border band"
+        },
+        {"t": "box", "x": [-0.34, 0.34], "y": [0, 0.012], "z": [-1.6, 1.6], "mat": "rugWarmGrey", "cast": false, "note": "body"},
+        {
+          "t": "box",
+          "x": [0.34, 0.4],
+          "y": [0, 0.012],
+          "z": [-1.6, 1.6],
+          "mat": "rugBeige",
+          "cast": false,
+          "note": "border band"
+        }
+      ]
+    },
+    {
+      "id": "door-mat",
+      "name": "门垫",
+      "level": 1,
+      "pos": [1.25, 9],
+      "buy": [{"product": "oplev-door-mat-50x80"}],
+      "note": "#60: OPLEV grey 50×80 inside the entry door, x 0.85–1.65, z 8.75–9.25. The door (hinge 1.8, 9.27, radius 0.97) sweeps over almost the whole mat: it needs a bottom gap ≥1 cm; if not, use a thinner mat or put it outside the door",
+      "parts": [{"t": "box", "x": [-0.4, 0.4], "y": [0, 0.012], "z": [-0.25, 0.25], "mat": "rugGreyDark", "cast": false}]
+    },
+    {
+      "id": "entry-niche-decor",
+      "name": "鞋柜壁龛：钥匙托盘 + 扩香",
+      "level": 1,
+      "pos": [0.45, 8.8],
+      "locked": true,
+      "buy": [{"product": "glattis-tray-brass"}, {"product": "njutning-scented-sticks"}],
+      "note": "#62 (Kan 2026-12-17): on the floor of the shoe cabinet's warm-lit niche (x 0.31–0.6, z 8.41–9.25, floor y 1.2): GLATTIS brass key tray and NJUTNING grey vase with 6 scented sticks (dry sticks, no oil), both clear of the switch plate (z 9.06–9.14). Sits inside the shoe cabinet's collider, so the editor would show it as overlapping; locked so a drag cannot leave it floating at 1.2 m elsewhere",
+      "label": {"text": "钥匙托盘 + 扩香", "sub": "GLATTIS 黄铜托盘 · NJUTNING 香味棒", "at": [0.3, 1.75, -0.45]},
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.075, 0.075],
+          "y": [1.2, 1.206],
+          "z": [-0.02, 0.23],
+          "mat": "brass",
+          "note": "GLATTIS brass tray ~25×15 (z 8.78–9.03, 3 cm before the switch plate at z 9.06)"
+        },
+        {"t": "box", "x": [-0.075, 0.075], "y": [1.206, 1.22], "z": [-0.02, -0.014], "mat": "brass", "note": "rim"},
+        {"t": "box", "x": [-0.075, 0.075], "y": [1.206, 1.22], "z": [0.224, 0.23], "mat": "brass"},
+        {"t": "box", "x": [-0.075, -0.069], "y": [1.206, 1.22], "z": [-0.02, 0.23], "mat": "brass"},
+        {"t": "box", "x": [0.069, 0.075], "y": [1.206, 1.22], "z": [-0.02, 0.23], "mat": "brass"},
+        {"t": "box", "x": [-0.03, 0.02], "y": [1.206, 1.214], "z": [0.04, 0.1], "mat": "steel", "cast": false, "note": "keys"},
+        {"t": "box", "x": [0, 0.04], "y": [1.206, 1.212], "z": [0.12, 0.2], "mat": "dark", "cast": false, "note": "car key"},
+        {
+          "t": "cyl",
+          "at": [0, -0.2],
+          "y": [1.2, 1.285],
+          "r": [0.03, 0.036],
+          "seg": 20,
+          "mat": "vaseGrey",
+          "note": "NJUTNING grey vase, 8.5 high (z 8.56–8.64)"
+        },
+        {
+          "t": "rod",
+          "x": -0.008,
+          "from": [1.22, -0.2],
+          "to": [1.4547, -0.25],
+          "size": [0.004, 0.004],
+          "mat": "dark",
+          "cast": false,
+          "note": "scented sticks (24 cm, ~18 cm above the rim)"
+        },
+        {"t": "rod", "x": 0, "from": [1.22, -0.2], "to": [1.4592, -0.18], "size": [0.004, 0.004], "mat": "dark", "cast": false},
+        {
+          "t": "rod",
+          "x": 0.008,
+          "from": [1.22, -0.2],
+          "to": [1.4524, -0.14],
+          "size": [0.004, 0.004],
+          "mat": "dark",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": -0.006,
+          "from": [1.22, -0.2],
+          "to": [1.4557, -0.155],
+          "size": [0.004, 0.004],
+          "mat": "dark",
+          "cast": false
+        },
+        {
+          "t": "rod",
+          "x": 0.006,
+          "from": [1.22, -0.2],
+          "to": [1.4592, -0.22],
+          "size": [0.004, 0.004],
+          "mat": "dark",
+          "cast": false
+        },
+        {"t": "rod", "x": 0, "from": [1.22, -0.2], "to": [1.451, -0.265], "size": [0.004, 0.004], "mat": "dark", "cast": false}
+      ]
+    },
+    {
+      "id": "wall-clock",
+      "name": "挂钟",
+      "level": 1,
+      "pos": [0.6, 5.475],
+      "mount": "+x",
+      "prefab": "pugg-clock",
+      "buy": [{"product": "pugg-wall-clock"}],
+      "note": "#62 (Kan 2026-12-17): PUGG Ø32 stainless, silent, on the pipe chase's aisle face (x 0.6, z 5.15–5.80, 65 cm wide), centred, centre 1.75 m; front at x ≈ 0.65, behind the fridge front (x 0.68); readable from the sofa and the dining table",
+      "label": {"text": "挂钟", "sub": "PUGG Ø32 不锈钢 · 静音", "at": [0.2, 2.1, -0.25]}
+    },
+    {
+      "id": "dining-table",
+      "name": "餐桌",
+      "level": 1,
+      "pos": [2.37, 4.75],
+      "buy": [
+        {"product": "lisabo-table-88x78"},
+        {"product": "frosvi-folding-chair", "qty": 2, "note": "收在梯下柜"},
+        {"product": "tidvatten-vase-17"},
+        {"product": "smycka-hydrangea", "qty": 3}
+      ],
+      "note": "v13 (Kan 2026-12-11): pushed against the stair's window-facing side panel (2 cm gap at z 5.47); it covers the under-stair cupboard door, accepted (rarely opened). Keep x ≥ 1.89 so the corridor under the soffit stays clear. 2 LISABO chairs as a daily corner pair (window side + right short end). Guests: pull the table back out to z 4.08–4.86 and use all 4 sides with the 2 FRÖSVI folding chairs stored flat in the under-stair cupboard (not modelled). Hydrangeas (#54): TIDVATTEN glass vase + 3 SMYCKA hydrangeas; modelled light lilac as Kan asked, but ikea.cn has no lilac one (checked 2026-12-14): buy the 淡粉红色 (light pink) SMYCKA",
+      "label": {"text": "LISABO 88×78 靠楼梯 · 椅子 ×2 · 绣球花", "sub": "来客时拉出桌子 + 梯下柜里的 FRÖSVI ×2 → 4 人", "at": [0, 1.2, 0]},
+      "parts": [
+        {"t": "box", "x": [-0.44, 0.44], "y": [0.71, 0.74], "z": [-0.39, 0.39], "mat": "oakLight", "collide": true},
+        {"t": "box", "x": [-0.425, -0.375], "y": [0, 0.71], "z": [-0.375, -0.325], "mat": "oakLight"},
+        {"t": "box", "x": [0.375, 0.425], "y": [0, 0.71], "z": [-0.375, -0.325], "mat": "oakLight"},
+        {"t": "box", "x": [-0.425, -0.375], "y": [0, 0.71], "z": [0.325, 0.375], "mat": "oakLight"},
+        {"t": "box", "x": [0.375, 0.425], "y": [0, 0.71], "z": [0.325, 0.375], "mat": "oakLight"},
+        {
+          "t": "cyl",
+          "at": [0, 0],
+          "y": [0.74, 0.91],
+          "r": [0.05, 0.045],
+          "seg": 24,
+          "mat": "glass",
+          "cast": false,
+          "note": "TIDVATTEN vase, clear glass 17 cm"
+        },
+        {"t": "cyl", "at": [0, 0], "y": [0.75, 1.06], "r": 0.018, "seg": 8, "mat": "plant", "note": "stems"},
+        {
+          "t": "sphere",
+          "at": [0.075, 0.98, 0.035],
+          "r": 0.055,
+          "seg": [10, 8],
+          "scale": [1.4, 0.5, 1],
+          "mat": "plant",
+          "note": "leaves"
+        },
+        {
+          "t": "sphere",
+          "at": [-0.07, 0.99, -0.04],
+          "r": 0.055,
+          "seg": [10, 8],
+          "scale": [1.3, 0.5, 1.1],
+          "mat": "plant",
+          "note": "leaves"
+        },
+        {
+          "t": "sphere",
+          "at": [-0.06, 1.09, 0.045],
+          "r": 0.075,
+          "seg": [14, 10],
+          "scale": [1, 0.9, 1],
+          "mat": "hydrangeaLilac",
+          "note": "SMYCKA hydrangea head (modelled lilac)"
+        },
+        {"t": "sphere", "at": [0.07, 1.1, 0.025], "r": 0.075, "seg": [14, 10], "scale": [1, 0.9, 1], "mat": "hydrangeaLilac"},
+        {"t": "sphere", "at": [0.005, 1.14, -0.06], "r": 0.075, "seg": [14, 10], "scale": [1, 0.9, 1], "mat": "hydrangeaLilac"}
+      ]
+    },
+    {
+      "id": "dining-chair-1",
+      "name": "餐椅",
+      "level": 1,
+      "pos": [2.37, 4.18],
+      "rotY": -90,
+      "prefab": "lisabo-chair",
+      "buy": [{"product": "lisabo-chair"}],
+      "note": "window side, facing the table (+z)"
+    },
+    {
+      "id": "dining-chair-2",
+      "name": "餐椅",
+      "level": 1,
+      "pos": [3.04, 4.75],
+      "rotY": 180,
+      "prefab": "lisabo-chair",
+      "buy": [{"product": "lisabo-chair"}],
+      "note": "right short end, facing the table (-x); back ~12 cm off the right wall"
+    },
+    {
+      "id": "sofa-art",
+      "name": "沙发上方风景画（大框）",
+      "level": 1,
+      "pos": [3.385, 2.24],
+      "mount": "-x",
+      "buy": [{"product": "bjorksta-frame-140x100-black"}],
+      "note": "v14 (Kan 2026-12-11): one black BJÖRKSTA 140×100 landscape frame centred over the sofa (outer y 1.00–2.00, z 1.54–2.94; sofa back top 0.83, AC from y 2.20 over z 1.07–1.93); colour mountain-ridge picture = Kan's own photo printed to size",
+      "label": {"text": "风景画 · 大框", "sub": "BJÖRKSTA 140×100 黑框 · 彩色山脊风景", "at": [-0.385, 2.3, 0.46]},
+      "parts": [
+        {
+          "t": "poster",
+          "at": [-0.015, 1.5, 0],
+          "size": [1.34, 0.94],
+          "face": "-x",
+          "frame": "black",
+          "border": 0.03,
+          "depth": 0.03,
+          "style": "landscape",
+          "scene": "ridge"
+        }
+      ]
+    },
+    {
+      "id": "mosslanda",
+      "name": "图片架 ×2 · 黑胶唱片",
+      "level": 1,
+      "pos": [0.06, 2.222],
+      "mount": "+x",
+      "buy": [{"product": "mosslanda-ledge-115", "qty": 2}],
+      "note": "v13: the ledges show 5 real LPs (sleeve fronts drawn as typographic squares, not the real cover art)",
+      "parts": [
+        {"t": "box", "x": [-0.06, 0.06], "y": [1.5, 1.53], "z": [-0.572, 0.578], "mat": "white"},
+        {"t": "box", "x": [-0.06, 0.06], "y": [1.85, 1.88], "z": [-0.572, 0.578], "mat": "white"},
+        {"t": "box", "x": [-0.03, -0.01], "y": [1.53, 1.84], "z": [-0.577, -0.267], "mat": "vinyl"},
+        {
+          "t": "poster",
+          "at": [-0.002, 1.685, -0.422],
+          "size": [0.31, 0.31],
+          "face": "+x",
+          "style": "lp",
+          "title": "Kind of|Blue",
+          "sub": "Miles Davis",
+          "bg": "#1b3a5c",
+          "fg": "#f1ead8"
+        },
+        {"t": "box", "x": [-0.03, -0.01], "y": [1.53, 1.84], "z": [-0.227, 0.083], "mat": "vinyl"},
+        {
+          "t": "poster",
+          "at": [-0.002, 1.685, -0.072],
+          "size": [0.31, 0.31],
+          "face": "+x",
+          "style": "lp",
+          "title": "A Love|Supreme",
+          "sub": "John Coltrane",
+          "bg": "#151515",
+          "fg": "#efefef"
+        },
+        {"t": "box", "x": [-0.03, -0.01], "y": [1.53, 1.84], "z": [0.123, 0.433], "mat": "vinyl"},
+        {
+          "t": "poster",
+          "at": [-0.002, 1.685, 0.278],
+          "size": [0.31, 0.31],
+          "face": "+x",
+          "style": "lp",
+          "title": "Ella &|Louis",
+          "sub": "Ella Fitzgerald · Louis Armstrong",
+          "bg": "#d9c7a3",
+          "fg": "#2a2a2a"
+        },
+        {"t": "box", "x": [-0.03, -0.01], "y": [1.88, 2.19], "z": [-0.427, -0.117], "mat": "vinyl"},
+        {
+          "t": "poster",
+          "at": [-0.002, 2.035, -0.272],
+          "size": [0.31, 0.31],
+          "face": "+x",
+          "style": "lp",
+          "title": "Pastel|Blues",
+          "sub": "Nina Simone",
+          "bg": "#c98f7a",
+          "fg": "#1d1d1f"
+        },
+        {"t": "box", "x": [-0.03, -0.01], "y": [1.88, 2.19], "z": [0.023, 0.333], "mat": "vinyl"},
+        {
+          "t": "poster",
+          "at": [-0.002, 2.035, 0.178],
+          "size": [0.31, 0.31],
+          "face": "+x",
+          "style": "lp",
+          "title": "Black|Radio",
+          "sub": "Robert Glasper",
+          "bg": "#151515",
+          "fg": "#c4552d"
+        }
+      ]
+    },
+    {
+      "id": "big-plant",
+      "name": "大型绿植",
+      "level": 1,
+      "pos": [0.38, 3.75],
+      "note": "v21: moved from the left window corner (now radiator-1f) to the right corner of the window, in front of the AC-room wall (x 2.4), clear of the curtain (z ≤ 0.16), the floor lamp and the sofa arm",
+      "parts": [
+        {"t": "cyl", "at": [0, 0], "y": [0, 0.35], "r": 0.18, "mat": "pot"},
+        {"t": "sphere", "at": [0, 0.95, 0], "r": 0.38, "seg": [14, 10], "scale": [1, 1.6, 1], "mat": "plant"}
+      ]
+    },
+    {
+      "id": "kallax-1",
+      "name": "音乐墙柜",
+      "level": 1,
+      "pos": [0, 1.45],
+      "prefab": "kallax-2x2-doors",
+      "buy": [{"product": "kallax-77x77-doors"}]
+    },
+    {
+      "id": "kallax-2",
+      "name": "音乐墙柜",
+      "level": 1,
+      "pos": [0, 2.22],
+      "prefab": "kallax-2x2-doors",
+      "buy": [{"product": "kallax-77x77-doors"}]
+    },
+    {
+      "id": "music",
+      "name": "唱机 + 音箱",
+      "level": 1,
+      "pos": [0.205, 2.22],
+      "note": "v13: turntable centred on the two KALLAX (seam at z 2.22), one speaker on each side; bolt the two KALLAX together and level them so the turntable sits flat over the seam; speakers on isolation pads",
+      "label": {"text": "音乐墙 · KALLAX 带门 ×2", "sub": "唱机居中 + 两侧音箱（垫减震垫）· 两柜连接固定并调平 · 上方 MOSSLANDA 黑胶架", "at": [0.095, 1.55, -0.02]},
+      "parts": [
+        {"t": "box", "x": [-0.155, 0.165], "y": [0.77, 0.86], "z": [-0.22, 0.23], "mat": "oakLight", "note": "turntable"},
+        {"t": "cyl", "at": [-0.005, 0], "y": [0.86, 0.875], "r": 0.15, "seg": 32, "mat": "vinyl"},
+        {"t": "box", "x": [-0.165, 0.095], "y": [0.77, 1.15], "z": [-0.72, -0.5], "mat": "dark", "note": "speaker"},
+        {"t": "box", "x": [-0.165, 0.095], "y": [0.77, 1.15], "z": [0.5, 0.72], "mat": "dark", "note": "speaker"}
+      ]
+    },
+    {
+      "id": "living-rug",
+      "name": "客厅地毯",
+      "level": 1,
+      "pos": [1.6, 2.3],
+      "buy": [{"product": "stoense-rug-170x240"}],
+      "parts": [{"t": "box", "x": [-0.85, 0.85], "y": [0, 0.012], "z": [-1.2, 1.2], "mat": "rugGrey", "cast": false}]
+    },
+    {
+      "id": "coffee-table",
+      "name": "茶几",
+      "level": 1,
+      "pos": [1.775, 2.3],
+      "buy": [{"product": "lack-coffee-table"}],
+      "label": {"text": "LACK 茶几 + 坐垫", "sub": "白橡木纹 · STOENSE 地毯 170×240", "at": [-0.025, 0.9, 0]},
+      "parts": [
+        {"t": "box", "x": [-0.275, 0.275], "y": [0.4, 0.45], "z": [-0.45, 0.45], "mat": "lackOak", "collide": true},
+        {"t": "box", "x": [-0.275, 0.275], "y": [0.08, 0.1], "z": [-0.45, 0.45], "mat": "lackOak"},
+        {"t": "box", "x": [-0.28, -0.23], "y": [0, 0.4], "z": [-0.475, -0.425], "mat": "lackOak"},
+        {"t": "box", "x": [0.23, 0.28], "y": [0, 0.4], "z": [-0.475, -0.425], "mat": "lackOak"},
+        {"t": "box", "x": [-0.28, -0.23], "y": [0, 0.4], "z": [0.425, 0.475], "mat": "lackOak"},
+        {"t": "box", "x": [0.23, 0.28], "y": [0, 0.4], "z": [0.425, 0.475], "mat": "lackOak"},
+        {"t": "cyl", "at": [0.005, 0], "y": [0.45, 0.47], "r": 0.07, "mat": "pot"}
+      ]
+    },
+    {
+      "id": "sofa",
+      "name": "三人沙发",
+      "level": 1,
+      "pos": [2.925, 2.24],
+      "buy": [
+        {"product": "kivik-3-seat-sofa-tresund-coal-black"},
+        {"product": "gurli-cushion-cover-golden", "note": "窗侧靠垫"},
+        {"product": "hostkvall-cushion-cover-orange", "note": "餐桌侧靠垫"},
+        {"product": "inner-cushion-50x50", "qty": 2},
+        {"product": "sandbrodd-throw", "note": "搭在窗侧扶手"}
+      ],
+      "label": {"text": "KIVIK 三人沙发", "sub": "228×95cm 煤黑色（特瑞桑），套子可拆洗", "at": [-0.025, 0.95, 0.01]},
+      "parts": [
+        {"t": "box", "x": [-0.475, 0.475], "y": [0.12, 0.45], "z": [-1.14, 1.14], "mat": "sofaCharcoal", "collide": true},
+        {"t": "box", "x": [0.195, 0.475], "y": [0.45, 0.83], "z": [-1.14, 1.14], "mat": "sofaCharcoal", "note": "back"},
+        {"t": "box", "x": [-0.475, 0.195], "y": [0.45, 0.63], "z": [-1.14, -0.94], "mat": "sofaCharcoal", "note": "arm"},
+        {"t": "box", "x": [-0.475, 0.195], "y": [0.45, 0.63], "z": [0.94, 1.14], "mat": "sofaCharcoal", "note": "arm"},
+        {"t": "box", "x": [-0.445, 0.175], "y": [0.45, 0.55], "z": [-0.92, -0.34], "mat": "sofaCharcoal"},
+        {"t": "box", "x": [-0.445, 0.175], "y": [0.45, 0.55], "z": [-0.29, 0.29], "mat": "sofaCharcoal"},
+        {"t": "box", "x": [-0.445, 0.175], "y": [0.45, 0.55], "z": [0.34, 0.92], "mat": "sofaCharcoal"},
+        {
+          "t": "box",
+          "x": [0.055, 0.175],
+          "y": [0.5, 0.88],
+          "z": [-0.84, -0.44],
+          "mat": "cushionOchre",
+          "note": "cushion (#62: GURLI 金黄, window end)"
+        },
+        {
+          "t": "box",
+          "x": [0.055, 0.175],
+          "y": [0.5, 0.88],
+          "z": [0.46, 0.86],
+          "mat": "cushionOrange",
+          "note": "cushion (#62: HÖSTKVÄLL 橙色, dining end)"
+        },
+        {
+          "t": "box",
+          "x": [-0.36, 0.16],
+          "y": [0.63, 0.645],
+          "z": [-1.15, -0.93],
+          "mat": "rust",
+          "cast": false,
+          "note": "#62 SANDBRODD throw over the window-side arm (top)"
+        },
+        {
+          "t": "box",
+          "x": [-0.36, 0.16],
+          "y": [0.22, 0.645],
+          "z": [-1.165, -1.15],
+          "mat": "rust",
+          "cast": false,
+          "note": "throw hanging down the arm's outer side (z ≈ 1.08, 8 cm to the AC-room wall)"
+        }
+      ],
+      "note": "#66 (Kan 2026-12-25) 深色版: KIVIK in TRESUND 煤黑色 (mat sofaCharcoal, a touch lighter than near-black so it still reads as fabric); cushions (GURLI 金黄 + HÖSTKVÄLL 橙色) and the SANDBRODD throw as in main (#62)"
+    },
+    {
+      "id": "sofa-side-table",
+      "name": "沙发边几",
+      "level": 1,
+      "pos": [3.12, 3.63],
+      "buy": [{"product": "gladom-tray-table-black"}],
+      "note": "#62 (Kan 2026-12-17): GLADOM black Ø45 at the dining end of the sofa (z 3.405–3.855, 2.5 cm from the arm, x 2.895–3.345 by the right wall). The window end is blocked by the AC-room wall (z 1.0, 10 cm from the arm). Dining chair-1 (x ≤ 2.59) and chair-2 (z ≥ 4.53) stay clear",
+      "parts": [
+        {"t": "cyl", "at": [0, 0], "y": [0.5, 0.53], "r": 0.225, "seg": 28, "mat": "black", "note": "tray Ø45"},
+        {"t": "rod", "x": -0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "black"},
+        {"t": "rod", "x": 0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "black"},
+        {"t": "rod", "x": -0.12, "from": [0, 0.12], "to": [0.5, -0.06], "size": [0.015, 0.015], "mat": "black"},
+        {"t": "rod", "x": 0.12, "from": [0, 0.12], "to": [0.5, -0.06], "size": [0.015, 0.015], "mat": "black"},
+        {"t": "collider", "x": [-0.225, 0.225], "z": [-0.225, 0.225]}
+      ]
+    },
+    {
+      "id": "floor-lamp-music",
+      "name": "音乐墙旁落地灯",
+      "level": 1,
+      "pos": [0.2, 1.05],
+      "parts": [
+        {"t": "cyl", "at": [0, 0], "y": [0, 1.7], "r": 0.012, "mat": "dark"},
+        {"t": "cyl", "at": [0, 0], "y": [1.69, 1.81], "r": [0.2, 0.05], "open": true, "cast": false, "mat": "white"}
+      ]
+    },
+    {
+      "id": "curtains-1f",
+      "name": "1F 窗帘",
+      "level": 1,
+      "pos": [1.2, 0.13],
+      "locked": true,
+      "buy": [{"product": "lill-net-curtain"}, {"product": "majgull-blackout-curtain"}],
+      "label": {"text": "窗：LILL 纱帘 + MAJGULL 遮光帘", "at": [0, 2.3, 0.17]},
+      "parts": [
+        {"t": "box", "x": [-1.2, 1.2], "y": [2.62, 2.65], "z": [-0.05, -0.01], "mat": "white", "note": "rail"},
+        {"t": "box", "x": [-1.15, -0.8], "y": [0.02, 2.62], "z": [-0.03, 0.03], "mat": "blackout"},
+        {"t": "box", "x": [0.8, 1.15], "y": [0.02, 2.62], "z": [-0.03, 0.03], "mat": "blackout"},
+        {"t": "box", "x": [-0.8, 0.8], "y": [0.02, 2.62], "z": [0.04, 0.05], "mat": "sheer", "cast": false}
+      ]
+    },
+    {
+      "id": "bed",
+      "name": "双人床",
+      "level": 2,
+      "pos": [2.35, 2.16],
+      "buy": [{"product": "malm-bed-150x200"}, {"product": "nattjasmin-duvet-set-dark-grey"}],
+      "label": {"text": "MALM 150 床", "sub": "床头靠右墙 · HATTÅSEN 床头桌 ×2 · NYMÅNE 壁灯", "at": [-0.05, 1.1, 0.06]},
+      "parts": [
+        {"t": "box", "x": [-1.05, 1.05], "y": [0, 0.3], "z": [-0.79, 0.87], "mat": "white", "collide": true},
+        {"t": "box", "x": [0.95, 1.05], "y": [0, 1], "z": [-0.79, 0.87], "mat": "white", "note": "headboard"},
+        {"t": "box", "x": [-1, 0.95], "y": [0.3, 0.5], "z": [-0.74, 0.82], "mat": "linen", "note": "mattress"},
+        {"t": "box", "x": [-1.03, 0.35], "y": [0.5, 0.56], "z": [-0.77, 0.85], "mat": "beddingCharcoal", "note": "duvet"},
+        {"t": "box", "x": [-1.03, -0.45], "y": [0.3, 0.57], "z": [-0.77, 0.85], "mat": "throw"},
+        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [-0.71, -0.01], "mat": "beddingCharcoal", "note": "pillow"},
+        {"t": "box", "x": [0.5, 0.9], "y": [0.5, 0.66], "z": [0.09, 0.79], "mat": "beddingCharcoal", "note": "pillow"}
+      ],
+      "note": "v23 (#51, Kan 2026-12-14): MALM 150×200 (frame 209×166), shrunk 5 cm each side about its centre, then moved 2 cm toward the room (centre z 2.18 → 2.20) so the window-side HATTÅSEN fits between the AC-room wall (z 1.00) and the frame: frame z 1.37–3.03; pillows ~70 wide, inside the mattress. #66 (Kan 2026-12-25) 深色版: dark grey bedding: NATTJASMIN 深灰色 duvet cover + 2 pillowcases (200×230 + 50×80 for the 150 bed; LUKTJASMIN 深灰 was not on ikea.cn); white MALM frame and the tan foot throw stay"
+    },
+    {
+      "id": "bedside",
+      "name": "床头桌（房间侧）",
+      "level": 2,
+      "pos": [3.175, 3.22],
+      "buy": [{"product": "hattasen-bedside-table"}],
+      "parts": [{"t": "box", "x": [-0.225, 0.225], "y": [0, 0.6], "z": [-0.18, 0.18], "mat": "white", "collide": true}],
+      "note": "#51: 1 cm from the MALM 150 frame (z 3.04–3.40)"
+    },
+    {
+      "id": "bedside-2",
+      "name": "床头桌（窗侧）",
+      "level": 2,
+      "pos": [3.175, 1.18],
+      "buy": [{"product": "hattasen-bedside-table"}],
+      "note": "#51: second HATTÅSEN on the window side, z 1.00–1.36: against the AC-room wall (z 0.90–1.00, ac-room-2f) and 1 cm from the bed frame; the AC unit is high on the wall",
+      "parts": [{"t": "box", "x": [-0.225, 0.225], "y": [0, 0.6], "z": [-0.18, 0.18], "mat": "white", "collide": true}]
+    },
+    {
+      "id": "bedroom-wall-lamps",
+      "name": "床头壁灯 ×2",
+      "level": 2,
+      "pos": [3.3, 2.2],
+      "locked": true,
+      "buy": [{"product": "nymane-wall-lamp", "qty": 2}],
+      "pick": false,
+      "parts": [
+        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [-1.08, -0.96], "mat": "white"},
+        {"t": "sphere", "at": [-0.05, 1.15, -1.02], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false},
+        {"t": "box", "x": [0, 0.1], "y": [1.15, 1.3], "z": [0.96, 1.08], "mat": "white"},
+        {"t": "sphere", "at": [-0.05, 1.15, 1.02], "r": 0.05, "seg": [10, 8], "mat": "bulb", "cast": false}
+      ],
+      "note": "v23 (#51): mirrored about the bed centre (z 2.20); the lamps sit at world z 1.18 and 3.22, each lined up with a HATTÅSEN"
+    },
+    {
+      "id": "bedroom-art",
+      "name": "卧室床对面的风景画（大框）",
+      "level": 2,
+      "pos": [0.015, 2.18],
+      "mount": "+x",
+      "buy": [{"product": "silverhojden-gold-61x91"}],
+      "note": "v14: one gold 61×91 frame hung landscape (outer 94×64) on the left wall opposite the bed, centre y 1.30, z 2.18 (z 1.71–2.65, clear of the open door leaf from z 2.75); calm sea / archipelago picture",
+      "label": {"text": "风景画 · 海岸", "sub": "SILVERHÖJDEN 金色 61×91 横挂", "at": [0.285, 1.95, 0]},
+      "parts": [
+        {
+          "t": "poster",
+          "at": [0.015, 1.3, 0],
+          "size": [0.91, 0.61],
+          "face": "+x",
+          "frame": "brass",
+          "border": 0.015,
+          "depth": 0.03,
+          "style": "landscape",
+          "scene": "sea"
+        }
+      ]
+    },
+    {
+      "id": "curtains-2f",
+      "name": "卧室窗帘",
+      "level": 2,
+      "pos": [1.275, 0.125],
+      "locked": true,
+      "buy": [{"product": "majgull-blackout-curtain"}],
+      "label": {"text": "卧室", "sub": "MAJGULL 遮光帘", "at": [-0.575, 1.6, 1.375]},
+      "parts": [
+        {
+          "t": "box",
+          "x": [-1.125, 1.125],
+          "y": [2.22, 2.25],
+          "z": [-0.045, -0.005],
+          "mat": "white",
+          "note": "rail (v16: starts at the window-corner pier)"
+        },
+        {"t": "box", "x": [-1.105, -0.705], "y": [0.02, 2.22], "z": [-0.025, 0.045], "mat": "blackout"},
+        {"t": "box", "x": [0.675, 1.075], "y": [0.02, 2.22], "z": [-0.025, 0.045], "mat": "blackout"}
+      ]
+    },
+    {
+      "id": "frame-1",
+      "name": "走廊风景画 · 晨",
+      "level": 2,
+      "pos": [0, 3.835],
+      "mount": "+x",
+      "prefab": "silverhojden-50x70",
+      "buy": [{"product": "silverhojden-gold-50x70"}],
+      "note": "v16: re-spaced around the corridor pillar (v17: z 5.15–5.6): 2 frames before it, 2 after; this one 16.5 cm past the bedroom door frame (z 3.67), 15 cm to frame-2",
+      "label": {"text": "走廊风景画墙", "sub": "SILVERHÖJDEN 金色 50×70 ×4 · 山野 晨→昼→暮→夜", "at": [0.45, 2.05, 0.6]},
+      "parts": [
+        {
+          "t": "poster",
+          "at": [0.038, 1.4, 0.25],
+          "size": [0.44, 0.64],
+          "face": "+x",
+          "style": "landscape",
+          "scene": "fells-dawn"
+        }
+      ]
+    },
+    {
+      "id": "frame-2",
+      "name": "走廊风景画 · 昼",
+      "level": 2,
+      "pos": [0, 4.485],
+      "mount": "+x",
+      "prefab": "silverhojden-50x70",
+      "buy": [{"product": "silverhojden-gold-50x70"}],
+      "note": "v16: 16.5 cm before the corridor pillar (z 5.15)",
+      "parts": [
+        {
+          "t": "poster",
+          "at": [0.038, 1.4, 0.25],
+          "size": [0.44, 0.64],
+          "face": "+x",
+          "style": "landscape",
+          "scene": "fells-day"
+        }
+      ]
+    },
+    {
+      "id": "frame-3",
+      "name": "走廊风景画 · 暮",
+      "level": 2,
+      "pos": [0, 5.75],
+      "mount": "+x",
+      "prefab": "silverhojden-50x70",
+      "buy": [{"product": "silverhojden-gold-50x70"}],
+      "note": "v17: 15 cm past the widened corridor pillar (z 5.6), 15 cm to frame-4",
+      "parts": [
+        {
+          "t": "poster",
+          "at": [0.038, 1.4, 0.25],
+          "size": [0.44, 0.64],
+          "face": "+x",
+          "style": "landscape",
+          "scene": "fells-dusk"
+        }
+      ]
+    },
+    {
+      "id": "frame-4",
+      "name": "走廊风景画 · 夜",
+      "level": 2,
+      "pos": [0, 6.4],
+      "mount": "+x",
+      "prefab": "silverhojden-50x70",
+      "buy": [{"product": "silverhojden-gold-50x70"}],
+      "note": "v17: ends at z 6.90, 20 cm before the reading nook edge (z 7.1)",
+      "parts": [
+        {
+          "t": "poster",
+          "at": [0.038, 1.4, 0.25],
+          "size": [0.44, 0.64],
+          "face": "+x",
+          "style": "landscape",
+          "scene": "fells-night"
+        }
+      ]
+    },
+    {
+      "id": "nook-rug",
+      "name": "读书角地毯",
+      "level": 2,
+      "pos": [2.65, 8.12],
+      "buy": [{"product": "lokaltag-rug-80x150"}],
+      "note": "v14: centred in front of the chair (x 1.9–3.4, z 7.72–8.52), not under the GLADOM",
+      "parts": [{"t": "box", "x": [-0.75, 0.75], "y": [0, 0.012], "z": [-0.4, 0.4], "mat": "rugBeige", "cast": false}]
+    },
+    {
+      "id": "poang",
+      "name": "读书椅（背靠右墙）",
+      "level": 2,
+      "pos": [2.92, 8.12],
+      "rotY": 90,
+      "buy": [
+        {"product": "poang-armchair"},
+        {"product": "ullerslev-sheepskin"},
+        {"product": "kustfly-cushion"},
+        {"product": "sandbrodd-throw"}
+      ],
+      "note": "v12: back to the right wall, facing the corridor (-x); legs stretch parallel to the glass instead of toward it (Kan 2026-12-11). v13: ULLERSLEV sheepskin draped on seat + back. v14: moved toward the shaft wall (collider z 7.78–8.46, ~11 cm to the wall) so the side table fits between chair and glass; SANDBRODD rust throw over the wall-side arm",
+      "label": {"text": "读书角 · POÄNG + 羊皮垫", "sub": "GLADOM + RÖDFLIK 台灯 · LACK 墙搁板 · LOKALTÅG 地毯", "at": [0.1, 1.15, -0.45]},
+      "parts": [
+        {
+          "t": "rod",
+          "x": -0.32,
+          "from": [0.02, -0.4],
+          "to": [0.02, 0.38],
+          "size": [0.025, 0.035],
+          "mat": "birch",
+          "note": "floor runner"
+        },
+        {
+          "t": "rod",
+          "x": -0.32,
+          "from": [0.02, -0.4],
+          "to": [0.52, -0.36],
+          "size": [0.025, 0.035],
+          "mat": "birch",
+          "note": "front upright"
+        },
+        {
+          "t": "rod",
+          "x": -0.32,
+          "from": [0.55, -0.38],
+          "to": [0.55, 0.12],
+          "size": [0.025, 0.035],
+          "mat": "birch",
+          "note": "armrest"
+        },
+        {
+          "t": "rod",
+          "x": -0.32,
+          "from": [0.55, 0.12],
+          "to": [0.02, 0.38],
+          "size": [0.025, 0.035],
+          "mat": "birch",
+          "note": "back sweep"
+        },
+        {"t": "rod", "x": 0.32, "from": [0.02, -0.4], "to": [0.02, 0.38], "size": [0.025, 0.035], "mat": "birch"},
+        {"t": "rod", "x": 0.32, "from": [0.02, -0.4], "to": [0.52, -0.36], "size": [0.025, 0.035], "mat": "birch"},
+        {"t": "rod", "x": 0.32, "from": [0.55, -0.38], "to": [0.55, 0.12], "size": [0.025, 0.035], "mat": "birch"},
+        {"t": "rod", "x": 0.32, "from": [0.55, 0.12], "to": [0.02, 0.38], "size": [0.025, 0.035], "mat": "birch"},
+        {"t": "rbox", "c": [0, 0.4, -0.1], "size": [0.58, 0.09, 0.52], "rotX": 0.15, "mat": "beige", "note": "seat"},
+        {"t": "rbox", "c": [0, 0.73, 0.3], "size": [0.58, 0.72, 0.09], "rotX": 0.38, "mat": "beige", "note": "back"},
+        {
+          "t": "rbox",
+          "c": [0, 0.459, -0.091],
+          "size": [0.46, 0.03, 0.5],
+          "rotX": 0.15,
+          "mat": "sheepskin",
+          "cast": false,
+          "note": "ULLERSLEV sheepskin on the seat"
+        },
+        {
+          "t": "rbox",
+          "c": [0, 0.752, 0.244],
+          "size": [0.46, 0.6, 0.03],
+          "rotX": 0.38,
+          "mat": "sheepskin",
+          "cast": false,
+          "note": "ULLERSLEV sheepskin over the back"
+        },
+        {
+          "t": "rbox",
+          "c": [0, 0.66, 0.2],
+          "size": [0.42, 0.42, 0.1],
+          "rotX": 0.38,
+          "mat": "cushion",
+          "cast": false,
+          "note": "KUSTFLY cushion"
+        },
+        {
+          "t": "rbox",
+          "c": [-0.345, 0.34, -0.05],
+          "size": [0.03, 0.45, 0.45],
+          "mat": "rust",
+          "cast": false,
+          "note": "SANDBRODD throw (wall-side arm)"
+        },
+        {"t": "collider", "x": [-0.34, 0.34], "z": [-0.4, 0.43]}
+      ]
+    },
+    {
+      "id": "nook-table",
+      "name": "边桌 + 阅读台灯",
+      "level": 2,
+      "pos": [2.95, 7.4],
+      "buy": [{"product": "gladom-tray-table"}, {"product": "rodflik-work-lamp"}],
+      "note": "v14: between the chair and the glass railing (z 7.175–7.625: 7.5 cm to the glass, ~15 cm to the chair collider); RÖDFLIK (43 cm, base Ø16, shade Ø14) on the chair side, arm reaching toward the chair, shade opening down (adjust it toward the lap in real life); the nook light source sits at ~y 1.2 now that the floor lamp is gone",
+      "parts": [
+        {"t": "cyl", "at": [0, 0], "y": [0.5, 0.53], "r": 0.225, "seg": 28, "mat": "dark", "note": "tray"},
+        {"t": "rod", "x": -0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "dark"},
+        {"t": "rod", "x": 0.12, "from": [0, -0.12], "to": [0.5, 0.06], "size": [0.015, 0.015], "mat": "dark"},
+        {"t": "rod", "x": -0.12, "from": [0, 0.12], "to": [0.5, -0.06], "size": [0.015, 0.015], "mat": "dark"},
+        {"t": "rod", "x": 0.12, "from": [0, 0.12], "to": [0.5, -0.06], "size": [0.015, 0.015], "mat": "dark"},
+        {"t": "cyl", "at": [0.1, 0.1], "y": [0.53, 0.55], "r": 0.08, "seg": 20, "mat": "rodflik", "note": "RÖDFLIK base Ø16"},
+        {
+          "t": "rod",
+          "x": 0.1,
+          "from": [0.55, 0.1],
+          "to": [0.84, 0.04],
+          "size": [0.014, 0.014],
+          "mat": "rodflik",
+          "note": "lower arm"
+        },
+        {
+          "t": "rod",
+          "x": 0.1,
+          "from": [0.84, 0.04],
+          "to": [0.92, 0.2],
+          "size": [0.014, 0.014],
+          "mat": "rodflik",
+          "note": "upper arm, toward the chair"
+        },
+        {
+          "t": "cyl",
+          "at": [0.06, 0.24],
+          "y": [0.84, 0.94],
+          "r": [0.025, 0.07],
+          "seg": 20,
+          "mat": "rodflik",
+          "cast": false,
+          "note": "shade Ø14, opening down toward the lap"
+        },
+        {
+          "t": "cyl",
+          "at": [0.06, 0.24],
+          "y": [0.835, 0.84],
+          "r": 0.06,
+          "seg": 16,
+          "mat": "bulb",
+          "cast": false,
+          "note": "lit opening"
+        },
+        {"t": "light", "at": [-0.05, 1.2, 0.35], "color": "#ffb46b", "intensity": 1.4, "distance": 3.2, "decay": 2},
+        {"t": "collider", "x": [-0.225, 0.225], "z": [-0.225, 0.225]}
+      ]
+    },
+    {
+      "id": "nook-shelves",
+      "name": "读书角墙搁板 ×2",
+      "level": 2,
+      "pos": [2.75, 8.44],
+      "buy": [{"product": "lack-wall-shelf-110x26", "qty": 2}, {"product": "fado-table-lamp"}, {"product": "fejka-snake-plant"}],
+      "note": "v14: replaces the BILLY (Kan reads on a Kindle). On the shaft wall (x 2.2–3.3, z 8.31–8.57), tops at y 1.30 / 1.65, above the chair back (top ≈ 1.06). Check the shaft wall construction before drilling. Lower: books + FADO globe; upper: the 2 small frames leaned (8 mm+ off the wall) + FEJKA plant",
+      "label": {"text": "LACK 墙搁板 ×2", "sub": "白橡木纹 110×26 · 书 + FADO + 小画框", "at": [0, 2.1, -0.14]},
+      "parts": [
+        {"t": "box", "x": [-0.55, 0.55], "y": [1.25, 1.3], "z": [-0.13, 0.13], "mat": "lackOak"},
+        {"t": "box", "x": [-0.55, 0.55], "y": [1.6, 1.65], "z": [-0.13, 0.13], "mat": "lackOak"},
+        {"t": "box", "x": [-0.49, -0.25], "y": [1.3, 1.52], "z": [-0.06, 0.11], "mat": "art3", "note": "books"},
+        {"t": "box", "x": [-0.25, -0.01], "y": [1.3, 1.5], "z": [-0.06, 0.11], "mat": "art2", "note": "books"},
+        {"t": "box", "x": [0.01, 0.23], "y": [1.3, 1.35], "z": [-0.08, 0.11], "mat": "art1", "note": "books lying flat"},
+        {"t": "cyl", "at": [0.37, 0], "y": [1.3, 1.33], "r": 0.04, "mat": "white", "note": "FADO base"},
+        {
+          "t": "sphere",
+          "at": [0.37, 1.44, 0],
+          "r": 0.11,
+          "seg": [16, 12],
+          "mat": "fadoGlow",
+          "cast": false,
+          "note": "FADO globe"
+        },
+        {"t": "light", "at": [0.37, 1.44, -0.14], "color": "#ffa95e", "intensity": 0.6, "distance": 2, "decay": 2},
+        {"t": "cyl", "at": [0.37, 0], "y": [1.65, 1.74], "r": 0.045, "mat": "pot", "note": "FEJKA plant pot"},
+        {"t": "cyl", "at": [0.36, 0], "y": [1.74, 1.97], "r": 0.012, "seg": 6, "mat": "plant"},
+        {"t": "cyl", "at": [0.385, -0.01], "y": [1.74, 1.92], "r": 0.012, "seg": 6, "mat": "plant"},
+        {"t": "cyl", "at": [0.37, 0.02], "y": [1.74, 1.88], "r": 0.012, "seg": 6, "mat": "plant"}
+      ]
+    },
+    {
+      "id": "nook-frames",
+      "name": "读书角小风景画 ×2",
+      "level": 2,
+      "pos": [2.6, 8.545],
+      "locked": true,
+      "buy": [{"product": "silverhojden-gold-30x40", "qty": 2}],
+      "note": "v14: leaned on the upper LACK shelf (frame bottom 2 mm above the shelf top, back 1 cm off the shaft wall); pine / birch forest pictures",
+      "parts": [
+        {
+          "t": "poster",
+          "at": [-0.18, 1.852, -0.015],
+          "size": [0.26, 0.36],
+          "face": "-z",
+          "frame": "brass",
+          "border": 0.02,
+          "depth": 0.03,
+          "style": "landscape",
+          "scene": "pine"
+        },
+        {
+          "t": "poster",
+          "at": [0.18, 1.852, -0.015],
+          "size": [0.26, 0.36],
+          "face": "-z",
+          "frame": "brass",
+          "border": 0.02,
+          "depth": 0.03,
+          "style": "landscape",
+          "scene": "birch"
+        }
+      ]
+    },
+    {
+      "id": "recess-mirror",
+      "name": "衣帽区穿衣镜",
+      "level": 2,
+      "pos": [0.03, 9.7],
+      "mount": "+x",
+      "buy": [{"product": "nissedal-mirror-black-40x150"}],
+      "note": "phase 1b: split out of recess (the step stays in the house). v20: NISSEDAL 40×150 on the left wall by the step (z 9.5–9.9), clear of pax-1’s left door swing (z 9.99–10.49). Kan 2026-12-12: the same black NISSEDAL as the entry, modelled the same way (mirror face 8 mm proud of the black backing, 2 cm black edge)",
+      "parts": [
+        {"t": "box", "x": [-0.01, 0.01], "y": [0.3, 1.8], "z": [-0.2, 0.2], "mat": "black", "note": "black frame / backing"},
+        {
+          "t": "box",
+          "x": [0.018, 0.02],
+          "y": [0.32, 1.78],
+          "z": [-0.18, 0.18],
+          "mat": "mirror",
+          "plan": "none",
+          "note": "mirror face"
+        }
+      ]
+    },
+    {
+      "id": "pax-1",
+      "name": "衣柜",
+      "level": 2,
+      "pos": [0.02, 10.49],
+      "prefab": "pax-100",
+      "buy": [{"product": "pax-wardrobe-100x58x201"}]
+    },
+    {
+      "id": "pax-2",
+      "name": "衣柜",
+      "level": 2,
+      "pos": [1.02, 10.49],
+      "prefab": "pax-100",
+      "buy": [{"product": "pax-wardrobe-100x58x201"}],
+      "note": "v18: right edge x 2.02, 3 cm left of the storage beam (x 2.05–2.25): its right door only opens ~90°"
+    },
+    {
+      "id": "storage",
+      "name": "储藏区",
+      "level": 2,
+      "pos": [3.15, 10.4],
+      "buy": [
+        {"product": "ivar-83-42", "note": "侧板 ×3"},
+        {"product": "samla-box-39x28x28", "qty": 4},
+        {"product": "kuggis-box-26x35x15", "qty": 8},
+        {"product": "motion-led", "note": "带感应电池款"}
+      ],
+      "note": "v20: Kan 2026-12-12: the storage partition does not exist (post, header and sliver removed) and the storage floor is the step (full-width raised). IVAR run on the right wall, standing on the step (y 0.18): 83 bay at z 9.76–10.59 (big suitcase under the lowest shelf ~80 cm up, SAMLA ×2 per middle shelf), 42 bay at z 10.62–11.04 (KUGGIS), only a cabin case or bedding bag lying flat on top (28 cm to the ceiling); the IVAR must be fixed to the wall. The cleaning corner right of pax-2 is its own item (cleaning-corner)",
+      "label": {"text": "储藏区", "sub": "IVAR + SAMLA / KUGGIS · SKÅDIS 清洁角", "at": [-0.55, 2.1, -0.2], "always": true},
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.25, -0.205],
+          "y": [0.18, 1.97],
+          "z": [-0.67, -0.64],
+          "mat": "birch",
+          "note": "IVAR side unit 1 (179×50): front post"
+        },
+        {"t": "box", "x": [0.205, 0.25], "y": [0.18, 1.97], "z": [-0.67, -0.64], "mat": "birch", "note": "back post"},
+        {"t": "box", "x": [-0.205, 0.205], "y": [0.4, 0.425], "z": [-0.665, -0.645], "mat": "birch", "cast": false},
+        {"t": "box", "x": [-0.205, 0.205], "y": [1.1, 1.125], "z": [-0.665, -0.645], "mat": "birch", "cast": false},
+        {"t": "box", "x": [-0.205, 0.205], "y": [1.8, 1.825], "z": [-0.665, -0.645], "mat": "birch", "cast": false},
+        {
+          "t": "box",
+          "x": [-0.25, -0.205],
+          "y": [0.18, 1.97],
+          "z": [0.19, 0.22],
+          "mat": "birch",
+          "note": "IVAR side unit 2 (179×50): front post"
+        },
+        {"t": "box", "x": [0.205, 0.25], "y": [0.18, 1.97], "z": [0.19, 0.22], "mat": "birch", "note": "back post"},
+        {"t": "box", "x": [-0.205, 0.205], "y": [0.4, 0.425], "z": [0.195, 0.215], "mat": "birch", "cast": false},
+        {"t": "box", "x": [-0.205, 0.205], "y": [1.1, 1.125], "z": [0.195, 0.215], "mat": "birch", "cast": false},
+        {"t": "box", "x": [-0.205, 0.205], "y": [1.8, 1.825], "z": [0.195, 0.215], "mat": "birch", "cast": false},
+        {
+          "t": "box",
+          "x": [-0.25, -0.205],
+          "y": [0.18, 1.97],
+          "z": [0.64, 0.67],
+          "mat": "birch",
+          "note": "IVAR side unit 3 (179×50): front post"
+        },
+        {"t": "box", "x": [0.205, 0.25], "y": [0.18, 1.97], "z": [0.64, 0.67], "mat": "birch", "note": "back post"},
+        {"t": "box", "x": [-0.205, 0.205], "y": [0.4, 0.425], "z": [0.645, 0.665], "mat": "birch", "cast": false},
+        {"t": "box", "x": [-0.205, 0.205], "y": [1.1, 1.125], "z": [0.645, 0.665], "mat": "birch", "cast": false},
+        {"t": "box", "x": [-0.205, 0.205], "y": [1.8, 1.825], "z": [0.645, 0.665], "mat": "birch", "cast": false},
+        {
+          "t": "box",
+          "x": [-0.25, 0.25],
+          "y": [0.98, 1],
+          "z": [-0.64, 0.19],
+          "mat": "birch",
+          "note": "IVAR shelf 83×50, about 80 cm above the step"
+        },
+        {"t": "box", "x": [-0.25, 0.25], "y": [1.4, 1.42], "z": [-0.64, 0.19], "mat": "birch", "note": "IVAR shelf 83×50"},
+        {
+          "t": "box",
+          "x": [-0.25, 0.25],
+          "y": [1.95, 1.97],
+          "z": [-0.64, 0.19],
+          "mat": "birch",
+          "note": "IVAR shelf 83×50 (top)"
+        },
+        {
+          "t": "box",
+          "x": [-0.25, 0.25],
+          "y": [0.28, 0.3],
+          "z": [0.22, 0.64],
+          "mat": "birch",
+          "note": "IVAR shelf 42×50 (bottom)"
+        },
+        {"t": "box", "x": [-0.25, 0.25], "y": [0.7, 0.72], "z": [0.22, 0.64], "mat": "birch", "note": "IVAR shelf 42×50"},
+        {"t": "box", "x": [-0.25, 0.25], "y": [1.12, 1.14], "z": [0.22, 0.64], "mat": "birch", "note": "IVAR shelf 42×50"},
+        {"t": "box", "x": [-0.25, 0.25], "y": [1.54, 1.56], "z": [0.22, 0.64], "mat": "birch", "note": "IVAR shelf 42×50"},
+        {"t": "box", "x": [-0.25, 0.25], "y": [1.95, 1.97], "z": [0.22, 0.64], "mat": "birch", "note": "IVAR shelf 42×50 (top)"},
+        {
+          "t": "box",
+          "x": [-0.09, 0.21],
+          "y": [0.2, 0.92],
+          "z": [-0.5, 0.02],
+          "mat": "dark",
+          "note": "big suitcase standing upright (about 72×52×30) under the lowest shelf"
+        },
+        {"t": "cyl", "at": [0.06, -0.24], "y": [0.92, 0.95], "r": 0.012, "mat": "black", "note": "suitcase handle"},
+        {
+          "t": "box",
+          "x": [-0.21, 0.07],
+          "y": [1, 1.28],
+          "z": [-0.6, -0.21],
+          "mat": "glass",
+          "cast": false,
+          "note": "SAMLA 39×28×28 turned sideways, 2 per shelf: bedding"
+        },
+        {"t": "box", "x": [-0.21, 0.07], "y": [1, 1.28], "z": [-0.2, 0.19], "mat": "glass", "cast": false},
+        {
+          "t": "box",
+          "x": [-0.21, 0.07],
+          "y": [1.42, 1.7],
+          "z": [-0.6, -0.21],
+          "mat": "glass",
+          "cast": false,
+          "note": "SAMLA: vacuum bags, small things"
+        },
+        {"t": "box", "x": [-0.21, 0.07], "y": [1.42, 1.7], "z": [-0.2, 0.19], "mat": "glass", "cast": false},
+        {
+          "t": "box",
+          "x": [-0.21, 0.07],
+          "y": [1.28, 1.292],
+          "z": [-0.6, -0.21],
+          "mat": "white",
+          "cast": false,
+          "note": "SAMLA lids"
+        },
+        {"t": "box", "x": [-0.21, 0.07], "y": [1.28, 1.292], "z": [-0.2, 0.19], "mat": "white", "cast": false},
+        {"t": "box", "x": [-0.21, 0.07], "y": [1.7, 1.712], "z": [-0.6, -0.21], "mat": "white", "cast": false},
+        {"t": "box", "x": [-0.21, 0.07], "y": [1.7, 1.712], "z": [-0.2, 0.19], "mat": "white", "cast": false},
+        {
+          "t": "box",
+          "x": [-0.21, 0.05],
+          "y": [0.3, 0.45],
+          "z": [0.255, 0.605],
+          "mat": "white",
+          "note": "KUGGIS 26×35×15 turned sideways, 2 stacked per shelf"
+        },
+        {"t": "box", "x": [-0.21, 0.05], "y": [0.455, 0.605], "z": [0.255, 0.605], "mat": "white"},
+        {"t": "box", "x": [-0.21, 0.05], "y": [0.72, 0.87], "z": [0.255, 0.605], "mat": "white"},
+        {"t": "box", "x": [-0.21, 0.05], "y": [0.875, 1.025], "z": [0.255, 0.605], "mat": "white"},
+        {"t": "box", "x": [-0.21, 0.05], "y": [1.14, 1.29], "z": [0.255, 0.605], "mat": "white"},
+        {"t": "box", "x": [-0.21, 0.05], "y": [1.295, 1.445], "z": [0.255, 0.605], "mat": "white"},
+        {"t": "box", "x": [-0.21, 0.05], "y": [1.56, 1.71], "z": [0.255, 0.605], "mat": "white"},
+        {"t": "box", "x": [-0.21, 0.05], "y": [1.715, 1.865], "z": [0.255, 0.605], "mat": "white"},
+        {
+          "t": "box",
+          "x": [-0.19, 0.21],
+          "y": [1.97, 2.17],
+          "z": [-0.55, 0],
+          "mat": "dark",
+          "note": "cabin case lying flat on top, long side along z (55×40×20; 28 cm to the ceiling)"
+        },
+        {
+          "t": "box",
+          "x": [-0.245, -0.225],
+          "y": [1.925, 1.945],
+          "z": [-0.55, 0.1],
+          "mat": "nicheGlow",
+          "cast": false,
+          "note": "motion-sensor LED bar under the top shelf, facing -x"
+        },
+        {"t": "collider", "x": [-0.25, 0.25], "z": [-0.67, 0.67], "note": "IVAR"}
+      ]
+    },
+    {
+      "id": "cleaning-corner",
+      "name": "清洁角",
+      "level": 2,
+      "pos": [2.48, 10.978],
+      "buy": [{"product": "skadis-pegboard-76x56"}],
+      "note": "v20: Kan 2026-12-12: right of pax-2 against the back wall (x 2.02–2.9): SKÅDIS under the storage beam with the ironing board, mop and handheld vacuum on it, a stick vacuum on the floor; everything at z ≥ 10.49 so pax-2's right door still opens 90°",
+      "parts": [
+        {
+          "t": "box",
+          "x": [-0.38, 0.38],
+          "y": [1.1, 1.66],
+          "z": [0.067, 0.077],
+          "mat": "white",
+          "cast": false,
+          "note": "SKÅDIS pegboard 76×56 on the back wall, under the storage beam (bottom 1.85)"
+        },
+        {
+          "t": "box",
+          "x": [-0.36, -0.02],
+          "y": [0.4, 1.6],
+          "z": [0.012, 0.047],
+          "mat": "greige",
+          "note": "ironing board hung on the SKÅDIS"
+        },
+        {"t": "box", "x": [-0.21, -0.17], "y": [1.6, 1.64], "z": [0.022, 0.067], "mat": "steel", "note": "hook"},
+        {"t": "cyl", "at": [0.06, 0.022], "y": [0.32, 1.58], "r": 0.012, "mat": "steel", "note": "mop hung on the SKÅDIS"},
+        {"t": "box", "x": [-0.01, 0.13], "y": [0.24, 0.32], "z": [-0.018, 0.062], "mat": "greige", "note": "mop head"},
+        {
+          "t": "box",
+          "x": [0.15, 0.36],
+          "y": [0.18, 0.24],
+          "z": [-0.078, 0.042],
+          "mat": "dark",
+          "note": "stick vacuum standing on the floor: floor head"
+        },
+        {"t": "cyl", "at": [0.24, 0.002], "y": [0.24, 0.95], "r": 0.016, "mat": "steel", "note": "stick vacuum tube"},
+        {
+          "t": "box",
+          "x": [0.19, 0.29],
+          "y": [0.9, 1.22],
+          "z": [-0.048, 0.052],
+          "mat": "dark",
+          "note": "stick vacuum body and handle"
+        },
+        {
+          "t": "box",
+          "x": [0.15, 0.36],
+          "y": [1.38, 1.58],
+          "z": [-0.018, 0.062],
+          "mat": "white",
+          "note": "handheld vacuum hung on the SKÅDIS"
+        },
+        {
+          "t": "collider",
+          "x": [-0.46, 0.42],
+          "z": [-0.488, 0.092],
+          "note": "cleaning corner (pax-2 right door sweeps z 9.99–10.49)"
+        }
+      ]
+    }
+  ]
+}

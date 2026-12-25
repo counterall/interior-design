@@ -89,6 +89,7 @@ The fixtures are updated **by hand**, never refreshed from the live files (that 
 ```bash
 npm run build
 node tools/shot.mjs dist shots all f1 f2 plan-f1 plan-f2 walk-nook   # screenshots with ?soft into shots/
+node tools/shot.mjs dist shots-s f1 f2 --scheme <sid>                 # the same for another scheme (adds &s=<sid>; default main)
 node tools/walktest.mjs                                               # scripted walks; read the log: no STUCK, every probe "blocked ok"
 node tools/edittest.mjs [shots]                                       # editor E2E (2D: drag, undo, autosave, duplicate / add / delete / floor change, v1 migration, wall items, 多选; 3D: pick, drag, wall item up, Escape, floor follow); exits 1 on a failed check
 node tools/listtest.mjs [shots]                                       # 清单 E2E (totals computed from the JSON files, 按楼层 + row tap, delete / undo in the editor, CSV, print media, phone); exits 1 on a failed check

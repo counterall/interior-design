@@ -1,13 +1,21 @@
 // Playwright (Firefox) screenshots of the built site with the software renderer (?soft):
-//   node tools/shot.mjs <dist dir | site URL> <outdir> <views...> [--project <id>]   (default project: aoyuan-loft)
+//   node tools/shot.mjs <dist dir | site URL> <outdir> <views...> [--project <id>] [--scheme <sid>]   (default project: aoyuan-loft, scheme: main)
 // A dist dir is served with vite preview in this same process (see preview.mjs). Views are URL hashes: all f1 f2 plan-f1 plan-f2-<item> walk-<spot> …
 import { firefox } from 'playwright-core';
 import fs from 'fs';
 import { projectArg, withSite } from './preview.mjs';
+import { isSid } from '../src/schemes.ts';
 
-const { args, query } = projectArg(process.argv.slice(2));
+const usage = 'usage: node tools/shot.mjs <dist dir | url> <outdir> <views...> [--project <id>] [--scheme <sid>]';
+const { args: rest, query: pquery } = projectArg(process.argv.slice(2));
+// --scheme <sid>: open that scheme (?s=<sid>, src/schemes.ts) instead of main
+const si = rest.indexOf('--scheme');
+const sid = si >= 0 ? rest[si + 1] : undefined;
+if (si >= 0 && (!sid || !isSid(sid))) { console.error('--scheme needs a scheme id, e.g. --scheme s-mxn3pz40'); process.exit(2); }
+const args = si >= 0 ? rest.filter((_, j) => j !== si && j !== si + 1) : rest;
+const query = sid ? `${pquery}&s=${sid}` : pquery;
 const [target, out, ...views] = args;
-if (!target || !out || !views.length) { console.error('usage: node tools/shot.mjs <dist dir | url> <outdir> <views...> [--project <id>]'); process.exit(2); }
+if (!target || !out || !views.length) { console.error(usage); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 await withSite(target, async site => {
   const b = await firefox.launch({ firefoxUserPrefs: {} });
